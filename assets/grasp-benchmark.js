@@ -20,6 +20,8 @@
     if(!response.ok) throw new Error("HTTP "+response.status);
     const d=await response.json();
     const name=x=>d.names[x]||x.replace(/^sl:/,"");
+    const review=await window.graspReviewIndex.catch(()=>({runs:[]}));
+    const improved=new Map(review.runs.map(r=>[r.id,r]));
     const films=d.films;
     const outcomes=new Map([...d.trials,...(d.holdout||[]),...(d.fresh||[]),...(d.pilots||[]),...(d.tracking||[]),...(d.guarded||[])].filter(t=>t.film).map(t=>[t.film,t]));
     const film=el("gb-film"), asset=el("gb-asset"), side=el("gb-side"), pose=el("gb-pose");
@@ -36,15 +38,19 @@
     function showFilm() {
       const r=films.find(x=>x.id===pose.value);
       if(!r) return;
-      film.pause();film.poster=r.poster;film.src=r.src;film.load();
+      const updated=improved.get(r.id);
+      const verified=updated && updated.side===r.side && updated.plan===r.plan;
+      const folder=verified?"data/gesture-review-v1/"+encodeURIComponent(r.id)+"/":"";
+      film.pause();film.poster=verified?folder+"poster.jpg":r.poster;film.src=verified?folder+"motion.mp4":r.src;film.load();
       const m=r.matrix;
       const yaw=number(Math.atan2(m[1][0],m[0][0])*180/Math.PI);
-      const stats=[["实际机构",arms[r.side]],["初始 X / Y / Z",r.xyz.map(x=>number(1000*x)).join(" / ")+" mm"],["初始偏航",yaw+"°"],["器皿轴与竖直夹角",attitude(r).label+" · "+number(attitude(r).tilt)+"°"],[r.kind==="rtx"?"抬升结束时高度增量":"最大抬升",number(r.lift)+" mm"],["记录帧数",r.frames]];
+      const stats=[["实际机构",arms[r.side]],["初始 X / Y / Z",r.xyz.map(x=>number(1000*x)).join(" / ")+" mm"],["初始偏航",yaw+"°"],["器皿轴与竖直夹角",attitude(r).label+" · "+number(attitude(r).tilt)+"°"],[r.kind==="rtx"?"抬升结束时高度增量":"最大抬升",number(r.lift)+" mm"],["记录帧数",verified?updated.frames:r.frames]];
       if(r.hold!=null) stats.push(["悬停",number(r.hold,2)+" s"]);
       if(r.carry!=null) stats.push(["搬运距离",number(r.carry)+" mm"]);
       el("gb-film-info").innerHTML="<h3>"+esc(name(r.asset))+"</h3><p class='gb-info'>"+esc(describe(r)+" · "+({rtx:"PhysX 实测轨迹 · Isaac RTX 回放",strict:"原生取放与独立复跑",trial:"本轮原生试验 · 实测轨迹回放",holdout:"新种子 · 调压后的实测轨迹",pilot:"控制器调压开发试验",fresh:"冷启动新候选 · 实测轨迹",guarded:"同一新候选 · 预抓控制复测",tracking:"已知物体位姿 · 对应机械臂重新规划",centered:"按本手实测接触位置调整"}[r.kind]))+"</p><dl>"+stats.map(([k,v])=>"<dt>"+esc(k)+"</dt><dd>"+esc(String(v))+"</dd>").join("")+"</dl>";
       const link=document.createElement("a"),url=new URL(location.href);
       url.searchParams.set("clip",r.id);url.hash="simulation";link.href=url.href;link.textContent="此回放的链接";el("gb-film-info").appendChild(link);
+      window.graspReviewLink(r,el("gb-film-info"));
       const trial=outcomes.get(r.id);
       if(trial?.trace && trial.plan_file){
         const links=document.createElement("p");

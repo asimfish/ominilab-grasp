@@ -120,7 +120,7 @@
         const caption=node("figcaption",recordingLabel(selected)+" · "+(selected.pickup?"成功悬停":"未达悬停标准")+" · "+selected.capture+(selected.thumb_tip_to_base==null?"":" 抓取期间拇指尖相对指根最低 "+selected.thumb_tip_to_base.toFixed(1)+" mm。"));
         holder.append(video);
         if(selected.frame_measurements)showFrameMeasurements(holder,video,selected.frame_measurements);
-        holder.append(caption);detail.append(holder);
+        holder.append(caption);detail.append(holder);window.graspReviewLink(selected,caption);
         if(selected.thumb_axis_offset_rad) {
           detail.append(node("p","该次右手拇指两个主动关节的指令偏移为 "+selected.thumb_axis_offset_rad.map(v=>(v*180/Math.PI).toFixed(2)+"°").join("、")+"。同一机械臂与腕部轨迹下，模型预计拇指尖相对指根最低 "+selected.source_prediction_mm.toFixed(2)+" mm。实测高度见录像下方读数。","gs-note"));
         }

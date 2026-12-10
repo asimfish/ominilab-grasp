@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="ol-build" content="ffe33a30">
+<meta name="ol-build" content="grasp-review-1211-v1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>自动手势采样 · OminiLab</title>
@@ -18,8 +18,28 @@
 </div></header>
 <main class="gs-wrap">
 <h1>自动手势采样</h1>
-<p class="gs-lede">查看 Isaac Sim 中的抓取、悬停和放回过程，按物体比较重复试验和采样速度。</p>
-<nav class="gb-nav" aria-label="本页导航"><a href="#front-camera">正前方实抓</a><a href="#simulation">仿真回放</a><a href="#repeat-trials">重复抓取</a><a href="#sampling-speed">采样效率</a><a href="#gesture-library">手势与关键点</a></nav>
+<p class="gs-lede">在同一试次中查看蒙特卡洛候选的目标接触点、机械手运动和实际受力位置。</p>
+<nav class="gb-nav" aria-label="本页导航"><a href="#replay">视频与关键点</a><a href="#performance" data-report="efficiency">效率</a><a href="#performance" data-report="coverage">泛化范围</a><a href="#performance" data-report="stages">分阶段成功率</a><a href="#records">原始记录</a></nav>
+<section id="replay" class="gb-area review" aria-labelledby="review-title">
+<h2 id="review-title">视频与关键点</h2>
+<p id="review-state" role="status">正在读取受保护的试次记录…</p>
+<div id="review-tools" class="gb-controls" hidden>
+<label>试验组<select id="rv-group"></select></label><label>器皿<select id="rv-asset"></select></label><label>实际执行手<select id="rv-side"></select></label><label>位姿与试次<select id="rv-run"></select></label>
+</div>
+<div id="rv-evidence" hidden>
+<div id="rv-angles" class="front-jump" hidden><button type="button" id="rv-mesh" aria-pressed="true">源网格回放</button><button type="button" id="rv-camera" aria-pressed="false">原始仿真相机</button></div>
+<div class="rv-pair"><figure><figcaption id="rv-caption">源模型与实测运动</figcaption><video id="rv-video" controls playsinline preload="metadata" aria-label="当前试次的实测轨迹回放"></video></figure>
+<figure><figcaption>同一帧的关键点简化</figcaption><canvas id="rv-points" width="760" height="480" role="img" aria-label="采样参考目标、原始接触点与逐指保留点"></canvas></figure></div>
+<div id="rv-legend" class="rv-legend"><span>◇ 采样参考目标</span><span>＋ 候选预测位置</span><span>· 实测指垫接触</span><span>● 力学简化后保留</span></div>
+<p id="rv-frame"></p><div id="rv-jumps" class="front-jump"></div>
+<p id="rv-meta"></p><a id="rv-link">此试次的链接</a>
+<details class="gb-details"><summary>查看试次标识与数据来源</summary><dl id="rv-source" class="rv-source"></dl></details>
+</div></section>
+<section id="performance" class="gb-area review"><h2>采样与实抓结果</h2>
+<div class="rv-tabs" role="group" aria-label="统计指标"><button type="button" data-report="efficiency" aria-pressed="true">效率</button><button type="button" data-report="coverage" aria-pressed="false">泛化测试范围</button><button type="button" data-report="stages" aria-pressed="false">分阶段成功率</button></div>
+<div class="gb-controls"><label>统计试验组<select id="stat-group"></select></label><label>统计手别<select id="stat-side"><option value="all">双手合计</option><option value="left">仅左手</option><option value="right">仅右手</option></select></label></div>
+<div id="rv-report" aria-live="polite"></div></section>
+<details id="records" class="gb-area rv-archive"><summary>原始相机、历史回放与逐次记录</summary>
 <section id="front-camera" class="gb-area front-block" aria-labelledby="front-title">
 <h2 id="front-title">正前方抓取 · 仿真相机实拍</h2>
 <div id="front-content" aria-live="polite">正在读取原生试验记录…</div></section>
@@ -70,6 +90,7 @@
 
 <details class="gs-coverage"><summary>各物体的验收范围与发布版本</summary><div id="gs-coverage"></div></details>
 </div>
+</details>
 </main>
-<script src="secure.js" data-load="assets/common.js assets/grasp-sampling.js assets/grasp-pose-sampler.js assets/grasp-benchmark.js assets/glass-trials.js"></script>
+<script src="secure.js" data-load="assets/grasp-review-index.js assets/common.js assets/grasp-sampling.js assets/grasp-pose-sampler.js assets/grasp-benchmark.js assets/glass-trials.js assets/grasp-review.js"></script>
 </body></html>
