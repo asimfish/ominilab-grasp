@@ -95,6 +95,24 @@
       if(pick>=0)add(phase[key],pick);
     }
   }
+  function verifiedDownload(link,file,filename,mime,version) {
+    link.hidden=!file;
+    if(!file){link.removeAttribute("href");link.onclick=null;return;}
+    link.href=file.src;link.download=filename;
+    link.onclick=async event=>{
+      event.preventDefault();
+      try{
+        const response=await fetch(file.src);
+        if(!response.ok)throw Error("读取文件失败");
+        const bytes=await response.arrayBuffer();
+        const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
+        if(digest!==file.sha)throw Error("文件校验失败");
+        const url=URL.createObjectURL(new Blob([bytes],{type:mime}));
+        const save=element("a");save.href=url;save.download=filename;save.click();
+        setTimeout(()=>URL.revokeObjectURL(url),60000);
+      }catch(e){if(version===generation)$("review-state").textContent=e.message+"，请重试。";}
+    };
+  }
   async function show() {
     const v=++generation, selected=data.runs.find(r=>r.id===run.value);
     player.onloadedmetadata=null;player.onerror=null;player.pause();
@@ -120,22 +138,9 @@
         }
         player.currentTime=Math.min(start/meta.fps,player.duration-.001);draw(player.currentTime);
       };
-      const download=$("rv-download");
-      download.href=camera.src;download.download=meta.id+"_"+meta.side+".mp4";
-      download.onclick=async event=>{
-        event.preventDefault();
-        const filename=meta.id+"_"+meta.side+".mp4";
-        try{
-          const response=await fetch(camera.src);
-          if(!response.ok)throw Error("读取录像失败");
-          const bytes=await response.arrayBuffer();
-          const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
-          if(digest!==camera.sha)throw Error("录像校验失败");
-          const url=URL.createObjectURL(new Blob([bytes],{type:"video/mp4"}));
-          const a=document.createElement("a");a.href=url;a.download=filename;a.click();
-          setTimeout(()=>URL.revokeObjectURL(url),60000);
-        }catch(e){if(v===generation)$("review-state").textContent=e.message+"，请重试。";}
-      };
+      verifiedDownload($("rv-download"),camera,meta.id+"_"+meta.side+".mp4","video/mp4",v);
+      verifiedDownload($("rv-contact-film"),meta.projected_overlay,meta.id+"_keypoints.mp4","video/mp4",v);
+      verifiedDownload($("rv-contact-data"),meta.frame_data,meta.id+"_keypoints.json","application/json",v);
       const optical=new URL("https://asimfish.github.io/ominilab-status/grasp-sampling.html");
       optical.searchParams.set("trial",meta.id);optical.hash="front-camera";$("rv-optical").href=meta.sync?"#rv-points":optical.href;
       player.src=camera.src;player.load();draw(start/meta.fps);jumps();
@@ -243,7 +248,8 @@
   group.onchange=()=>changeAssetList();asset.onchange=()=>changeSideList();side.onchange=()=>changeRunList();run.onchange=show;
   statGroup.onchange=reportView;statSide.onchange=reportView;
   if(listing.has("clip")||["#front-camera","#simulation","#repeat-trials","#sampling-speed","#gesture-library"].includes(location.hash))$("records").open=true;
-  Promise.all([window.graspReviewIndex,json("cameras.json",root,"optical-v6"),json("live.json","data/grasp-stability-v2/"),json("acceptance.json","data/grasp-stability-v2/"),json("glass-trials.json","data/")]).then(([d,originals,sync,results,catalog])=>{
+  Promise.all([window.graspReviewIndex,json("cameras.json",root,"optical-v6"),json("live.json","data/grasp-stability-v2/"),json("acceptance.json","data/grasp-stability-v2/"),json("glass-trials.json","data/"),json("additional-live.json","data/grasp-stability-v2/").catch(()=>[])]).then(([d,originals,sync,results,catalog,extra])=>{
+    sync=[...sync,...extra.filter(x=>!sync.some(old=>old.run.id===x.run.id))];
     wide={...results,missing:Object.keys(catalog.inventory).filter(a=>!catalog.inventory[a].source_sha256),inventory:catalog.inventory};d={...d,runs:[...sync.map(x=>x.run),...d.runs]};originals={...originals,...Object.fromEntries(sync.map(x=>[x.run.id,x.camera]))};
     cameras=originals;data=d;cameraRuns=d.runs.filter(r=>Object.hasOwn(cameras,r.id));if(!cameraRuns.length)throw Error("没有已核对的原生录像");options(statGroup,["wide",...unique(results.groups.map(g=>g.series)).filter(g=>["certified-placements","surface-placement","rack-placements"].includes(g)),...Object.keys(d.protocols)].map(g=>[g,labels[g]]),"wide");reportView();
     const requested=data.runs.find(r=>r.id===listing.get("trial"));
