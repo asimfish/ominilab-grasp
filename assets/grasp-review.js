@@ -309,6 +309,10 @@
       const exportGroup=element("button","下载跨类别抓放逐次数据（JSON）");exportGroup.type="button";
       exportGroup.onclick=()=>{
         const payload={as_of:unseenTransfer.as_of,pilot:trials,groups:gs,repeat:unseenTransfer.repeat.filter(r=>hand==="all"||r.side===hand),right_hand_paired:hand==="left"?[]:unseenTransfer.paired_right,repeat_protocol_sha256:unseenTransfer.repeat_protocol};
+        if(unseenTransfer.cold_cli){
+          payload.cold_cli_registration_sha256=unseenTransfer.cold_cli.registration_sha256;
+          payload.cold_cli_trials=unseenTransfer.cold_cli.rows.filter(r=>hand==="all"||r.side===hand);
+        }
         const url=URL.createObjectURL(new Blob([JSON.stringify(payload)],{type:"application/json"}));
         const save=element("a");save.href=url;save.download="unseen-transfer-"+hand+".json";save.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
       };
