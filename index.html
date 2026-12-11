@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="ol-build" content="grasp-review-1211-v1">
+<meta name="ol-build" content="grasp-isaac-1211-v2">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>自动手势采样 · OminiLab</title>
@@ -27,8 +27,7 @@
 <label>试验组<select id="rv-group"></select></label><label>器皿<select id="rv-asset"></select></label><label>实际执行手<select id="rv-side"></select></label><label>位姿与试次<select id="rv-run"></select></label>
 </div>
 <div id="rv-evidence" hidden>
-<div id="rv-angles" class="front-jump" hidden><button type="button" id="rv-mesh" aria-pressed="true">源网格回放</button><button type="button" id="rv-camera" aria-pressed="false">原始仿真相机</button></div>
-<div class="rv-pair"><figure><figcaption id="rv-caption">源模型与实测运动</figcaption><video id="rv-video" controls playsinline preload="metadata" aria-label="当前试次的实测轨迹回放"></video></figure>
+<div class="rv-pair"><figure><figcaption id="rv-caption">Isaac Sim 原生相机 · 源模型与实测运动</figcaption><video id="rv-video" controls playsinline preload="metadata" aria-label="当前试次的 Isaac Sim 相机录像"></video></figure>
 <figure><figcaption>同一帧的关键点简化</figcaption><canvas id="rv-points" width="760" height="480" role="img" aria-label="采样参考目标、原始接触点与逐指保留点"></canvas></figure></div>
 <div id="rv-legend" class="rv-legend"><span>◇ 采样参考目标</span><span>＋ 候选预测位置</span><span>· 实测指垫接触</span><span>● 力学简化后保留</span></div>
 <p id="rv-frame"></p><div id="rv-jumps" class="front-jump"></div>

@@ -8,7 +8,7 @@
   const labels = {sampled:"新种子蒙特卡洛采样", room:"耗材台 · 固定控制器扰动", base:"基准台 · 固定控制器扰动", extra:"补充试验"};
   const hands = {left:"左手 · hand1",right:"右手 · hand2"};
   const phase = {INITIALIZE:"静置",APPROACH:"接近",REGISTER_OPEN:"张手对位",CLOSE:"闭合",PRELOAD:"预载",LIFT:"抬升",AIR_HOLD:"悬停",CARRY:"搬运",PLACE:"放回",SETTLE:"落稳",OPEN:"松手",CLEAR_FINGERS:"撤指",RETREAT:"退回",OBSERVE:"观察"};
-  let data, cameras={}, current, frames = [], generation = 0, report = "efficiency", callback;
+  let data, cameraRuns=[], cameras={}, current, frames = [], generation = 0, report = "efficiency", callback;
   const listing = new URLSearchParams(location.search);
   const unique = values => [...new Set(values)];
   const name = key => data.names[key] || key;
@@ -31,24 +31,27 @@
     const r=await fetch(root+path+"?v="+encodeURIComponent(window.OL_BUILD||"1"));
     if(!r.ok)throw Error(String(r.status));return r.json();
   }
+  function isInverted(row){
+    return /^glass_test_tube_/.test(row.asset) && row.pose?.[2]?.[2]<0;
+  }
   function setup(requested) {
-    const groups=unique(data.runs.map(r=>r.group));
+    const groups=unique(cameraRuns.map(r=>r.group));
     options(group,groups.map(g=>[g,labels[g]]),requested?.group||"sampled");
     changeAssetList(requested);
   }
   function changeAssetList(preferred) {
-    const rows=data.runs.filter(r=>r.group===group.value);
+    const rows=cameraRuns.filter(r=>r.group===group.value);
     const assets=unique(rows.map(r=>r.asset)).sort((a,b)=>name(a).localeCompare(name(b),"zh"));
     options(asset,assets.map(a=>[a,name(a)]),preferred?.asset||asset.value||"clear_reagent_bottle_large");
     changeSideList(preferred);
   }
   function changeSideList(preferred) {
-    const rows=data.runs.filter(r=>r.group===group.value && r.asset===asset.value);
+    const rows=cameraRuns.filter(r=>r.group===group.value && r.asset===asset.value);
     options(side,unique(rows.map(r=>r.side)).sort().map(s=>[s,hands[s]]),preferred?.side||side.value||"right");
     changeRunList(preferred);
   }
   function changeRunList(preferred) {
-    const rows=data.runs.filter(r=>r.group===group.value && r.asset===asset.value && r.side===side.value)
+    const rows=cameraRuns.filter(r=>r.group===group.value && r.asset===asset.value && r.side===side.value)
       .sort((a,b)=>(a.n??0)-(b.n??0)||a.id.localeCompare(b.id));
     const featured=rows.find(r=>r.complete)||rows.find(r=>r.hold)||rows[0];
     options(run,rows.map(r=>[r.id,(r.n!=null?"第 "+r.n+" 次":r.id)+" · "+pretty(r)]),preferred?.id||featured.id);
@@ -94,7 +97,7 @@
   }
   async function show() {
     const v=++generation, selected=data.runs.find(r=>r.id===run.value);
-    player.pause();
+    player.onloadedmetadata=null;player.onerror=null;player.pause();
     if(callback && player.cancelVideoFrameCallback)player.cancelVideoFrameCallback(callback);
     current=selected;frames=[];$("rv-evidence").hidden=true;$("review-state").textContent="正在读取该试次的视频与接触点…";
     try {
@@ -104,38 +107,32 @@
       if(meta.id!==selected.id||meta.plan!==selected.plan||meta.side!==selected.side||meta.frames!==samples.length||!samples.length)throw Error("试次标识不一致");
       current={...selected,...meta};frames=samples;
       const start=meta.poster_frame;
-      const movie=root+folder+"motion.mp4";
-      player.poster=root+folder+"poster.jpg";
       const camera=cameras[meta.id];
-      const paired=camera && camera.plan===meta.plan && camera.native===meta.native && camera.side===meta.side && camera.frames===meta.frames;
-      $("rv-angles").hidden=!paired;
-      function source(useCamera,initial=false){
-        const at=initial?start/meta.fps:player.currentTime, resume=!initial&&!player.paused;
-        player.pause();
-        $("rv-mesh").setAttribute("aria-pressed",String(!useCamera));$("rv-camera").setAttribute("aria-pressed",String(useCamera));
-        $("rv-caption").textContent=useCamera?"原始仿真相机 · 同一时刻，不同视角":"源模型与实测运动";
-        player.onloadedmetadata=()=>{
-          if(v!==generation)return;
-          if(Math.abs(player.duration-samples.length/meta.fps)>1/meta.fps){$("review-state").textContent="视频时长与轨迹不匹配。";return;}
-          player.currentTime=Math.min(at,player.duration-.001);draw(player.currentTime);
-          if(resume)player.play().catch(()=>{});
-        };
-        if(useCamera)player.removeAttribute("poster");else player.poster=root+folder+"poster.jpg";
-        player.src=useCamera?camera.src:movie;player.load();
-      }
-      $("rv-mesh").onclick=()=>{if($("rv-mesh").getAttribute("aria-pressed")!=="true")source(false);};
-      $("rv-camera").onclick=()=>{if(paired && $("rv-camera").getAttribute("aria-pressed")!=="true")source(true);};
-      player.onerror=()=>{if(v===generation)$("review-state").textContent="视频加载失败，请重新选择试次。";};
-      source(false,true);draw(start/meta.fps);jumps();
+      if(!camera || camera.plan!==meta.plan || camera.native!==meta.native || camera.side!==meta.side ||
+         camera.frames!==samples.length || camera.fps!==meta.fps)throw Error("Isaac Sim 录像与本次物理回执不匹配");
+      player.removeAttribute("poster");
+      player.onerror=()=>{if(v===generation)$("review-state").textContent="Isaac Sim 录像加载失败。";};
+      player.onloadedmetadata=()=>{
+        if(v!==generation)return;
+        if(Math.abs(player.duration-samples.length/meta.fps)>.51/meta.fps){
+          $("rv-evidence").hidden=true;$("review-state").textContent="录像时长与该试次的物理帧数不一致。";return;
+        }
+        player.currentTime=Math.min(start/meta.fps,player.duration-.001);draw(player.currentTime);
+      };
+      player.src=camera.src;player.load();draw(start/meta.fps);jumps();
       if(player.requestVideoFrameCallback){
         function paint(_,frame){if(v!==generation)return;if(!player.seeking && Math.abs(frame.mediaTime-player.currentTime)<=1/current.fps)draw(frame.mediaTime);callback=player.requestVideoFrameCallback(paint);}
         callback=player.requestVideoFrameCallback(paint);
       }
       $("review-state").textContent=name(meta.asset)+" · "+hands[meta.side]+" · "+pretty(meta);
       $("rv-meta").textContent=meta.proposal?"种子 "+meta.seed+"，"+meta.draws+" 次抽样得到 "+meta.valid+" 个有效候选，执行第 "+meta.rank+" 名。菱形为同手参考目标，十字为所选候选预测的接触位置。":"本次有实测接触记录。该回放未关联独立的新采样候选。";
+      const metrics=(data.protocols[meta.group]||[]).find(row=>row.id===meta.id);
+      if(Number.isFinite(metrics?.sampling))$("rv-meta").textContent+=" 本次纯自动采样 "+num(1000*metrics.sampling,2)+" ms（整批候选）。";
+      if(Number.isFinite(metrics?.wall))$("rv-meta").textContent+=" 本次原生验证 "+num(metrics.wall,1)+" 秒。";
+      if(isInverted(meta))$("review-state").textContent+=" · 历史试管开口朝下，未通过正向验收";
       const link=new URL(location.href);link.searchParams.delete("clip");link.searchParams.set("trial",meta.id);link.hash="replay";$("rv-link").href=link.href;
-      const lines=[["试次",meta.id],["视频",meta.archived?"按实测掌位姿与关节角重建，使用源 USD 可视网格":"按 PhysX 逐帧刚体矩阵重绘，使用源 USD 可视网格"],["简化方法","用该手的指垫接触和实际物体质心逐帧验算。按法向力从小到大尝试去点，保留拇指对指接触和重力平衡可行性。"],
-        ["控制计划 SHA-256",meta.plan],["原生物理回执 SHA-256",meta.native],["视频 SHA-256",meta.video_sha256],["已复核的控制器阶段快照",meta.native_snapshot_checks+" 个"]];
+      const lines=[["试次",meta.id],["视频","Isaac Sim RTX 相机，由同一次 PhysX 记录的源场景、刚体世界变换和物理帧生成。"],["简化方法","用该手的指垫接触和实际物体质心逐帧验算。按法向力从小到大尝试去点，保留拇指对指接触和重力平衡可行性。"],
+        ["控制计划 SHA-256",meta.plan],["原生物理回执 SHA-256",meta.native],["Isaac Sim 录像 SHA-256",camera.sha],["已复核的控制器阶段快照",meta.native_snapshot_checks+" 个"]];
       if(meta.proposal)lines.push(["所选候选 SHA-256",meta.proposal],["同手参考试次 SHA-256",meta.donor]);
       $("rv-source").replaceChildren(...lines.flatMap(([k,val])=>[element("dt",k),element("dd",val)]));
       $("rv-evidence").hidden=false;
@@ -151,13 +148,19 @@
     panel.replaceChildren();
     if(report==="efficiency"){
       if(groupKey==="sampled"){
-        panel.append(element("h3","从新种子生成候选"),note("计算时间取采样器回执。吞吐量按有效候选总数除以采样总秒数计算，规划耗时单列。"));
-        const avg=(r,key)=>num(1000*sum(r,key)/r.length,0);
-        panel.append(table(["器皿","批次","有效 / 抽样","平均采样 ms / 批","有效候选 / 秒","平均规划秒 / 批"],assets.map(a=>{const rr=split(a).filter(r=>Number.isFinite(r.sampling));return [name(a),rr.length,sum(rr,"valid")+" / "+sum(rr,"draws"),avg(rr,"sampling"),num(sum(rr,"valid")/sum(rr,"sampling")),num(sum(rr,"planning")/rr.filter(r=>Number.isFinite(r.planning)).length)];})));
-      }else{
-        panel.append(element("h3","固定控制器的实跑用时"),note("本组复用各自手别的控制器，没有逐次采样耗时。墙钟时间包含实际求解和记录等待。"));
-        panel.append(table(["器皿","有计时的试次","平均实跑时间（秒）"],assets.map(a=>{const rr=split(a).filter(r=>Number.isFinite(r.wall));return[name(a),rr.length,num(sum(rr,"wall")/rr.length)];})));
+        panel.append(element("h3","生成一个可执行手势的采样耗时"),note("每次从一个新种子生成并排序整批候选。纯采样时间来自采样器内部计时。机械臂规划单独计时。"));
+        panel.append(table(["器皿","有采样计时的批次","每批候选数","纯采样中位数 ms","纯采样 P90 ms","平均规划 ms"],assets.map(a=>{
+          const rr=split(a).filter(r=>Number.isFinite(r.sampling)), times=rr.map(r=>1000*r.sampling).sort((x,y)=>x-y);
+          const n=times.length, planning=rr.filter(r=>Number.isFinite(r.planning));
+          const median=n?(times[Math.floor((n-1)/2)]+times[Math.floor(n/2)])/2:NaN;
+          return [name(a),n,unique(rr.map(r=>r.draws)).join(" / "),num(median,2),num(times[Math.ceil(.9*n)-1],2),num(1000*sum(planning,"planning")/planning.length,2)];
+        })));
       }
+      panel.append(element("h3","完成仿真验证的时间"),note("累计实跑时间是每次原生验证耗时之和，包含失败试次。十次整组墙钟时间从第一项启动到最后一项结束。历史试验没有记录这个计时。"));
+      panel.append(table(["器皿","实跑计时 / 预排","平均单次（秒）","累计实跑（分钟）","十次整组墙钟"],assets.map(a=>{
+        const all=split(a), rr=all.filter(r=>Number.isFinite(r.wall));
+        return [name(a),rr.length+" / "+all.length,num(sum(rr,"wall")/rr.length),rr.length?num(sum(rr,"wall")/60):"—","未记录"];
+      })));
     }else if(report==="coverage"){
       const measured=rows.filter(r=>r.measured);
       panel.append(element("h3","测试过的器皿、手别和位姿"),note("范围限于表中列出的已知器皿。每次在标称位姿附近改变 X、Y（各 ±2 mm）和偏航（±3°）。表内列出实际执行的手别和扰动范围。"));
@@ -165,6 +168,7 @@
       panel.append(table(["器皿","实跑 / 预排","左 / 右实跑","不同初始位姿","X 扰动 mm","Y 扰动 mm","偏航 °"],assets.map(a=>{const rr=split(a),m=measured.filter(r=>r.asset===a);return[name(a),m.length+" / "+rr.length,m.filter(r=>r.side==="left").length+" / "+m.filter(r=>r.side==="right").length,unique(m.filter(r=>r.pose).map(r=>JSON.stringify(r.pose))).length,range(m,"dx"),range(m,"dy"),range(m,"yaw")];})));
     }else{
       panel.append(element("h3","从预排试次到完成取放"),note("总通过率以预排试次为分母。条件通过率以同组上一阶段的通过数为分母。失败和缺少回执的试次都保留在预排数中。"));
+      if(rows.some(isInverted))panel.append(note("历史试管有开口朝下的试次。下表保留原工况计数，正向试管需按新工况单独验收。"));
       let last=rows.length;
       const gates=groupKey==="sampled"?[["有效候选",r=>r.valid>0],["机械臂规划通过",r=>r.rank>0]]:[];
       gates.push(["已执行并取得原生回执",r=>r.measured],["抓起 ≥25 mm",r=>r.lift],["连续悬停 ≥0.5 s",r=>r.hold],["水平搬运 ≥20 mm",r=>r.carry],["放回并松手",r=>r.complete]);
@@ -178,8 +182,13 @@
   statGroup.onchange=reportView;statSide.onchange=reportView;
   if(listing.has("clip")||["#front-camera","#simulation","#repeat-trials","#sampling-speed","#gesture-library"].includes(location.hash))$("records").open=true;
   Promise.all([window.graspReviewIndex,json("cameras.json")]).then(([d,originals])=>{
-    cameras=originals;data=d;options(statGroup,Object.keys(d.protocols).map(g=>[g,labels[g]]),"sampled");reportView();
+    cameras=originals;data=d;cameraRuns=d.runs.filter(r=>Object.hasOwn(cameras,r.id));if(!cameraRuns.length)throw Error("没有已核对的原生录像");options(statGroup,Object.keys(d.protocols).map(g=>[g,labels[g]]),"sampled");reportView();
     const requested=data.runs.find(r=>r.id===listing.get("trial"));
-    setup(requested);$("review-tools").hidden=false;
+    setup(requested && cameras[requested.id]?requested:undefined);$("review-tools").hidden=false;
+    if(requested && !cameras[requested.id]){
+      ++generation;player.pause();player.removeAttribute("src");player.load();current=null;frames=[];$("rv-evidence").hidden=true;
+      $("review-state").textContent="该历史试次暂无配对的 Isaac Sim 录像。请选择上方试次，或展开原始记录。";
+      $("records").open=true;
+    }
   }).catch(()=>{$("review-state").textContent="无法读取试次索引，请刷新重试。";});
 })();
