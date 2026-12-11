@@ -28,7 +28,42 @@
   const state = {side: param.get("hand"), asset: param.get("asset"), family: param.get("family") || "all",
     pose: Number(param.get("pose")) || 0, sample: param.get("sample"),
     phase: Object.hasOwn(phases, param.get("phase")) ? param.get("phase") : "AIR_HOLD"};
-  let data, byId, assets;
+  let data, byId, assets, showSharedSample = false, openClip = false;
+
+  function syncArchiveClip() {
+    const box = document.querySelector("#gs-detail .gs-videobox");
+    if (!box) return;
+    const row = byId[state.sample], camera = window.graspArchiveCameras?.[state.sample];
+    const match = camera?.phases[state.phase];
+    if (!match || camera.video_sha256 !== data.videos[state.sample].sha256 ||
+        camera.plan_sha256 !== row.plan_sha256 || match.keypoint_tick !== row.phases[state.phase].tick) return;
+    const posture = $("gs-posture");
+    if (posture && typeof camera.posture_qualified === "boolean") {
+      posture.hidden = false;
+      posture.textContent = (camera.posture_qualified ? "通过当前正向手姿复核。" : "历史抓姿未通过当前正向手姿复核。") +
+        "执行中拇指尖相对小指尖的最低高差为 " + fmt(camera.measured_thumb_minus_pinky_mm) + " mm。";
+    }
+    const film = box.querySelector("video"), note = box.querySelector(".gs-note");
+    note.textContent = phases[state.phase] + " · 关键点第 " + match.keypoint_tick +
+      " 步，最近的同阶段相机帧为第 " + match.camera_tick + " 步。";
+    if (box.open) {
+      const target = (match.frame + 0.5) / camera.fps;
+      if (film.readyState >= 1) film.currentTime = target;
+      else { film.preload = "metadata"; film.onloadedmetadata = () => { film.currentTime = target; }; }
+    }
+  }
+  window.addEventListener("grasp-archive-cameras", syncArchiveClip);
+
+  function sharedLink() {
+    const box = $("gs-shared"), link = $("gs-shared-link");
+    if (!box || !showSharedSample) return;
+    const row = byId[state.sample];
+    link.textContent = "查看手势库样本 · " + hands[state.side].name + " · " +
+      (labels[row.asset] || row.asset) + " · " + phases[state.phase];
+    link.href = location.href;
+    link.hidden = false;
+    box.hidden = false;
+  }
 
   const sideOf = r => r.hand_binding.handedness;
   const familyOk = r => state.family === "all" || r.family === state.family;
@@ -143,12 +178,12 @@
       '<button type="button" data-sample="' + r.sample_id + '"' + pressed(r.sample_id === state.sample) + '>样本 ' + (i + 1) + (data.videos[r.sample_id] ? ' · 有回放' : '') + '</button>').join("") + '</div>' : '';
     const fam = row.family === "wrap" ? '<span class="gs-badge gs-wrap">包握</span>' : '<span class="gs-badge gs-pinch">指尖捏（旧版）</span>';
     const clip = data.videos[row.sample_id];
-    const video = clip ? '<details class="gs-videobox"><summary>Isaac Sim 双视角回放（' + clip.frames + ' 帧）</summary><figure class="gs-video"><video controls playsinline preload="none" poster="' + esc(clip.poster) + '" src="' + esc(clip.src) + '"></video></figure></details>' : '';
+    const video = clip ? '<details class="gs-videobox"' + (openClip ? ' open' : '') + '><summary>Isaac Sim 双视角回放（' + clip.frames + ' 帧）</summary><p class="gs-note"></p><figure class="gs-video"><video controls playsinline preload="none" poster="' + esc(clip.poster) + '" src="' + esc(clip.src) + '"></video></figure></details>' : '';
     const pl = row.view.placement;
     $("gs-detail").innerHTML =
       '<div class="gs-head"><div><h3>' + esc(labels[row.asset] || row.asset) + ' · ' + hands[sideOf(row)].name + ' · ' + esc(poseLabel(pose)) + '</h3>' +
       '<p class="gs-meta">' + fam + ' 样本 ' + esc(row.sample_id.slice(0, 10)) + ' · 抬升 ' + fmt(row.max_lift_mm) + ' mm · ' + row.native_steps.toLocaleString() + ' 步原生仿真</p></div></div>' +
-      '<div class="gs-body">' + variants +
+      '<div class="gs-body"><p class="gs-note" id="gs-posture" hidden></p>' + variants +
       '<div class="gs-segment gs-phase" role="group" aria-label="取放阶段">' + Object.entries(phases).map(([k, v]) => '<button type="button" data-phase="' + k + '"' + pressed(state.phase === k) + '>' + v + '</button>').join("") + '</div>' +
       '<h4>抓取手势</h4><div class="gs-views">' + drawView(row, "top") + drawView(row, "side") + '</div>' + legend(row) +
       '<h4>抓取后精简关键点 <span class="gs-meta">第 ' + p.tick + ' 步 · ' + kp.length + ' 个接触 · 物体坐标系</span></h4>' +
@@ -167,6 +202,16 @@
     const pose = renderPoses();
     renderDetail(pose);
     if(updateUrl)syncUrl();
+    sharedLink();
+    const box = document.querySelector("#gs-detail .gs-videobox");
+    if (box) {
+      box.addEventListener("toggle", () => {
+        if (!box.isConnected) return;
+        openClip = box.open;
+        if (box.open) syncArchiveClip();
+      });
+      syncArchiveClip();
+    }
   }
   function firstAsset(side) { return assets.find(a => samplesFor(a, side).length); }
   function download() {
@@ -210,6 +255,41 @@
       else return;
       render();
     });
+    function restoreShared(params) {
+      const box = $("gs-shared");
+      showSharedSample = false;
+      if (!box) return;
+      const link = $("gs-shared-link"), status = $("gs-shared-status");
+      link.hidden = true;
+      status.textContent = "";
+      box.hidden = !params.has("sample");
+      if (box.hidden) return;
+      const row = byId[params.get("sample")], side = params.get("hand"), pose = Number(params.get("pose"));
+      const family = params.get("family") || "all", phase = params.get("phase") || "AIR_HOLD";
+      const poses = row && data.poses[row.asset + "|" + side];
+      if (!(row && sideOf(row) === side && row.asset === params.get("asset") &&
+          Object.hasOwn(families, family) && (family === "all" || family === row.family) &&
+          Object.hasOwn(phases, phase) && poses?.[pose]?.samples.includes(row.sample_id))) {
+        status.textContent = "链接中的手势样本与所选手别、器皿、位姿或阶段不匹配。";
+        return;
+      }
+      Object.assign(state, {side, asset:row.asset, pose, family, phase, sample:row.sample_id});
+      showSharedSample = true;
+      openClip = true;
+      $("records").open = true;
+      link.onclick = e => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        $("records").open = true;
+        $("gs-detail").focus({preventScroll:true});
+        $("gs-detail").scrollIntoView({block:"start"});
+      };
+    }
+    window.addEventListener("hashchange", () => {
+      restoreShared(new URLSearchParams(location.hash.slice(1)));
+      if (showSharedSample) render(false);
+    });
+    restoreShared(new URLSearchParams(location.hash.slice(1)));
     render(false); $("gs-status").hidden = true; $("gs-panel").hidden = false;
   } catch (e) {
     $("gs-status").textContent = "F2 发布数据加载失败，请刷新页面重试。";

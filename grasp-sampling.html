@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="ol-build" content="grasp-evidence-43632d2b3f1e">
+<meta name="ol-build" content="grasp-evidence-e5c825091f91">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>自动手势采样 · OminiLab</title>
@@ -22,6 +22,7 @@
 <nav class="gb-nav" aria-label="本页导航"><a href="#replay">视频与关键点</a><a href="#performance" data-report="efficiency">效率</a><a href="#performance" data-report="coverage">泛化范围</a><a href="#performance" data-report="stages">分阶段成功率</a><a href="#records">原始记录</a></nav>
 <section id="replay" class="gb-area review" aria-labelledby="review-title">
 <h2 id="review-title">视频与关键点</h2>
+<p id="gs-shared" hidden><a id="gs-shared-link" hidden></a><span id="gs-shared-status" role="status"></span></p>
 <p id="review-state" role="status">正在读取受保护的试次记录…</p>
 <div id="review-tools" class="gb-controls" hidden>
 <label>试验组<select id="rv-group"></select></label><label>器皿<select id="rv-asset"></select></label><label>实际执行手<select id="rv-side"></select></label><label>位姿与试次<select id="rv-run"></select></label>
@@ -83,7 +84,7 @@
 <h2 id="gs-step3"><span class="gs-num">3</span>选择物体位姿，查看手势与关键点</h2>
 <div class="gs-grid">
 <aside class="gs-poses" aria-label="物体位姿"><div id="gs-poses"></div></aside>
-<section class="gs-inspector" aria-live="polite"><div id="gs-detail"></div></section>
+<section class="gs-inspector" aria-live="polite"><div id="gs-detail" tabindex="-1"></div></section>
 </div>
 </section>
 
