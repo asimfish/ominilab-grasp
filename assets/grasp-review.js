@@ -5,7 +5,7 @@
   const player = $("rv-video"), canvas = $("rv-points"), ctx = canvas.getContext("2d");
   const group = $("rv-group"), asset = $("rv-asset"), side = $("rv-side"), run = $("rv-run");
   const statGroup = $("stat-group"), statSide = $("stat-side");
-  const labels = {"exterior-placements":"外表面与指垫拟合 · 独立摆位","fixed-approach":"固定进手角度 · 独立十次","station-left":"左手工位 · 独立十次","station-right":"右手工位 · 独立十次",live:"求解时同步录像 · 已知摆位",wide:"3 cm 与 5 cm · 稳定抓放验收","certified-placements":"源表面复核样本 · 独立摆位","surface-placement":"补充玻璃仪器 · 独立摆位","rack-placements":"试管架 · 相邻孔抓放",sampled:"新种子蒙特卡洛采样", room:"耗材台 · 固定控制器扰动", base:"基准台 · 固定控制器扰动", extra:"补充试验"};
+  const labels = {"tactile-left":"左手工位 · 触觉反馈","tactile-right":"右手工位 · 触觉反馈","exterior-placements":"外表面与指垫拟合 · 独立摆位","fixed-approach":"工位偏航 · 独立十次","station-left":"左手工位 · 独立十次","station-right":"右手工位 · 独立十次",live:"求解时同步录像 · 已知摆位",wide:"3 cm 与 5 cm · 稳定抓放验收","certified-placements":"源表面复核样本 · 独立摆位","surface-placement":"补充玻璃仪器 · 独立摆位","rack-placements":"试管架 · 相邻孔抓放",sampled:"新种子蒙特卡洛采样", room:"耗材台 · 固定控制器扰动", base:"基准台 · 固定控制器扰动", extra:"补充试验"};
   const hands = {left:"左手 · hand1",right:"右手 · hand2"};
   const phase = {INITIALIZE:"静置",APPROACH:"接近",REGISTER_OPEN:"张手对位",CLOSE:"闭合",PRELOAD:"预载",LIFT:"抬升",AIR_HOLD:"悬停",CARRY:"搬运",PLACE:"放回",SETTLE:"落稳",OPEN:"松手",CLEAR_FINGERS:"撤指",RETREAT:"退回",OBSERVE:"观察"};
   let wide, data, cameraRuns=[], cameras={}, current, frames = [], generation = 0, report = "efficiency", callback;
@@ -165,8 +165,23 @@
       }else $("rv-caption").textContent="Isaac Sim 原生相机 · 源模型与实测运动";
       if(isInverted(meta))$("review-state").textContent+=" · 历史试管开口朝下，未通过正向验收";
       const link=new URL(location.href);link.searchParams.delete("clip");link.searchParams.set("trial",meta.id);link.hash="replay";$("rv-link").href=link.href;
-      const lines=[["试次",meta.id],["视频",meta.sync?"原生 PhysX 推进到采集步后等待 Isaac Sim RTX 相机确认 RGB 帧，再继续求解。":"Isaac Sim RTX 相机，由同一次 PhysX 记录的源场景、刚体世界变换和物理帧生成。"],["简化方法",meta.sync?"使用本帧实测法向、接触点与质心，同时校验重力和四个方向的 1 m/s² 水平加速度。保留同一只手的拇指与对侧指垫。":"用该手的指垫接触和实际物体质心逐帧验算。按法向力从小到大尝试去点，保留拇指对指接触和重力平衡可行性。"],
+      const lines=[["试次",meta.id],["视频",meta.sync?"原生 PhysX 推进到采集步后等待 Isaac Sim RTX 相机确认 RGB 帧，再继续求解。":"Isaac Sim RTX 相机，由同一次 PhysX 记录的源场景、刚体世界变换和物理帧生成。"],["简化方法",meta.sync?"使用本帧实测法向、接触点与质心。同时满足重力与四个方向的 1 m/s² 水平加速度后才保留精简点集。":"用该手的指垫接触和实际物体质心逐帧验算。按法向力从小到大尝试去点，保留拇指对指接触和重力平衡可行性。"],
         ["控制计划 SHA-256",meta.plan],["原生物理回执 SHA-256",meta.native],["Isaac Sim 录像 SHA-256",camera.sha],["已复核的控制器阶段快照",meta.native_snapshot_checks+" 个"]];
+      if(meta.sync && meta.surface?.phase_feasibility){
+        const phaseStats=meta.surface.phase_feasibility;
+        for(const [id,txt] of [["AIR_HOLD","悬停"],["CARRY","搬运"]]){
+          const f=phaseStats[id];if(f?.ticks)lines.push([txt+"时的重力平衡",f.passed+" / "+f.ticks+" 个原生步满足指垫力学约束"]);
+        }
+      }
+      if(meta.surface?.status==="missing_source_profile")lines.push(["源玻璃表面复核","当前目录缺少该器皿的许可表面定义。"]);
+      if(meta.sync && Number.isFinite(meta.surface?.tested)){
+        const audit=meta.surface;
+        const failures=Object.keys(audit.issues||{}).map(k=>({source_face:"许可表面",whole_pad_clip:"指垫边界",height_band:"高度区间",normal:"表面法向",signed_deviation:"表面距离"}[k]||k));
+        const band=audit.allowed_band_m.map(v=>num(1000*v,1)).join("–");
+        const verdict=audit.failed===0?"全部通过":audit.failed+" 个未通过（"+failures.join("、")+"）";
+        $("rv-meta").textContent+=" 接触面复核"+(audit.failed===0?"通过。":"未通过。");
+        lines.push(["源玻璃表面复核",audit.tested+" 个受载接触记录，"+verdict+"。许可高度 "+band+" mm。"],["表面复核 SHA-256",audit.surface_sha256]);
+      }
       if(meta.proposal)lines.push(["所选候选 SHA-256",meta.proposal],["同手参考试次 SHA-256",meta.donor]);
       $("rv-source").replaceChildren(...lines.flatMap(([k,val])=>[element("dt",k),element("dd",val)]));
       $("rv-evidence").hidden=false;
@@ -175,7 +190,7 @@
   for(const e of ["timeupdate","seeking","seeked"])player.addEventListener(e,()=>{if(frames.length)draw(player.currentTime);});
   function reportView() {
     const groupKey=statGroup.value, s=statSide.value, panel=$("rv-report");
-    if(["wide","certified-placements","surface-placement","rack-placements","fixed-approach","station-left","station-right","exterior-placements"].includes(groupKey)){wideReport(s,panel);return;}
+    if(["wide","certified-placements","surface-placement","rack-placements","fixed-approach","station-left","station-right","exterior-placements","tactile-left","tactile-right"].includes(groupKey)){wideReport(s,panel);return;}
     const rows=data.protocols[groupKey].filter(r=>s==="all"||r.side===s);
     const assets=unique(rows.map(r=>r.asset)).sort((a,b)=>name(a).localeCompare(name(b),"zh"));
     const split=a=>rows.filter(r=>r.asset===a);
@@ -221,9 +236,9 @@
     const aggregate=(r,k)=>{const v=r.map(x=>x[k]).filter(Number.isFinite).sort((a,b)=>a-b);return v.length?(v[(v.length-1)>>1]+v[v.length>>1])/2:null;};
     const cols=report==="efficiency"?["器皿","水平摆位","生成候选 / 有采样记录","纯采样中位数 ms","有原生回执","单次仿真墙钟中位数 秒","十次整组验证 分钟"]:
       report==="coverage"?["器皿","目标位移","预排","左 / 右实测","实测初始半径 mm","覆盖状态"]:
-      ["器皿","水平摆位","预排","抓起并悬停","搬运 ≥20 mm","完成放回","稳定完成 / 预排","源表面复核通过 / 已复核"];
+      ["器皿","水平摆位","预排","抓起 ≥25 mm","悬停 ≥0.5 s","搬运 ≥20 mm","放回并松手","稳定完成 / 预排","源表面复核通过 / 已复核"];
     for(const g of groups){
-      const r=filter(g),m=r.filter(measured),label=g.radius_mm/10+" cm"+(Number.isFinite(g.bearing_deg)?" · 进手角 "+g.bearing_deg+"°":"");
+      const r=filter(g),m=r.filter(measured),label=g.radius_mm/10+" cm"+(Number.isFinite(g.bearing_deg)?" · 工位偏航 "+g.bearing_deg+"°":"");
       if(report==="efficiency"){
         const timed=r.filter(x=>Number.isFinite(x.sampling_s)), generated=timed.filter(x=>x.valid>0);const sampling=aggregate(generated,"sampling_s");rows.push([name(g.asset),label,generated.length+" / "+timed.length,display(sampling==null?null:sampling*1000),m.length,display(aggregate(m,"validation_s")),hand==="all" && Number.isFinite(g.ten_physics_wall_s)?num(g.ten_physics_wall_s/60):"未取得"]);
       }else if(report==="coverage"){
@@ -233,7 +248,7 @@
           dist.length?num(Math.min(...dist),2)+" 至 "+num(Math.max(...dist),2):"—",missing?(wide.inventory[g.asset].note||"缺少独立源模型"):m.length===r.length?"已完成本组实跑":m.length?"部分已实跑":"尚无原生回执"]);
       }else{
         const finished=r.every(x=>!["scheduled","ready","running"].includes(x.state));
-        rows.push([name(g.asset),label,r.length,m.filter(x=>x.pickup).length,m.filter(x=>x.carry).length,m.filter(x=>x.full).length,
+        rows.push([name(g.asset),label,r.length,...["lift","pickup","carry","full"].map(k=>rate(m.filter(x=>x[k]).length,r.length)),
           rate(m.filter(stable).length,r.length)+(finished?"":" · 进行中"),m.some(x=>x.surface)?rate(m.filter(x=>x.surface?.failed===0).length,m.filter(x=>x.surface).length):"待复核"]);
       }
     }
@@ -243,17 +258,32 @@
       "每档目标 8 / 10。稳定完成要求抓起、悬停、搬运、放回和松手，空中轴线偏转上限 5°。失败始终保留在分母。";
     panel.replaceChildren(heading,note,table(cols,rows));
     if(source==="qualification"){
-      const adjusted=wide.groups.filter(g=>g.series==="fixed-approach" && g.passed>=8 && g.measured===10);
-      if(adjusted.length){
-        const button=element("button","查看固定进手角度的全部结果");
-        button.type="button";button.onclick=()=>{statGroup.value="fixed-approach";reportView();};
-        const summary=element("p",adjusted.map(g=>name(g.asset)+"在 "+g.radius_mm/10+" cm 下稳定完成 "+g.passed+"/10").join("，")+"。");
-        summary.append(" ",button);note.after(summary);
+      const passed=wide.groups.filter(g=>g.series!=="placements" && g.series!=="qualification" && g.passed>=8 && g.measured===10);
+      const list=element("ul");
+      for(const g of passed){
+        const item=element("li"),button=element("button",labels[g.series]+" · 查看本组");
+        button.type="button";button.onclick=()=>{statGroup.value=g.series;statSide.value="all";reportView();};
+        item.append(name(g.asset)+"在 "+g.radius_mm/10+" cm 下稳定完成 "+g.passed+"/10。 ",button);
+        list.append(item);
       }
+      if(passed.length)note.after(list);
     }
     const pilot=wide.groups.filter(g=>g.series==="placements").flatMap(g=>filter(g).filter(measured).map(r=>[name(g.asset),hands[r.side],g.radius_mm/10+" cm",num(r.stability?.max_air_axis_deg,2),r.full?"已完成取放":"取放未完成",r.outcome]));
     if(pilot.length){
       const details=element("details");details.className="gb-details";details.append(element("summary","开发试次的原生回执"),table(["器皿","手别","水平摆位","空中最大偏转 °","结果","原生终态"],pilot));panel.append(details);
+    }
+    if(report==="efficiency" && wide.sampler_benchmark){
+      const benchmark=wide.sampler_benchmark;
+      const subset=benchmark.rows.filter(r=>hand==="all"||hand===r.side);
+      const details=element("details"),desc=element("p","每只手有同手参考时，用十个新种子各生成并排序 256 个候选。成功批次须满足拇指方向与参考接触点的偏差要求。耗时包含手形筛选，机械臂规划和仿真另计。");
+      details.className="gb-details";details.open=true;
+      const produced=subset.filter(r=>r.successful_batches>0);
+      details.append(element("summary","全目录纯采样测速 · "+unique(produced.map(r=>r.asset)).length+" 类器皿生成有效候选"),desc,
+        table(["器皿","手别","成功批次 / 实测批次","中位数 ms","P90 ms","状态"],subset.map(r=>[
+          name(r.asset),hands[r.side],r.successful_batches+" / "+r.runs.length,display(r.median_ms),display(r.p90_ms),
+          r.status==="missing_source"?"缺独立源模型":r.status==="missing_hand_reference"?"缺该手参考":r.successful_batches?"已生成候选":"本轮无有效候选"
+        ])));
+      panel.append(details);
     }
     if(wide.captured_utc)panel.append(element("p","数据更新时间（UTC） "+wide.captured_utc));
   }
@@ -265,7 +295,7 @@
   Promise.all([window.graspReviewIndex,json("cameras.json",root,"optical-v6"),json("live.json","data/grasp-stability-v2/"),json("acceptance.json","data/grasp-stability-v2/"),json("glass-trials.json","data/"),json("additional-live.json","data/grasp-stability-v2/").catch(()=>[])]).then(([d,originals,sync,results,catalog,extra])=>{
     sync=[...sync,...extra.filter(x=>!sync.some(old=>old.run.id===x.run.id))];
     wide={...results,missing:Object.keys(catalog.inventory).filter(a=>!catalog.inventory[a].source_sha256),inventory:catalog.inventory};d={...d,runs:[...sync.map(x=>x.run),...d.runs]};originals={...originals,...Object.fromEntries(sync.map(x=>[x.run.id,x.camera]))};
-    cameras=originals;data=d;cameraRuns=d.runs.filter(r=>Object.hasOwn(cameras,r.id));if(!cameraRuns.length)throw Error("没有已核对的原生录像");options(statGroup,["wide",...unique(results.groups.map(g=>g.series)).filter(g=>["certified-placements","surface-placement","rack-placements","fixed-approach","station-left","station-right","exterior-placements"].includes(g)),...Object.keys(d.protocols)].map(g=>[g,labels[g]]),"wide");reportView();
+    cameras=originals;data=d;cameraRuns=d.runs.filter(r=>Object.hasOwn(cameras,r.id));if(!cameraRuns.length)throw Error("没有已核对的原生录像");options(statGroup,["wide",...unique(results.groups.map(g=>g.series)).filter(g=>["certified-placements","surface-placement","rack-placements","fixed-approach","station-left","station-right","exterior-placements","tactile-left","tactile-right"].includes(g)),...Object.keys(d.protocols)].map(g=>[g,labels[g]]),"wide");reportView();
     const requested=data.runs.find(r=>r.id===listing.get("trial"));
     setup(requested && cameras[requested.id]?requested:undefined);$("review-tools").hidden=false;
     if(requested && !cameras[requested.id]){
