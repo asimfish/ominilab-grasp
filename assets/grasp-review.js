@@ -248,8 +248,8 @@
     const duration=s=>Number.isFinite(s)?(s<1?num(s*1000,1)+" ms":num(s,1)+" 秒"):"—";
     const clock=s=>Number.isFinite(s)?Math.floor(s/60)+" 分 "+num(s%60,1)+" 秒":"未达到";
     const pose=s=>s==="side"?"横放 90°":"竖放 0°";
-    const failure={no_candidate:"未采到候选",no_arm_route:"机械臂无法到达",arm_clearance:"机械臂路径间隙不足",hand_posture:"拇指姿态未通过",
-      NO_STABLE_MEASURED_OPPOSED_GRAVITY_CERTIFICATE:"预载接触未能平衡重力",DIGIT_PRESSURE_LIMIT:"指垫受力超限",UNEXPECTED_ROBOT_CONTACT:"发生意外碰撞",
+    const failure={unsupported_body:"多刚体或固定模型",unsupported_units:"未适配源单位",missing_body_mass:"源刚体缺质量",no_candidate:"未采到候选",no_arm_route:"机械臂无法到达",arm_clearance:"机械臂路径间隙不足",hand_posture:"拇指姿态未通过",
+      CUP_TILT:"抬升时倾斜超限",NATIVE_LIFECYCLE_COMPLETE_KEYPOINT_CERTIFICATE_INCOMPLETE:"动作完成，关键点判定未通过",NO_STABLE_MEASURED_OPPOSED_GRAVITY_CERTIFICATE:"预载接触未能平衡重力",DIGIT_PRESSURE_LIMIT:"指垫受力超限",UNEXPECTED_ROBOT_CONTACT:"发生意外碰撞",
       NATIVE_LIFECYCLE_COMPLETE_PENDING_SURFACE_AUDIT:"完成抓放"};
     const title=report==="coverage"?"每件器皿的竖放与横放覆盖":report==="stages"?"三个未见物体的抓放进度":"三个未见物体从采样到稳定抓放";
     section.setAttribute("aria-label",title);section.append(element("h3",title));
@@ -264,51 +264,157 @@
         return [label,c.length,c.filter(r=>hit(r,"sides","upright")).length,c.filter(r=>hit(r,"sides","side")).length,c.filter(r=>hit(r,"baseline","side")).length];
       }));
       const sides=["left","right"].filter(s=>hand==="all"||hand===s);
-      const rows=encounter.catalog.map(r=>[r.group,name(r.asset),...sides.flatMap(s=>["upright","side"].map(p=>r.sides[s+"_"+p]+"/3"))]);
-      encounter.missing.forEach(a=>rows.push(["SafeLab",a==="burette"?"滴定管":name(a),...sides.flatMap(()=>["缺独立源模型","缺独立源模型"])]));
-      summary.append(note("每个模型按原始几何旋转后采样。逐件表显示每只手三个固定种子中有多少次产生候选。"),group,
-        table(["模型集","物体",...sides.flatMap(s=>["竖放 · "+hands[s],"横放 · "+hands[s]])],rows));return summary;
+      const certification=(asset,radius)=>{
+        const groups=wide.groups.filter(g=>g.asset===asset && g.radius_mm===radius && g.trials.length===10 && g.measured>0 &&
+          (hand==="all"||g.trials.every(t=>t.side===hand)));
+        if(!groups.length)return "无整组实测记录";
+        const ended=groups.filter(g=>g.trials.every(t=>!["scheduled","ready","running"].includes(t.state)));
+        if(!ended.length)return "在测";
+        const best=Math.max(...ended.map(g=>g.passed));
+        return best+"/10（"+ended.length+" 组中的最高值）";
+      };
+      const screenMaps=[encounter.side_screen,encounter.side_local,encounter.side_directed].map(exp=>new Map((exp?.rows||[]).map(r=>[r.asset,r])));
+      function measuredSide(r,stage){
+        if(r.group!=="SafeLab")return "—";
+        const x=screenMaps[stage].get(r.asset);
+        if(!x)return stage===2?"未登记":"待完成";
+        if(hand!=="all"&&x.side!==hand)return "此手未登记";
+        return hands[x.side]+" · "+(x.stable?"稳定放回":failure[x.reason]||x.reason);
+      }
+      const rows=encounter.catalog.map(r=>[r.group,name(r.asset),...sides.flatMap(s=>["upright","side"].map(p=>r.sides[s+"_"+p]+"/3")),
+        ...[30,50].map(radius=>r.group==="SafeLab"?certification(r.asset,radius):"—"),...screenMaps.map((_,i)=>measuredSide(r,i))]);
+      encounter.missing.forEach(a=>rows.push(["SafeLab",a==="burette"?"滴定管":name(a),...sides.flatMap(()=>["缺独立源模型","缺独立源模型"]),"—","—","缺独立源模型","缺独立源模型","缺独立源模型"]));
+      summary.append(note("每个模型按原始几何旋转后采样。逐件表显示每只手三个固定种子中有多少次产生候选。历史抓放列引用已结束的原生工位测试组，并注明组数和最佳成绩。这些历史测试有各自的初始姿态。横放前两轮各给每件实际 USD 登记一次。第三轮选择五类器皿，用右手搜索可进入的接近方位。每列展示本轮的首个阻塞环节或实测结果。"),group,
+        table(["模型集","物体",...sides.flatMap(s=>["竖放 · "+hands[s],"横放 · "+hands[s]]),"历史原生抓放 · 3 cm","历史原生抓放 · 5 cm","横放 · 初始路径","横放 · 从预抓位接近","横放 · 右手方位搜索"],rows));return summary;
     }
     const list=encounter.groups;
     if(report==="coverage"){section.append(matrix());panel.prepend(section);return;}
-    section.append(note("离心管、塑料量筒和抽滤瓶均在采样前登记。每件分别竖放、横放，各做 10 次，改变水平朝向，交替使用左右手和 3 / 5 cm 偏移。下表保留整组分母，包含无候选和规划失败。"),
+    section.append(note("离心管、塑料量筒和抽滤瓶均在采样前登记。每件分别竖放、横放，各做 10 次，改变水平朝向，左右手交替，采用 3 / 5 cm 两档偏移。工位机器人已就绪，计时从每组第一个试次打开目标 USD 前开始。下表保留整组分母，包含无候选和规划失败。"),
       groupTable(list));
+    if(report==="efficiency"){
+      const median=(rs,k)=>{
+        const v=rs.map(r=>r[k]).filter(Number.isFinite).sort((a,b)=>a-b);
+        if(!v.length)return "—";const mid=Math.floor(v.length/2);
+        return duration(v.length%2?v[mid]:(v[mid-1]+v[mid])/2);
+      };
+      section.append(table(["每件物体 · 两种姿态共 20 次","读入与几何准备","纯采样（同种子重测）","首轮采样环节","规划 · 已执行","原生验证 · 已执行","原生验收回执数"],
+        unique(list.map(g=>g.asset)).map(asset=>{
+          const gs=list.filter(g=>g.asset===asset),rows=gs.flatMap(g=>g.rows);
+          return [gs[0].title,median(rows,"prepare_s"),median(rows,"pure_s"),median(rows,"sample_call_s"),median(rows,"plan_s"),median(rows,"native_s"),rows.filter(r=>r.simulated).length+" / 20"];
+        })),note("各环节按实际执行该环节的试次取中位数。十次总用时直接读取墙钟，包含失败和排队。"));
+      if(encounter.cli_replay?.length){
+        const audit=element("details");audit.append(element("summary","改进后的采样器重新读入这三件物体"),
+          note("逐次启动上线命令行，使用原先的 60 个手别、姿态和种子。完整调用包含启动、读入、各轮筛选和写回，下表同时保留无候选的调用。这次重测只测采样器。"),
+          table(["器皿","起始姿态","有候选 / 10","读入与几何准备 · 中位","纯采样 · 中位","完整调用 · 中位"],list.map(g=>{
+            const rs=encounter.cli_replay.filter(r=>r.asset===g.asset&&r.pose===g.pose);
+            return [g.title,pose(g.pose),rate(rs.filter(r=>r.valid).length,rs.length),median(rs,"prepare_s"),median(rs,"pure_s"),median(rs,"one_shot_wall_s")];
+          })));section.append(audit);
+      }
+    }
     if(encounter.paired.length){
       const dev=element("details");dev.append(element("summary","同一组摆位的新策略复测"),note("根据首轮结果调整手势方向和机械臂接近路径后，按原来的 60 个种子重跑。两轮分别计时和统计。"),groupTable(encounter.paired));section.append(dev);
     }
-    const historical=encounter.historical[0];
-    section.append(element("h4","全过程案例 · 初次迁移到 500 mL 容量瓶"));
+    const validation=encounter.calibration;
+    const cal=validation?.group,follow=encounter.forward?.group;
+    if(validation){
+      const pilot=validation.pilot.find(r=>r.id==="tube_upright_03");
+      if(pilot){
+        section.append(element("h4","离心管从首次失败到实测抓放"),
+          note("竖放第 3 次采到了左手候选，预载时受力简化未通过。诊断试验复用完全相同的轨迹，让物理求解器继续抬升。实测抬起 "+num(pilot.lift_mm,1)+" mm、悬停 "+num(pilot.hold_ticks/480,2)+" 秒、搬运 "+num(pilot.carry_mm,1)+" mm，落点误差 "+num(pilot.landing_mm,1)+" mm，最大倾斜 "+num(pilot.max_tilt_deg,2)+"°。这次运动完成，关键点受力判定仍未通过。"),
+          note("随后以这一试次为校准样本，重新登记十个左手竖放摆位，分别改变朝向和 3 / 5 cm 偏移。单次诊断和同物体校准复验均单独统计。"));
+        if(cal)section.append(groupTable([cal]),note("校准后 "+cal.rows.filter(r=>r.keypoint_certificate).length+" / 10 同时通过原生关键点受力判定。"));
+        if(follow){
+          const forwardTitle=element("h4","离心管 · 调低指垫力并改变撤手方向后的十次验收");forwardTitle.id="encounter-new-case";
+          section.append(forwardTitle,groupTable([follow]),
+            note("以同一根离心管为对象重新登记 10 个随机种子。物体已用于校准，本轮使用左手竖放。在每次完全独立的物理执行中，受力简化和运动结果分别记录，"+
+              follow.rows.filter(r=>r.keypoint_certificate).length+" / 10 同时通过关键点受力判定。从这件物体首次登记试次启动到本轮最后回执共 "+clock(encounter.forward.elapsed_from_first_encounter_s)+
+              "，包括前面各轮失败和调试等待。累计首次达到 6/10 用时为"+clock(encounter.forward.threshold_from_first_encounter_s)+"。"));
+        }
+        if(encounter.reduced_load_probes?.length){
+          const check=element("details");check.append(element("summary","按离心管质量降低预载力的原生诊断"),
+            table(["复用摆位","峰值抬升","搬运距离","落点误差","诊断结果"],encounter.reduced_load_probes.map(r=>[r.id,num(r.lift_mm)+" mm",num(r.carry_mm)+" mm",Number.isFinite(r.landing_mm)?num(r.landing_mm)+" mm":"—",r.complete?"完成抓放":failure[r.reason]||r.reason])));
+          section.append(check);
+        }
+      }
+    }
+    const caseTitle=element("h4","全过程案例 · 初次迁移到 500 mL 容量瓶");caseTitle.id="encounter-case";section.append(caseTitle);
     const p=encounter.pilot;
     section.append(note("该历史案例只用试管和试剂瓶的抓取示例。首次读入容量瓶模型 "+duration(p.prepare_s)+"，纯采样 "+duration(p.sampling_s)+"，机械臂规划 "+duration(p.ik_s)+"，原生验证 "+duration(p.native_s)+"，首轮全程 "+duration(p.total_s)+"。随后独立登记了左手 3 cm 和 5 cm 两组。"),
       table(["独立摆位","首次累计 6 次稳定成功","整组十次用时","最终稳定抓放"],encounter.historical.map(g=>[g.rows[0].radius_mm/10+" cm",clock(g.threshold_s),clock(g.ten_s),rate(g.stable,10)])),
       note("达标时间从本组第一个任务启动量到第六个稳定成功回执，十次用时量到最后一个回执，包含并行调度和等待。首轮探索单独计时。稳定抓放要求抬起至少 25 mm、悬停至少 0.5 秒、搬运至少 20 mm、空中倾斜不超过 5°，并在目标 15 mm 内释放落稳。"));
-    const choose=element("select");choose.setAttribute("aria-label","全过程逐次记录");const groups=[...encounter.historical,...list];
-    options(choose,groups.map((g,i)=>[String(i),g.title+" · "+pose(g.pose)+(g.source==="historical"?" · 左手 "+g.rows[0].radius_mm/10+" cm":" · 首轮")]),"0");
-    const detail=element("div");section.append(choose,detail);
+    const choose=element("select");choose.setAttribute("aria-label","全过程逐次记录");const groups=[...encounter.historical,...list,...encounter.paired,...(cal?[cal]:[]),...(follow?[follow]:[])];
+    options(choose,groups.map((g,i)=>[String(i),g.title+" · "+pose(g.pose)+(g.source==="historical"?" · 左手 "+g.rows[0].radius_mm/10+" cm":g.source==="calibrated"?" · 独立十次":i>=2+list.length?" · 复测":" · 首轮")]),"0");
+    const detail=element("div"),progress=element("p");section.append(choose,progress,detail);
     function trials(){
       const g=groups[Number(choose.value)],subset=g.rows.filter(r=>hand==="all"||r.side===hand);
+      const ordered=[...g.rows].sort((a,b)=>a.end_s-b.end_s),success=ordered.filter(r=>r.stable);
+      progress.textContent=success.length?"首个稳定成功来自第 "+success[0].n+" 次（"+clock(success[0].end_s)+"）。"+
+        (success.length>=6?"第六个成功来自第 "+success[5].n+" 次（"+clock(success[5].end_s)+"）。":"其余结果见逐次回执。"):
+        "十次均结束，稳定成功为零。";
       detail.replaceChildren(table(["试次","物理手","偏移","读入 / 几何准备","纯采样","采样环节","机械臂规划","原生验证","回执审计","从组开始至该回执","结果"],
         subset.map(r=>[r.n,hands[r.side],r.radius_mm/10+" cm",duration(r.prepare_s),duration(r.pure_s),duration(r.sample_call_s),duration(r.plan_s),duration(r.native_s),duration(r.audit_s),clock(r.end_s),r.stable?"稳定抓放":failure[r.reason]||r.reason])));
+      if(subset.some(r=>r.clock_interrupted))detail.append(note("本组有一次补充验证在预载时进程中断，已用相同计划重跑。整组墙钟保留中断等待，该次缺失的分项用时以横线标出。"));
+      if(g.source==="paired")detail.append(note("复测记录采样环节的实际用时，几何求解未单列计时。"));
       if(!subset.length)detail.append(note("这组容量瓶验收使用左手。切换上方手别可查看十次明细。"));
       if(g.source==="new")detail.append(note("纯采样耗时来自同一源模型、手和种子的独立重测，已核对返回候选逐项相同。采样环节记录首轮实际调用和写出候选的耗时。横线表示该环节未执行或未单列计时。"));
     }
     choose.onchange=trials;trials();
     const movieSelect=element("select");movieSelect.setAttribute("aria-label","原生轨迹与关键点");
-    options(movieSelect,[["flask500-run01","容量瓶 · 3 cm 第 1 次 · 完成抓放"],["tube_upright_03","离心管 · 竖放第 3 次 · 预载失败"],["paired-cylinder_side_05","塑料量筒 · 横放第 5 次 · 接近时受力超限"],["bottle-view","试剂瓶 · 右手 · 完成抓放"]],"flask500-run01");
+    options(movieSelect,[["flask500-run01","容量瓶 · 3 cm 第 1 次 · 完成抓放"],["tube_upright_03","离心管 · 竖放第 3 次 · 预载失败"],["tube-diagnostic","离心管 · 同一手势 · 诊断抓放完成"],["tube-side-lift","20 mL 试管 · 横放右手 · 放回姿态超限"],["paired-cylinder_side_05","塑料量筒 · 横放第 5 次 · 接近时受力超限"],["bottle-view","试剂瓶 · 右手 · 完成抓放"],...(encounter.movies["tube-forward-example"]?[["tube-forward-example","离心管 · 降载撤手复验 · 稳定抓放"]]:[])],"flask500-run01");
     const video=element("video");video.controls=true;video.playsInline=true;video.preload="metadata";video.style.width="100%";video.setAttribute("aria-label","原生物理轨迹的关键点近景");
     const jump=element("button","跳到实测接触"),caption=note(""),points=element("a","下载此录像逐帧投影（JSON）");
     const seekMovie=()=>{const m=encounter.movies[movieSelect.value];if(video.readyState){video.pause();video.currentTime=m.best_contact;}};
+    const phases=element("div"),frameStatus=note("");phases.className="front-jump";
+    let activeFrames=[],activeFPS=0,viewNumber=0;
+    function updateFrame(){
+      if(!activeFrames.length)return;
+      const f=activeFrames[Math.min(activeFrames.length-1,Math.floor(Math.max(0,video.currentTime)*activeFPS+1e-5))];
+      frameStatus.textContent=(phase[f.phase]||f.phase)+" · 原生步 "+f.tick+" · "+f.targets.filter(Boolean).length+" 个采样目标 · "+f.contacts.length+" 个实测接触 · "+f.kept.length+" 个简化受力点";
+    }
+    video.addEventListener("timeupdate",updateFrame);
     jump.onclick=seekMovie;
     function selectMovie(){
-      const m=encounter.movies[movieSelect.value];video.onloadedmetadata=seekMovie;video.src=m.src;points.href=m.points;points.download=m.label+".json";jump.disabled=m.peak_contacts===0;
+      const m=encounter.movies[movieSelect.value],request=++viewNumber;
+      activeFrames=[];phases.replaceChildren();frameStatus.textContent="正在读取对应的原生步与关键点。";
+      json(m.label+".json","data/grasp-stability-v2/").then(data=>{
+        if(request!==viewNumber)return;
+        if(data.plan_sha256!==m.plan||data.native_sha256!==m.native||data.frames.length!==m.frames||data.fps!==m.fps)throw Error("录像和关键点的试次记录不一致");
+        activeFrames=data.frames;activeFPS=data.fps;updateFrame();
+        for(const key of ["APPROACH","CLOSE","PRELOAD","LIFT","AIR_HOLD","CARRY","PLACE","OPEN","OBSERVE"]){
+          const i=activeFrames.findIndex(f=>f.phase===key);if(i<0)continue;
+          const b=element("button",phase[key]||key);b.type="button";b.onclick=()=>{video.pause();video.currentTime=(i+.01)/activeFPS;};phases.append(b);
+        }
+      }).catch(()=>{if(request===viewNumber)frameStatus.textContent="该录像的逐帧数据校验失败。";});
+      video.onloadedmetadata=seekMovie;video.src=m.src;points.href=m.points;points.download=m.label+".json";jump.disabled=m.peak_contacts===0;
       jump.textContent=jump.disabled?"采集帧未记录到指垫接触":"跳到实测接触";
       caption.textContent="粉色十字是采样目标，橙点是实测指垫接触，绿点是受力简化保留点。Isaac Sim RTX 按同一物理试次的 "+m.frames+" 个原生采集帧回放。主视角有 "+m.visibility.clear_weighted_sightlines+" / "+m.visibility.total_weighted_sightlines+" 条加权检查视线避开机械臂。";
+      if(m.label==="tube-side-lift"&&encounter.side_example){
+        const x=encounter.side_example;caption.textContent+=" 右手抬起 "+num(x.lift_mm)+" mm，悬停 "+num(x.hold_s)+" 秒，搬运 "+num(x.carry_mm)+" mm。放回位置误差 "+num(x.landing_mm)+" mm，姿态偏差 "+num(x.final_tilt_deg)+"° 超过 5° 验收上限。";
+      }
     }
     movieSelect.onchange=selectMovie;selectMovie();
-    const evidence=element("figure");evidence.append(video,caption);
+    const evidence=element("figure");evidence.id="encounter-side-case";evidence.append(video,frameStatus,phases,caption);
     section.append(movieSelect,evidence,jump,document.createTextNode("　"),points,matrix());
+    function matchTrial(){
+      const g=groups[Number(choose.value)],rs=g.rows.filter(r=>hand==="all"||r.side===hand);
+      const k=Object.keys(encounter.movies).find(k=>rs.some(r=>r.native_sha256===encounter.movies[k].native));
+      if(k){movieSelect.value=k;selectMovie();}
+      evidence.hidden=!k;movieSelect.hidden=!k;jump.hidden=!k;points.hidden=!k;
+      availability.textContent=k?"录像与所选组的一条原生回执匹配。选择其他录像可查看独立试次。":"所选组暂无配套录像，可在逐次记录中查看该组证据。";
+    }
+    const availability=note("");section.insertBefore(availability,movieSelect);
+    const allMovies=element("button","浏览全部实测录像");
+    allMovies.onclick=()=>{movieSelect.hidden=false;evidence.hidden=false;jump.hidden=false;points.hidden=false;selectMovie();availability.textContent="正在浏览独立试次录像。";};
+    section.insertBefore(allMovies,movieSelect);
+    choose.onchange=()=>{trials();matchTrial();};matchTrial();
     const download=element("a","下载三件物体、容量瓶案例与阶段计时（JSON）");download.href="data/grasp-stability-v2/encounter-lifecycle.json";download.download="encounter-lifecycle.json";section.append(download);
     panel.prepend(section);
+    if(["#encounter-case","#encounter-new-case","#encounter-side-case"].includes(location.hash) && !window.encounterCaseOpened){
+      window.encounterCaseOpened=true;
+      if(location.hash==="#encounter-new-case" && follow){choose.value=String(groups.indexOf(follow));choose.onchange();}
+      if(location.hash==="#encounter-side-case"){allMovies.click();movieSelect.value="tube-side-lift";selectMovie();}
+      requestAnimationFrame(()=>(document.querySelector(location.hash)||caseTitle).scrollIntoView());
+    }
   }
   function unseenReport(hand,panel){
     const stats=unseen.summary[hand];
