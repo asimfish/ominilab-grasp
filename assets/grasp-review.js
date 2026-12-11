@@ -8,7 +8,7 @@
   const labels = {unseen:"首次遇到新玻璃器皿","beaker100-placements":"100 mL 烧杯 · 同手指垫重新拟合","calibrated-closure-left":"左手工位 · 闭合控制校准","calibrated-closure-right":"右手工位 · 闭合控制校准","source-drive":"左手 · 沿用已实测闭合控制","radius-calibrated":"3 cm 接触参考 · 右手","shape-calibrated":"透明瓶实测校准 · 左手","pipette-rack":"移液管架 · 相邻孔抓放","tactile-left":"左手 · 指尖接触反馈","tactile-right":"右手 · 指尖接触反馈","exterior-placements":"外表面与指垫拟合 · 独立摆位","fixed-approach":"工位偏航 · 独立十次","station-left":"左手工位 · 独立十次","station-right":"右手工位 · 独立十次",live:"求解时同步录像 · 已知摆位",wide:"3 cm 与 5 cm · 稳定抓放验收","certified-placements":"源表面复核样本 · 独立摆位","surface-placement":"补充玻璃仪器 · 独立摆位","rack-placements":"试管架 · 相邻孔抓放",sampled:"新种子蒙特卡洛采样", room:"耗材台 · 固定控制器扰动", base:"基准台 · 固定控制器扰动", extra:"补充试验"};
   const hands = {left:"左手 · hand1",right:"右手 · hand2"};
   const phase = {INITIALIZE:"静置",APPROACH:"接近",REGISTER_OPEN:"张手对位",CLOSE:"闭合",PRELOAD:"预载",LIFT:"抬升",AIR_HOLD:"悬停",CARRY:"搬运",PLACE:"放回",SETTLE:"落稳",OPEN:"松手",CLEAR_FINGERS:"撤指",RETREAT:"退回",OBSERVE:"观察"};
-  let wide, unseen, unseenNative, data, cameraRuns=[], cameras={}, current, frames = [], generation = 0, report = "efficiency", callback;
+  let wide, unseen, unseenNative, unseenTransfer, data, cameraRuns=[], cameras={}, current, frames = [], generation = 0, report = "efficiency", callback;
   const listing = new URLSearchParams(location.search);
   const unique = values => [...new Set(values)];
   const name = key => data.names[key] || key;
@@ -208,18 +208,29 @@
     const rows=unseen.rows.filter(r=>r.family!=="额外器具" && (hand==="all" || r.side===hand));
     const note=text=>{const p=element("p",text);p.className="rv-note";return p;};
     const ms=value=>num(value,2);
+    const paired=unseenNative?.paired_rows||[];
+    const bySeed=new Map(paired.map(r=>[r.asset+"/"+r.side+"/"+r.seed,r]));
+    const percentile=(values,p)=>{
+      if(!values.length)return null;values=values.slice().sort((a,b)=>a-b);
+      const position=(values.length-1)*p,i=Math.floor(position);
+      return values[i]+(position-i)*(values[Math.min(i+1,values.length-1)]-values[i]);
+    };
     const nativeRows=(unseenNative?.trials||[]).filter(r=>hand==="all"||r.side===hand);
     panel.replaceChildren();
     if(report==="efficiency"){
-      panel.append(element("h3","首次遇到新物体的采样效率"),
+      panel.append(element("h3",paired.length?"首次读入模型的基准测量":"首次遇到新物体的采样效率"),
         note("每个玻璃模型首次在独立进程中读取原始 USD。左右手各用 10 个固定种子，每次最多抽取 2,048 个姿势。手指姿势库只读取机器人模型，目标及同类器皿的抓取示例均为 0。"),
         table(["玻璃器皿","有候选 / 全部","首次读取与几何准备 · 中位 ms","首个几何候选 · P50 / P95 ms","读取至首个候选 · 中位 ms","完整采样 · P50 / P95 ms"],[
           [stats.assets+" 个模型",rate(stats.hits,stats.trials),ms(stats.prepare_median_ms),
            ms(stats.first_p50_ms)+" / "+ms(stats.first_p95_ms),ms(stats.total_first_p50_ms),
            ms(stats.batch_p50_ms)+" / "+ms(stats.batch_p95_ms)]]),
         note("首个候选按命中的种子统计，候选条件包括指垫贴合、拇指对向和间隙。完整采样计时包含耗尽预算的试次。读取和几何准备按模型计时，操作系统文件缓存可能已预热。机械臂规划与 Isaac Sim 验证另计。"),
-        table(["器皿","手别","有候选 / 10","耗尽预算","模型准备 ms","首个候选 P50 ms","首个候选 P95 ms","完整采样 P50 ms"],groups.map(g=>[
-          name(g.asset),hands[g.side],g.sampled+" / "+g.registered,g.budget_exhausted,ms(g.prepared_ms),ms(g.first_p50_ms),ms(g.first_p95_ms),ms(g.batch_p50_ms)])));
+        element("h3",paired.length?"各器皿的已上线采样器耗时":"各器皿的采样耗时"),
+        table(["器皿","手别","有候选 / 10","耗尽预算","模型准备 ms","首个候选 P50 ms","首个候选 P95 ms","完整采样 P50 ms"],groups.map(g=>{
+          const rr=paired.filter(r=>r.asset===g.asset&&r.side===g.side);
+          const first=rr.map(r=>r.first_after_ms).filter(Number.isFinite),batch=rr.map(r=>r.batch_after_ms);
+          return [name(g.asset),hands[g.side],g.sampled+" / "+g.registered,g.budget_exhausted,ms(g.prepared_ms),ms(rr.length?percentile(first,.5):g.first_p50_ms),ms(rr.length?percentile(first,.95):g.first_p95_ms),ms(rr.length?percentile(batch,.5):g.batch_p50_ms)];
+        })));
       if(unseenNative?.paired){
         const timing=unseenNative.paired[hand];
         panel.prepend(element("h3","新物体采样提速实测"),
@@ -251,10 +262,60 @@
           table(["器皿","手别","筛查阶段","张手搜索 秒","机械臂规划 秒","原生验证 秒"],nativeRows.map(r=>[name(r.asset),hands[r.side],unseenNative.labels[r.state]||r.state,num(r.opening_s),num(r.arm_s),num(r.physics_s)])));
       }else panel.append(note("首次遇物候选的原生执行筛查数据待发布。"));
     }
+    if(unseenTransfer){
+      const trials=unseenTransfer.trials.filter(r=>hand==="all"||r.side===hand);
+      const native=trials.filter(r=>r.state==="native_measured");
+      const completed=native.filter(r=>r.complete);
+      const gs=unseenTransfer.groups.filter(g=>hand==="all"||g.side===hand);
+      panel.append(element("h3","跨类别抓取与放回"),
+        note("示例仅来自试剂瓶和试管。采样器从首次读取的其他类别模型上定位接触点，保留示例的真实手别。每组十次使用独立种子和固定工位，围绕工位实测 3 cm 或 5 cm 的水平位移。"),
+        table(["单次筛查预排","已完成筛查","已获原生回执","完成抓放"],[[trials.length,trials.filter(r=>r.state!=="pending").length,native.length,completed.length]]));
+      if(report==="efficiency"){
+        panel.append(table(["已抓放的器皿","手别","模型准备 ms","纯采样 ms","机械臂规划 秒","原生验证 秒"],completed.map(r=>[name(r.asset),hands[r.side],ms(r.prepare_ms),ms(r.sample_ms),num(r.plan_s),num(r.native_s)])),
+          table(["十次独立位姿复测","手别","半径","已结束 / 预排","纯采样 P50 ms","十次端到端墙钟 分钟","组内峰值并行数","实际原生执行累计 分钟"],gs.map(g=>[name(g.asset),hands[g.side],g.radius_mm/10+" cm",g.finished+" / "+g.registered,ms(g.median_sampling_ms),g.ten_elapsed_s==null?"待完成":num(g.ten_elapsed_s/60,2),g.peak_parallel,num(g.native_sum_s/60,2)])));
+      }else if(report==="coverage"){
+        panel.append(table(["首次读入的类别","模型数","运行原生物理的模型","完成抓放的模型"],unique(trials.map(r=>r.family)).map(f=>{
+          const rr=trials.filter(r=>r.family===f);return [f,unique(rr.map(r=>r.asset)).length,unique(rr.filter(r=>r.state==="native_measured").map(r=>r.asset)).length,unique(rr.filter(r=>r.complete).map(r=>r.asset)).length];
+        })));
+      }else{
+        panel.append(table(["器皿","手别","摆位半径","已结束 / 预排","已获回执","抓起","悬停","搬运","放回","稳定 / 预排"],gs.map(g=>[name(g.asset),hands[g.side],g.radius_mm/10+" cm",g.finished+" / "+g.registered,g.measured,g.picked,g.held,g.carried,g.placed,rate(g.stable,g.registered)])));
+      }
+      const exportGroup=element("button","下载跨类别抓放逐次数据（JSON）");exportGroup.type="button";
+      exportGroup.onclick=()=>{
+        const payload={as_of:unseenTransfer.as_of,pilot:trials,groups:gs,repeat:unseenTransfer.repeat.filter(r=>hand==="all"||r.side===hand),repeat_protocol_sha256:unseenTransfer.repeat_protocol};
+        const url=URL.createObjectURL(new Blob([JSON.stringify(payload)],{type:"application/json"}));
+        const save=element("a");save.href=url;save.download="unseen-transfer-"+hand+".json";save.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      };
+      panel.append(exportGroup);
+      const inspected=completed.filter(r=>r.source_geometry);
+      if(report==="stages" && inspected.length){
+        panel.append(element("h3","实测受力接触与原始玻璃网格"),note("每个原生受力点按物体当步姿态投回原始网格，统计到玻璃表面的最近距离。许可抓握区域另行核验。"),
+          table(["器皿","手别","受力接触数","距离 P50 mm","距离 P95 mm","最大距离 mm","1 mm 以内"],inspected.map(r=>{
+            const g=r.source_geometry;return [name(r.asset),hands[r.side],g.witnesses,num(g.distance_mm.median,3),num(g.distance_mm.p95,3),num(g.distance_mm.maximum,3),rate(g.within_1mm,g.witnesses)];
+          })));
+      }
+      const films=unseenTransfer.movies.filter(r=>hand==="all"||r.side===hand);
+      if(films.length){
+        panel.append(element("h3","首次遇物的 Isaac Sim 录像"));
+        const choose=element("select");choose.setAttribute("aria-label","首次遇物录像");
+        options(choose,films.map(f=>[f.id,name(f.asset)+" · "+hands[f.side]+" · "+(f.completed?"已放回":"未抓起")]),films[0].id);
+        const media=element("video");media.controls=true;media.preload="none";media.playsInline=true;media.style.cssText="display:block;width:100%;max-width:800px;margin:12px 0;";
+        const links=element("p");const refresh=()=>{
+          const f=films.find(r=>r.id===choose.value);media.src=f.overlay.src;
+          const controls=[[f.movie,"下载原生录像",".mp4","video/mp4"],[f.overlay,"下载关键点对照","-keypoints.mp4","video/mp4"],[f.points,"下载逐帧关键点","-keypoints.json","application/json"]];
+          links.replaceChildren(...controls.map(([file,label,ext,type])=>{const a=element("a",label);a.style.marginRight="1em";verifiedDownload(a,file,f.id+ext,type,generation);return a;}));
+        };
+        choose.onchange=refresh;refresh();panel.append(choose,media,links);
+      }
+    }
     const dl=element("button","下载首次遇物逐次数据（CSV）");dl.type="button";
     dl.onclick=()=>{
-      const cols=Object.keys(rows[0]);const cell=x=>'"'+String(x??"").replace(/"/g,'""')+'"';
-      const csv=[cols,...rows.map(r=>cols.map(k=>r[k]))].map(r=>r.map(cell).join(",")).join("\r\n");
+      const exported=rows.map(r=>{
+        const pair=bySeed.get(r.asset+"/"+r.side+"/"+r.seed);
+        return pair?{...r,paired_original_first_ms:pair.first_before_ms,paired_deployed_first_ms:pair.first_after_ms,paired_original_batch_ms:pair.batch_before_ms,paired_deployed_batch_ms:pair.batch_after_ms}:r;
+      });
+      const cols=Object.keys(exported[0]);const cell=x=>'"'+String(x??"").replace(/"/g,'""')+'"';
+      const csv=[cols,...exported.map(r=>cols.map(k=>r[k]))].map(r=>r.map(cell).join(",")).join("\r\n");
       const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));
       const a=element("a");a.href=url;a.download="unseen-glass-"+hand+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
     };
@@ -382,8 +443,8 @@
     window.graspArchiveCameras=results.archive_cameras || {};
     window.dispatchEvent(new Event("grasp-archive-cameras"));
   },()=>{});
-  Promise.all([window.graspReviewIndex,json("cameras.json",root,"optical-v6"),json("live.json","data/grasp-stability-v2/"),acceptance,json("glass-trials.json","data/"),json("additional-live.json","data/grasp-stability-v2/").catch(()=>[]),json("unseen-efficiency.json","data/grasp-stability-v2/").catch(()=>null),json("unseen-native.json","data/grasp-stability-v2/").catch(()=>null)]).then(([d,originals,sync,results,catalog,extra,first,native])=>{
-    unseen=first;unseenNative=native;
+  Promise.all([window.graspReviewIndex,json("cameras.json",root,"optical-v6"),json("live.json","data/grasp-stability-v2/"),acceptance,json("glass-trials.json","data/"),json("additional-live.json","data/grasp-stability-v2/").catch(()=>[]),json("unseen-efficiency.json","data/grasp-stability-v2/").catch(()=>null),json("unseen-native.json","data/grasp-stability-v2/").catch(()=>null),json("unseen-transfer.json","data/grasp-stability-v2/").catch(()=>null)]).then(([d,originals,sync,results,catalog,extra,first,native,transfer])=>{
+    unseen=first;unseenNative=native;unseenTransfer=transfer;
     sync=[...sync,...extra.filter(x=>!sync.some(old=>old.run.id===x.run.id))];
     wide={...results,missing:Object.keys(catalog.inventory).filter(a=>!catalog.inventory[a].source_sha256),inventory:catalog.inventory};d={...d,runs:[...sync.map(x=>x.run),...d.runs]};originals={...originals,...Object.fromEntries(sync.map(x=>[x.run.id,x.camera]))};
     cameras=originals;data=d;cameraRuns=d.runs.filter(r=>Object.hasOwn(cameras,r.id));if(!cameraRuns.length)throw Error("没有已核对的原生录像");options(statGroup,[...(unseen?["unseen"]:[]),"wide",...unique(results.groups.map(g=>g.series)).filter(g=>g!=="placements" && g!=="qualification"),...Object.keys(d.protocols)].map(g=>[g,labels[g]||g]),listing.get("cohort")||(unseen && (!listing.get("metric") || listing.get("metric")==="efficiency")?"unseen":"wide"));
