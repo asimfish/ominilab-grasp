@@ -5,7 +5,7 @@
   const player = $("rv-video"), canvas = $("rv-points"), ctx = canvas.getContext("2d");
   const group = $("rv-group"), asset = $("rv-asset"), side = $("rv-side"), run = $("rv-run");
   const statGroup = $("stat-group"), statSide = $("stat-side");
-  const labels = {"shape-calibrated":"透明瓶实测校准 · 左手","pipette-rack":"移液管架 · 相邻孔抓放","tactile-left":"左手 · 指尖接触反馈","tactile-right":"右手 · 指尖接触反馈","exterior-placements":"外表面与指垫拟合 · 独立摆位","fixed-approach":"工位偏航 · 独立十次","station-left":"左手工位 · 独立十次","station-right":"右手工位 · 独立十次",live:"求解时同步录像 · 已知摆位",wide:"3 cm 与 5 cm · 稳定抓放验收","certified-placements":"源表面复核样本 · 独立摆位","surface-placement":"补充玻璃仪器 · 独立摆位","rack-placements":"试管架 · 相邻孔抓放",sampled:"新种子蒙特卡洛采样", room:"耗材台 · 固定控制器扰动", base:"基准台 · 固定控制器扰动", extra:"补充试验"};
+  const labels = {"radius-calibrated":"3 cm 接触参考 · 右手","shape-calibrated":"透明瓶实测校准 · 左手","pipette-rack":"移液管架 · 相邻孔抓放","tactile-left":"左手 · 指尖接触反馈","tactile-right":"右手 · 指尖接触反馈","exterior-placements":"外表面与指垫拟合 · 独立摆位","fixed-approach":"工位偏航 · 独立十次","station-left":"左手工位 · 独立十次","station-right":"右手工位 · 独立十次",live:"求解时同步录像 · 已知摆位",wide:"3 cm 与 5 cm · 稳定抓放验收","certified-placements":"源表面复核样本 · 独立摆位","surface-placement":"补充玻璃仪器 · 独立摆位","rack-placements":"试管架 · 相邻孔抓放",sampled:"新种子蒙特卡洛采样", room:"耗材台 · 固定控制器扰动", base:"基准台 · 固定控制器扰动", extra:"补充试验"};
   const hands = {left:"左手 · hand1",right:"右手 · hand2"};
   const phase = {INITIALIZE:"静置",APPROACH:"接近",REGISTER_OPEN:"张手对位",CLOSE:"闭合",PRELOAD:"预载",LIFT:"抬升",AIR_HOLD:"悬停",CARRY:"搬运",PLACE:"放回",SETTLE:"落稳",OPEN:"松手",CLEAR_FINGERS:"撤指",RETREAT:"退回",OBSERVE:"观察"};
   let wide, data, cameraRuns=[], cameras={}, current, frames = [], generation = 0, report = "efficiency", callback;
@@ -54,7 +54,7 @@
     const rows=cameraRuns.filter(r=>r.group===group.value && r.asset===asset.value && r.side===side.value)
       .sort((a,b)=>(a.n??0)-(b.n??0)||a.id.localeCompare(b.id));
     const featured=rows.find(r=>r.complete && r.projected_overlay)||rows.find(r=>r.complete)||rows.find(r=>r.hold)||rows[0];
-    const title=r=>r.support?[(r.support==="rack_adjacent"?"试管架相邻孔":"台面"),r.radius/10+" cm",r.projected_overlay?"同步近景":"",r.feedback==="contact"?"接触反馈":"",pretty(r)].filter(Boolean).join(" · "):(r.n!=null?"第 "+r.n+" 次":r.id)+" · "+pretty(r);
+    const title=r=>r.support?[(r.support==="rack_seats"?"带托座试管架 · 开发试次":r.support==="rack_adjacent"?"试管架相邻孔":"台面"),r.radius/10+" cm",r.projected_overlay?"同步近景":"",r.feedback==="contact"?"接触反馈":"",pretty(r)].filter(Boolean).join(" · "):(r.n!=null?"第 "+r.n+" 次":r.id)+" · "+pretty(r);
     options(run,rows.map(r=>[r.id,title(r)]),preferred?.id||featured.id);
     show();
   }
@@ -159,6 +159,9 @@
       if(meta.sync){
         $("rv-caption").textContent="Isaac Sim 原生相机 · 求解时同步录制";
         $("rv-meta").textContent+=" 物体水平摆位 "+num(meta.radius/10,0)+" cm。";
+        if(meta.candidate_source_asset)$("rv-meta").textContent+=" 同手初始候选来自"+name(meta.candidate_source_asset)+"，这段录像、接触和运动均实测于"+name(meta.asset)+"。";
+        if(meta.support==="rack_seats")$("rv-meta").textContent+=" 开发夹具在原试管架相邻孔内各增加 52 mm 高的托座。";
+        if(meta.collision_variant)$("rv-meta").textContent+=" 该试次在原试管碰撞体上加入由许可外壁生成的接触面。";
         if(meta.support==="rack_adjacent")$("rv-meta").textContent+=" 从试管架取出，放回相邻孔。";
         if(meta.feedback==="contact")$("rv-meta").textContent+=" 接触指垫按实测力调整闭合。";
         if(Number.isFinite(meta.peak_lift_mm))$("rv-meta").textContent+=" 最大抬升 "+num(meta.peak_lift_mm,1)+" mm。";
@@ -195,7 +198,7 @@
   for(const e of ["timeupdate","seeking","seeked"])player.addEventListener(e,()=>{if(frames.length)draw(player.currentTime);});
   function reportView() {
     const groupKey=statGroup.value, s=statSide.value, panel=$("rv-report");
-    if(["wide","certified-placements","surface-placement","rack-placements","fixed-approach","station-left","station-right","exterior-placements","pipette-rack","shape-calibrated","tactile-left","tactile-right"].includes(groupKey)){wideReport(s,panel);return;}
+    if(["wide","certified-placements","surface-placement","rack-placements","fixed-approach","station-left","station-right","exterior-placements","pipette-rack","shape-calibrated","radius-calibrated","tactile-left","tactile-right"].includes(groupKey)){wideReport(s,panel);return;}
     const rows=data.protocols[groupKey].filter(r=>s==="all"||r.side===s);
     const assets=unique(rows.map(r=>r.asset)).sort((a,b)=>name(a).localeCompare(name(b),"zh"));
     const split=a=>rows.filter(r=>r.asset===a);
@@ -312,7 +315,7 @@
   Promise.all([window.graspReviewIndex,json("cameras.json",root,"optical-v6"),json("live.json","data/grasp-stability-v2/"),json("acceptance.json","data/grasp-stability-v2/"),json("glass-trials.json","data/"),json("additional-live.json","data/grasp-stability-v2/").catch(()=>[])]).then(([d,originals,sync,results,catalog,extra])=>{
     sync=[...sync,...extra.filter(x=>!sync.some(old=>old.run.id===x.run.id))];
     wide={...results,missing:Object.keys(catalog.inventory).filter(a=>!catalog.inventory[a].source_sha256),inventory:catalog.inventory};d={...d,runs:[...sync.map(x=>x.run),...d.runs]};originals={...originals,...Object.fromEntries(sync.map(x=>[x.run.id,x.camera]))};
-    cameras=originals;data=d;cameraRuns=d.runs.filter(r=>Object.hasOwn(cameras,r.id));if(!cameraRuns.length)throw Error("没有已核对的原生录像");options(statGroup,["wide",...unique(results.groups.map(g=>g.series)).filter(g=>["certified-placements","surface-placement","rack-placements","fixed-approach","station-left","station-right","exterior-placements","pipette-rack","shape-calibrated","tactile-left","tactile-right"].includes(g)),...Object.keys(d.protocols)].map(g=>[g,labels[g]]),listing.get("cohort")||"wide");
+    cameras=originals;data=d;cameraRuns=d.runs.filter(r=>Object.hasOwn(cameras,r.id));if(!cameraRuns.length)throw Error("没有已核对的原生录像");options(statGroup,["wide",...unique(results.groups.map(g=>g.series)).filter(g=>["certified-placements","surface-placement","rack-placements","fixed-approach","station-left","station-right","exterior-placements","pipette-rack","shape-calibrated","radius-calibrated","tactile-left","tactile-right"].includes(g)),...Object.keys(d.protocols)].map(g=>[g,labels[g]]),listing.get("cohort")||"wide");
     if(!statGroup.value)statGroup.value="wide";
     const metric=listing.get("metric");
     selectReport(["efficiency","coverage","stages"].includes(metric)?metric:"efficiency");
