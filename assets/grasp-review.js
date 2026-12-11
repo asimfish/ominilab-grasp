@@ -3,9 +3,16 @@
   const $ = id => document.getElementById(id);
   const root = "data/gesture-review-v1/";
   const player = $("rv-video"), canvas = $("rv-points"), ctx = canvas.getContext("2d");
+  const handView=element("details"), handImage=element("canvas");
+  handView.hidden=true;handView.className="gb-details";
+  handImage.width=432;handImage.height=264;handImage.style.width="100%";handImage.style.height="auto";
+  handImage.setAttribute("aria-label","当前视频帧的手部相机画面");
+  handView.append(element("summary","放大同一帧的手部相机"),handImage);player.after(handView);
+  handView.addEventListener("toggle",drawHandView);
+  player.addEventListener("loadeddata",drawHandView);
   const group = $("rv-group"), asset = $("rv-asset"), side = $("rv-side"), run = $("rv-run");
   const statGroup = $("stat-group"), statSide = $("stat-side");
-  const labels = {unseen:"首次遇到新玻璃器皿","beaker100-placements":"100 mL 烧杯 · 同手指垫重新拟合","calibrated-closure-left":"左手工位 · 闭合控制校准","calibrated-closure-right":"右手工位 · 闭合控制校准","source-drive":"左手 · 沿用已实测闭合控制","radius-calibrated":"3 cm 接触参考 · 右手","shape-calibrated":"透明瓶实测校准 · 左手","pipette-rack":"移液管架 · 相邻孔抓放","tactile-left":"左手 · 指尖接触反馈","tactile-right":"右手 · 指尖接触反馈","exterior-placements":"外表面与指垫拟合 · 独立摆位","fixed-approach":"工位偏航 · 独立十次","station-left":"左手工位 · 独立十次","station-right":"右手工位 · 独立十次",live:"求解时同步录像 · 已知摆位",wide:"3 cm 与 5 cm · 稳定抓放验收","certified-placements":"源表面复核样本 · 独立摆位","surface-placement":"补充玻璃仪器 · 独立摆位","rack-placements":"试管架 · 相邻孔抓放",sampled:"新种子蒙特卡洛采样", room:"耗材台 · 固定控制器扰动", base:"基准台 · 固定控制器扰动", extra:"补充试验"};
+  const labels = {"source-band-left":"左手 · 按源网格接触带校准","source-band-right":"右手 · 按源网格接触带校准",unseen:"首次遇到新玻璃器皿","beaker100-placements":"100 mL 烧杯 · 同手指垫重新拟合","calibrated-closure-left":"左手工位 · 闭合控制校准","calibrated-closure-right":"右手工位 · 闭合控制校准","source-drive":"左手 · 沿用已实测闭合控制","radius-calibrated":"3 cm 接触参考 · 右手","shape-calibrated":"透明瓶实测校准 · 左手","pipette-rack":"移液管架 · 相邻孔抓放","tactile-left":"左手 · 指尖接触反馈","tactile-right":"右手 · 指尖接触反馈","exterior-placements":"外表面与指垫拟合 · 独立摆位","fixed-approach":"工位偏航 · 独立十次","station-left":"左手工位 · 独立十次","station-right":"右手工位 · 独立十次",live:"求解时同步录像 · 已知摆位",wide:"3 cm 与 5 cm · 稳定抓放验收","certified-placements":"源表面复核样本 · 独立摆位","surface-placement":"补充玻璃仪器 · 独立摆位","rack-placements":"试管架 · 相邻孔抓放",sampled:"新种子蒙特卡洛采样", room:"耗材台 · 固定控制器扰动", base:"基准台 · 固定控制器扰动", extra:"补充试验"};
   const hands = {left:"左手 · hand1",right:"右手 · hand2"};
   const phase = {INITIALIZE:"静置",APPROACH:"接近",REGISTER_OPEN:"张手对位",CLOSE:"闭合",PRELOAD:"预载",LIFT:"抬升",AIR_HOLD:"悬停",CARRY:"搬运",PLACE:"放回",SETTLE:"落稳",OPEN:"松手",CLEAR_FINGERS:"撤指",RETREAT:"退回",OBSERVE:"观察"};
   let wide, unseen, unseenNative, data, cameraRuns=[], cameras={}, current, frames = [], generation = 0, report = "efficiency", callback;
@@ -63,8 +70,15 @@
     if(close)ctx.closePath();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
   }
   function dot(x,y,r,color) {ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fillStyle=color;ctx.fill();}
+  function drawHandView(){
+    if(!handView.open || handView.hidden || player.readyState<2 || player.seeking)return;
+    const rect=current?.hand_camera_rect;
+    if(!rect || player.videoWidth!==1280 || player.videoHeight!==720)return;
+    handImage.getContext("2d").drawImage(player,...rect,0,0,handImage.width,handImage.height);
+  }
   function draw(time) {
     if(!current||!frames.length)return;
+    drawHandView();
     const i=Math.max(0,Math.min(frames.length-1,Math.floor(time*current.fps+.00001)));
     const f=frames[i];ctx.fillStyle="#f0f5f6";ctx.fillRect(0,0,canvas.width,canvas.height);
     stroke(f.outline,"#87a6b2",2,true);ctx.fillStyle="rgba(101,156,170,.10)";ctx.fill();
@@ -118,6 +132,7 @@
     const v=++generation, selected=data.runs.find(r=>r.id===run.value);
     player.onloadedmetadata=null;player.onerror=null;player.pause();
     if(callback && player.cancelVideoFrameCallback)player.cancelVideoFrameCallback(callback);
+    handView.hidden=true;handView.open=false;
     current=selected;frames=[];$("rv-evidence").hidden=true;$("review-state").textContent="正在读取该试次的视频与接触点…";
     try {
       const folder=encodeURIComponent(selected.id)+"/";
@@ -128,6 +143,7 @@
       const audited=wide.camera_surfaces?.[meta.native];
       if(!meta.surface && audited?.native_sha256===meta.native)meta.surface=audited;
       current={...selected,...meta};frames=samples;
+      handView.hidden=!meta.hand_camera_rect;
       const start=meta.poster_frame;
       const camera=cameras[meta.id];
       if(!camera || camera.plan!==meta.plan || camera.native!==meta.native || camera.side!==meta.side ||
@@ -309,11 +325,12 @@
     const aggregate=(r,k)=>{const v=r.map(x=>x[k]).filter(Number.isFinite).sort((a,b)=>a-b);return v.length?(v[(v.length-1)>>1]+v[v.length>>1])/2:null;};
     const cols=report==="efficiency"?["器皿","水平摆位","生成候选 / 有采样记录","纯采样中位数 ms","有原生回执","单次仿真墙钟中位数 秒","十次整组验证 分钟"]:
       report==="coverage"?["器皿","目标位移","预排","左 / 右实测","实测初始半径 mm","覆盖状态"]:
-      ["器皿","水平摆位","预排","抓起 ≥25 mm","悬停 ≥0.5 s","搬运 ≥20 mm","放回并松手","稳定完成 / 预排","源表面复核通过 / 已复核"];
+      ["器皿","水平摆位","预排","抓起 ≥25 mm","悬停 ≥0.5 s","搬运 ≥20 mm","放回并松手","稳定完成 / 预排","源表面复核通过 / 已复核","实测手型通过 / 已复核"];
     for(const g of groups){
       const r=filter(g);
       if(!r.length)continue;
-      const m=r.filter(measured),label=g.radius_mm/10+" cm"+(Number.isFinite(g.bearing_deg)?" · 工位偏航 "+g.bearing_deg+"°":"");
+      const m=r.filter(measured),label=g.radius_mm/10+" cm"+(Number.isFinite(g.bearing_deg)?" · 工位偏航 "+g.bearing_deg+"°":"")+
+        (Number.isFinite(g.station_edge_mm)?" · 中心距台边 "+g.station_edge_mm+" mm":"");
       if(report==="efficiency"){
         const timed=r.filter(x=>Number.isFinite(x.sampling_s)), generated=timed.filter(x=>x.valid>0);const sampling=aggregate(generated,"sampling_s");rows.push([name(g.asset),label,generated.length+" / "+timed.length,display(sampling==null?null:sampling*1000),m.length,display(aggregate(m,"validation_s")),r.length===10 && Number.isFinite(g.ten_physics_wall_s)?num(g.ten_physics_wall_s/60):"未取得"]);
       }else if(report==="coverage"){
@@ -324,7 +341,8 @@
       }else{
         const finished=r.every(x=>!["scheduled","ready","running"].includes(x.state));
         rows.push([name(g.asset),label,r.length,...["lift","pickup","carry","full"].map(k=>rate(m.filter(x=>x[k]).length,r.length)),
-          rate(m.filter(stable).length,r.length)+(finished?"":" · 进行中"),m.some(x=>x.surface)?rate(m.filter(x=>x.surface?.failed===0).length,m.filter(x=>x.surface).length):"待复核"]);
+          rate(m.filter(stable).length,r.length)+(finished?"":" · 进行中"),m.some(x=>x.surface)?rate(m.filter(x=>x.surface?.failed===0).length,m.filter(x=>x.surface).length):"待复核",
+          m.some(x=>x.hand_posture)?rate(m.filter(x=>x.hand_posture?.qualified && (x.side!=="right" || x.hand_posture.min_thumb_tip_to_base_mm>0)).length,m.filter(x=>x.hand_posture).length):"待复核"]);
       }
     }
     heading.textContent=report==="efficiency"?"生成手势与完成验证的用时":report==="coverage"?"SafeLab 玻璃仪器与已知摆位范围":"分器皿、分摆位的完整抓放";
@@ -334,6 +352,22 @@
     panel.replaceChildren(heading,note,table(cols,rows));
     if(source==="qualification"){
       const passed=wide.groups.filter(g=>g.series!=="placements" && g.series!=="qualification" && g.passed>=8 && g.measured===10 && (hand==="all" || g.trials.every(t=>t.side===hand)));
+      if(report==="coverage"){
+        const qualifying=wide.assets.map(asset=>{
+          const matches=passed.filter(g=>g.asset===asset);
+          const at=radius=>matches.filter(g=>g.radius_mm===radius).sort((a,b)=>b.passed-a.passed);
+          const near=at(30),far=at(50);
+          const paired=near.filter(g=>far.some(h=>h.series===g.series));
+          return {asset,near,far,paired};
+        }).filter(r=>r.near.length && r.far.length);
+        const comparison=element("details");comparison.open=true;comparison.className="gb-details";
+        const show=g=>(labels[g.series]||g.series)+" · "+g.passed+"/10";
+        comparison.append(element("summary","两档各完成十次仿真并达到 80% 的器皿（"+qualifying.length+"/"+wide.assets.length+"）"),
+          table(["器皿","3 cm 达标组","5 cm 达标组","同一分组两档达标"],qualifying.map(r=>[
+            name(r.asset),show(r.near[0]),show(r.far[0]),r.paired.map(g=>labels[g.series]||g.series).join("、")||"仅在不同分组达标"
+          ])));
+        panel.append(comparison);
+      }
       const list=element("ul");
       for(const g of passed){
         const item=element("li"),button=element("button",labels[g.series]+" · 查看本组");
