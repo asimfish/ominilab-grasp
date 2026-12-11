@@ -263,6 +263,12 @@
       }else panel.append(note("首次遇物候选的原生执行筛查数据待发布。"));
     }
     if(unseenTransfer){
+      if(report==="efficiency" && unseenTransfer.cold_cli){
+        const cold=unseenTransfer.cold_cli.summary;
+        panel.prepend(element("h3","第一次输入新模型，到程序返回手势需要多久"),
+          note("每个模型、每只手单独启动已上线的命令行程序，只用预先固定的第一个种子。完整调用计入启动、加载手模型、解析 USD、全部采样和写出结果，也计入无候选的调用。"),
+          table(["陌生模型集","有候选 / 调用","读取模型至首候选 P50 ms（命中项）","完整调用 P50 ms","完整调用 P95 ms","每秒返回候选的调用数"],[["SafeLab 玻璃器皿",cold.glass[hand]],["冻结后新建 CAD",cold.prospective[hand]]].map(([name,g])=>[name,rate(g.hits,g.registered),ms(g.first_from_model_read_p50_ms),ms(g.command_p50_ms),ms(g.command_p95_ms),ms(g.completed_hit_per_wall_s)])));
+      }
       const trials=unseenTransfer.trials.filter(r=>hand==="all"||r.side===hand);
       const native=trials.filter(r=>r.state==="native_measured");
       const completed=native.filter(r=>r.complete);
@@ -280,9 +286,13 @@
       }else{
         panel.append(table(["器皿","手别","摆位半径","已结束 / 预排","已获回执","抓起","悬停","搬运","放回","稳定 / 预排"],gs.map(g=>[name(g.asset),hands[g.side],g.radius_mm/10+" cm",g.finished+" / "+g.registered,g.measured,g.picked,g.held,g.carried,g.placed,rate(g.stable,g.registered)])));
       }
+      if(report==="stages" && hand!=="left" && unseenTransfer.paired_groups){
+        panel.append(element("h3","右手复测 · 未参与抓取的手指保持张开"),note("沿用上表每次试验的同一只手、候选、机械臂路线和摆位。前两项用于定位小指的提前接触，其余八项单独统计。初次规划失败保留在分母中。"),
+          table(["器皿","半径","已结束 / 预排","原生回执","抓起","悬停","搬运","放回","稳定完成 / 10","后八次稳定完成"],unseenTransfer.paired_groups.map(g=>[name(g.asset),g.radius_mm/10+" cm",g.finished+" / "+g.registered,g.measured,g.picked,g.held,g.carried,g.placed,rate(g.stable,g.registered),rate(g.extension_stable,g.extension_registered)])));
+      }
       const exportGroup=element("button","下载跨类别抓放逐次数据（JSON）");exportGroup.type="button";
       exportGroup.onclick=()=>{
-        const payload={as_of:unseenTransfer.as_of,pilot:trials,groups:gs,repeat:unseenTransfer.repeat.filter(r=>hand==="all"||r.side===hand),repeat_protocol_sha256:unseenTransfer.repeat_protocol};
+        const payload={as_of:unseenTransfer.as_of,pilot:trials,groups:gs,repeat:unseenTransfer.repeat.filter(r=>hand==="all"||r.side===hand),right_hand_paired:hand==="left"?[]:unseenTransfer.paired_right,repeat_protocol_sha256:unseenTransfer.repeat_protocol};
         const url=URL.createObjectURL(new Blob([JSON.stringify(payload)],{type:"application/json"}));
         const save=element("a");save.href=url;save.download="unseen-transfer-"+hand+".json";save.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
       };
@@ -300,12 +310,14 @@
         const choose=element("select");choose.setAttribute("aria-label","首次遇物录像");
         options(choose,films.map(f=>[f.id,name(f.asset)+" · "+hands[f.side]+" · "+(f.completed?"已放回":"未抓起")]),films[0].id);
         const media=element("video");media.controls=true;media.preload="none";media.playsInline=true;media.style.cssText="display:block;width:100%;max-width:800px;margin:12px 0;";
-        const links=element("p");const refresh=()=>{
+        const links=element("p"),check=note("");const refresh=()=>{
           const f=films.find(r=>r.id===choose.value);media.src=f.overlay.src;
+          const g=f.source_geometry;
+          check.textContent=f.frames+" 个录像帧均绑定到原生求解步。"+(Number.isFinite(f.verify_palm_mm)?"录像变换与求解器位姿逐帧核对，掌心最大误差为 "+num(f.verify_palm_mm,5)+" mm，物体最大误差为 "+num(f.verify_object_mm,5)+" mm。":"")+(g?"同一试次的 "+g.native_witnesses+" 个受力点到源玻璃网格的距离 P95 为 "+num(g.geometry_distance_mm.p95,3)+" mm。":"");
           const controls=[[f.movie,"下载原生录像",".mp4","video/mp4"],[f.overlay,"下载关键点对照","-keypoints.mp4","video/mp4"],[f.points,"下载逐帧关键点","-keypoints.json","application/json"]];
           links.replaceChildren(...controls.map(([file,label,ext,type])=>{const a=element("a",label);a.style.marginRight="1em";verifiedDownload(a,file,f.id+ext,type,generation);return a;}));
         };
-        choose.onchange=refresh;refresh();panel.append(choose,media,links);
+        choose.onchange=refresh;refresh();panel.append(choose,media,links,check);
       }
     }
     const dl=element("button","下载首次遇物逐次数据（CSV）");dl.type="button";
