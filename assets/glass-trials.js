@@ -3,6 +3,7 @@
   const root = document.getElementById("front-content");
   const names = {glass_beaker_50ml:"玻璃烧杯 · 50 mL", glass_beaker_100ml:"玻璃烧杯 · 100 mL",glass_beaker_250ml:"玻璃烧杯 · 250 mL",glass_beaker_500ml:"玻璃烧杯 · 500 mL",erlenmeyer_flask:"锥形瓶",glass_test_tube_20ml:"玻璃试管 · 20 mL",three_neck_flask:"三颈烧瓶",clear_reagent_bottle_small:"透明试剂瓶 · 小",clear_reagent_bottle_large:"透明试剂瓶 · 大",brown_reagent_bottle_small:"棕色试剂瓶 · 小",brown_reagent_bottle_large:"棕色试剂瓶 · 大",Glass_Graduated_Cylinder_500ml:"玻璃量筒 · 500 mL"};
   Object.assign(names,{burette:"滴定管",Mercury_Thermometer:"玻璃温度计",Funnel:"漏斗",glass_cylinder_100ml:"玻璃量筒 · 100 mL",glass_test_tube_50ml:"玻璃试管 · 50 mL",Erlenmeyer_Flask_With_Stopper:"带塞锥形瓶",straight_condenser:"直形冷凝管",spherical_condenser:"球形冷凝管",coiled_condenser:"蛇形冷凝管",dropper:"滴管",Pipette:"移液管",Alcohol_Lamp:"酒精灯",brown_volumetric_flask_250ml:"棕色容量瓶 · 250 mL",clear_volumetric_flask_250ml:"透明容量瓶 · 250 mL",clear_volumetric_flask_500ml:"透明容量瓶 · 500 mL",clear_volumetric_flask_1000ml:"透明容量瓶 · 1000 mL",Thermometer_Sleeve:"温度计套管",Sample_Tube_With_Stopper:"带塞样品管"});
+  window.graspGlasswareNames=Object.freeze(names);
   const sideName = side => side === "right" ? "右手" : "左手";
   function recordingLabel(row) {
     let label=sideName(row.side)+" · 第 "+row.n+" 次";

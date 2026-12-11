@@ -18,7 +18,7 @@
   let wide, unseen, unseenNative, unseenTransfer, data, cameraRuns=[], cameras={}, current, frames = [], generation = 0, report = "efficiency", callback;
   const listing = new URLSearchParams(location.search);
   const unique = values => [...new Set(values)];
-  const name = key => data.names[key] || key;
+  const name = key => data.names[key] || window.graspGlasswareNames?.[key] || key;
   const pretty = r => r.complete ? "完成取放" : r.hold ? "已悬停" : r.lift ? "已抓起" : "未达抓起标准";
   const num = (v, digits=1) => Number.isFinite(v) ? v.toFixed(digits) : "—";
   const rate = (a,b) => b ? a+" / "+b+"（"+num(100*a/b)+"%）" : "—";
@@ -211,6 +211,10 @@
         const verdict=audit.failed===0?"全部通过":audit.failed+" 个未通过（"+failures.join("、")+"）";
         $("rv-meta").textContent+=" 接触面复核"+(audit.failed===0?"通过。":"未通过。");
         lines.push(["源玻璃表面复核",audit.tested+" 个受载接触记录，"+verdict+"。许可高度 "+band+" mm。"],["表面复核 SHA-256",audit.surface_sha256]);
+      }
+      if(meta.sync && meta.visual_mesh){
+        const mesh=meta.visual_mesh;
+        lines.push(["实测接触距原始 USD 网格",mesh.native_witnesses+" 个受载接触中，"+mesh.within_1mm+" 个距源表面不超过 1 mm。P95 为 "+num(mesh.geometry_distance_mm.p95,3)+" mm。"]);
       }
       if(meta.proposal)lines.push(["所选候选 SHA-256",meta.proposal],["同手参考试次 SHA-256",meta.donor]);
       $("rv-source").replaceChildren(...lines.flatMap(([k,val])=>[element("dt",k),element("dd",val)]));
@@ -413,8 +417,11 @@
           dist.length?num(Math.min(...dist),2)+" 至 "+num(Math.max(...dist),2):"—",missing?(wide.inventory[g.asset].note||"缺少独立源模型"):m.length===r.length?"已完成本组实跑":m.length?"部分已实跑":"尚无原生回执"]);
       }else{
         const finished=r.every(x=>!["scheduled","ready","running"].includes(x.state));
+        const audited=m.filter(x=>x.surface),missingProfile=m.filter(x=>x.surface_unavailable==="missing_source_profile");
+        const surfaceStatus=[audited.length?rate(audited.filter(x=>x.surface.failed===0).length,audited.length):"",
+          missingProfile.length?"缺源模型抓握区参数（"+missingProfile.length+" 次）":""].filter(Boolean).join(" · ")||"待复核";
         rows.push([name(g.asset),label,r.length,...["lift","pickup","carry","full"].map(k=>rate(m.filter(x=>x[k]).length,r.length)),
-          rate(m.filter(stable).length,r.length)+(finished?"":" · 进行中"),m.some(x=>x.surface)?rate(m.filter(x=>x.surface?.failed===0).length,m.filter(x=>x.surface).length):"待复核",
+          rate(m.filter(stable).length,r.length)+(finished?"":" · 进行中"),surfaceStatus,
           m.some(x=>x.hand_posture)?rate(m.filter(x=>x.hand_posture?.qualified && (x.side!=="right" || x.hand_posture.min_thumb_tip_to_base_mm>0)).length,m.filter(x=>x.hand_posture).length):"待复核"]);
       }
     }
@@ -426,8 +433,11 @@
     if(source==="qualification"){
       const passed=wide.groups.filter(g=>g.series!=="placements" && g.series!=="qualification" && g.passed>=8 && g.measured===10 && (hand==="all" || g.trials.every(t=>t.side===hand)));
       if(report==="coverage"){
+        const transfer=(unseenTransfer?.groups||[]).filter(g=>g.finished===10 && g.registered===10 && g.measured===10 && g.stable>=8 && (hand==="all" || hand===g.side))
+          .map(g=>({...g,series:"跨类别参考 · "+hands[g.side],passed:g.stable}));
+        const allPassed=[...passed,...transfer];
         const qualifying=wide.assets.map(asset=>{
-          const matches=passed.filter(g=>g.asset===asset);
+          const matches=allPassed.filter(g=>g.asset===asset);
           const at=radius=>matches.filter(g=>g.radius_mm===radius).sort((a,b)=>b.passed-a.passed);
           const near=at(30),far=at(50);
           const paired=near.filter(g=>far.some(h=>h.series===g.series));
