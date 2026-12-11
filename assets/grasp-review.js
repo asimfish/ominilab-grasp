@@ -15,7 +15,7 @@
   const labels = {"source-band-left":"左手 · 按源网格接触带校准","source-band-right":"右手 · 按源网格接触带校准",unseen:"首次遇到新玻璃器皿","beaker100-placements":"100 mL 烧杯 · 同手指垫重新拟合","calibrated-closure-left":"左手工位 · 闭合控制校准","calibrated-closure-right":"右手工位 · 闭合控制校准","source-drive":"左手 · 沿用已实测闭合控制","radius-calibrated":"3 cm 接触参考 · 右手","shape-calibrated":"透明瓶实测校准 · 左手","pipette-rack":"移液管架 · 相邻孔抓放","tactile-left":"左手 · 指尖接触反馈","tactile-right":"右手 · 指尖接触反馈","exterior-placements":"外表面与指垫拟合 · 独立摆位","fixed-approach":"工位偏航 · 独立十次","station-left":"左手工位 · 独立十次","station-right":"右手工位 · 独立十次",live:"求解时同步录像 · 已知摆位",wide:"3 cm 与 5 cm · 稳定抓放验收","certified-placements":"源表面复核样本 · 独立摆位","surface-placement":"补充玻璃仪器 · 独立摆位","rack-placements":"试管架 · 相邻孔抓放",sampled:"新种子蒙特卡洛采样", room:"耗材台 · 固定控制器扰动", base:"基准台 · 固定控制器扰动", extra:"补充试验"};
   const hands = {left:"左手 · hand1",right:"右手 · hand2"};
   const phase = {INITIALIZE:"静置",APPROACH:"接近",REGISTER_OPEN:"张手对位",CLOSE:"闭合",PRELOAD:"预载",LIFT:"抬升",AIR_HOLD:"悬停",CARRY:"搬运",PLACE:"放回",SETTLE:"落稳",OPEN:"松手",CLEAR_FINGERS:"撤指",RETREAT:"退回",OBSERVE:"观察"};
-  let wide, unseen, unseenNative, unseenTransfer, data, cameraRuns=[], cameras={}, current, frames = [], generation = 0, report = "efficiency", callback;
+  let wide, unseen, unseenNative, unseenTransfer, unseenStream, data, cameraRuns=[], cameras={}, current, frames = [], generation = 0, report = "efficiency", callback;
   const listing = new URLSearchParams(location.search);
   const unique = values => [...new Set(values)];
   const name = key => data.names[key] || window.graspGlasswareNames?.[key] || key;
@@ -344,6 +344,46 @@
         choose.onchange=refresh;refresh();panel.append(choose,media,links,check);
       }
     }
+    if(report==="efficiency" && unseenStream){
+      const selected=unseenStream.rows.filter(r=>hand==="all"||r.side===hand);
+      const blind=selected.filter(r=>r.dataset==="prospective");
+      const models=unique(blind.map(r=>r.asset)).length;
+      const hits=rows=>rows.filter(r=>r.valid>0);
+      const times=(rows,mode,key)=>rows.map(r=>r[mode][key]).filter(Number.isFinite);
+      const pair=values=>ms(percentile(values,.5))+" / "+ms(percentile(values,.95));
+      const modes=[["stream","机器人已就绪"],["cold","每次启动程序"]];
+      const first=element("section");
+      first.setAttribute("aria-label","陌生物体采样效率");
+      first.append(element("h3","陌生物体首次采样效率"),
+        note("采样器冻结后生成 "+models+" 个匿名 CAD 模型，覆盖六种器形。每只手首次接收每个模型时只获得原始 USD。两种运行方式使用相同的手、种子和 "+unseenStream.budget+" 次采样预算，逐次核对候选与关键点。"),
+        table(["运行方式","有候选 / 全部请求","纯采样至首个候选 P50 / P95（ms）","读取模型至首个候选 P50 / P95（ms）","完整返回 P50 / P95（ms）","有效请求 / 秒"],modes.map(([mode,title])=>{
+          const wall=times(blind,mode,"wall_ms");
+          return [title,rate(hits(blind).length,blind.length),pair(times(blind,mode,"first_sample_ms")),
+            pair(times(blind,mode,"first_from_read_ms")),pair(wall),ms(1000*hits(blind).length/wall.reduce((a,b)=>a+b,0))];
+        })),
+        note("首个候选耗时取自命中的请求。完整返回计到调用方收到排好序的候选或空结果，包含耗尽预算的耗时。有效请求 / 秒等于有候选的请求数除以全部请求的累计耗时。候选的物理抓放结果见分阶段成功率。"));
+      const sides=hand==="all"?["left","right"]:[hand];
+      first.append(note("机器人已就绪时只复用对应手的模型，每件器皿都重新读取并计算几何。常驻进程的一次性启动用时为 "+sides.map(s=>hands[s]+" "+ms(unseenStream.startup_ms[s])+" ms").join("、")+"。两种方式交替测量，操作系统文件缓存可能已预热。"));
+      const familyNames={straight_vial:"直身小瓶",necked_flask:"细颈烧瓶",flared_funnel:"扩口漏斗",bulbed_pipette:"带球移液管",offset_neck:"偏颈瓶",lipped_cup:"带嘴杯"};
+      const breakdown=element("details");
+      breakdown.append(element("summary","按器形查看首次采样结果"),table(["新模型器形","有候选 / 全部请求","完整返回 P50 / P95（ms）","每次启动 P50 / P95（ms）"],
+        unique(blind.map(r=>r.family)).sort().map(f=>{
+          const rs=blind.filter(r=>r.family===f);
+          return [familyNames[f]||f,rate(hits(rs).length,rs.length),pair(times(rs,"stream","wall_ms")),pair(times(rs,"cold","wall_ms"))];
+        })));
+      const catalog=selected.filter(r=>r.dataset==="glass");
+      const real=element("details");
+      real.append(element("summary","SafeLab 实际 USD 的首次读取对照"),note("这些模型曾用于项目开发。本组在相同手别和种子下复测两种方式，覆盖实际资产的网格复杂度。"),
+        table(["运行方式","有候选 / 全部请求","读取与几何准备 P50（ms）","完整返回 P50 / P95（ms）"],modes.map(([mode,label])=>
+          [label,rate(hits(catalog).length,catalog.length),ms(percentile(times(catalog,mode,"prepare_ms"),.5)),pair(times(catalog,mode,"wall_ms"))])));
+      const download=element("button","下载陌生物体逐次计时（JSON）");download.type="button";
+      download.onclick=()=>{
+        const url=URL.createObjectURL(new Blob([JSON.stringify({...unseenStream,rows:selected})],{type:"application/json"}));
+        const a=element("a");a.href=url;a.download="first-encounter-"+hand+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      };
+      first.append(breakdown,real,download);
+      panel.prepend(first);
+    }
     const dl=element("button","下载首次遇物逐次数据（CSV）");dl.type="button";
     dl.onclick=()=>{
       const exported=rows.map(r=>{
@@ -494,7 +534,7 @@
     if(wide.captured_utc)panel.append(element("p","数据更新时间（UTC） "+wide.captured_utc));
   }
   function selectReport(value){report=value;document.querySelectorAll("button[data-report]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.report===report)));if(data)reportView();}
-  document.querySelectorAll("[data-report]").forEach(el=>el.addEventListener("click",()=>selectReport(el.dataset.report)));
+  document.querySelectorAll("[data-report]").forEach(el=>el.addEventListener("click",()=>{if(el.dataset.cohort && unseen)statGroup.value=el.dataset.cohort;selectReport(el.dataset.report);}));
   group.onchange=()=>changeAssetList();asset.onchange=()=>changeSideList();side.onchange=()=>changeRunList();run.onchange=show;
   statGroup.onchange=reportView;statSide.onchange=reportView;
   if(listing.has("clip")||["#front-camera","#simulation","#repeat-trials","#sampling-speed","#gesture-library"].includes(location.hash))$("records").open=true;
@@ -503,8 +543,8 @@
     window.graspArchiveCameras=results.archive_cameras || {};
     window.dispatchEvent(new Event("grasp-archive-cameras"));
   },()=>{});
-  Promise.all([window.graspReviewIndex,json("cameras.json",root,"optical-v6"),json("live.json","data/grasp-stability-v2/"),acceptance,json("glass-trials.json","data/"),json("additional-live.json","data/grasp-stability-v2/").catch(()=>[]),json("unseen-efficiency.json","data/grasp-stability-v2/").catch(()=>null),json("unseen-native.json","data/grasp-stability-v2/").catch(()=>null),json("unseen-transfer.json","data/grasp-stability-v2/").catch(()=>null)]).then(([d,originals,sync,results,catalog,extra,first,native,transfer])=>{
-    unseen=first;unseenNative=native;unseenTransfer=transfer;
+  Promise.all([window.graspReviewIndex,json("cameras.json",root,"optical-v6"),json("live.json","data/grasp-stability-v2/"),acceptance,json("glass-trials.json","data/"),json("additional-live.json","data/grasp-stability-v2/").catch(()=>[]),json("unseen-efficiency.json","data/grasp-stability-v2/").catch(()=>null),json("unseen-native.json","data/grasp-stability-v2/").catch(()=>null),json("unseen-transfer.json","data/grasp-stability-v2/").catch(()=>null),json("unseen-stream.json","data/grasp-stability-v2/").catch(()=>null)]).then(([d,originals,sync,results,catalog,extra,first,native,transfer,stream])=>{
+    unseen=first;unseenNative=native;unseenTransfer=transfer;unseenStream=stream;
     sync=[...sync,...extra.filter(x=>!sync.some(old=>old.run.id===x.run.id))];
     wide={...results,missing:Object.keys(catalog.inventory).filter(a=>!catalog.inventory[a].source_sha256),inventory:catalog.inventory};d={...d,runs:[...sync.map(x=>x.run),...d.runs]};originals={...originals,...Object.fromEntries(sync.map(x=>[x.run.id,x.camera]))};
     cameras=originals;data=d;cameraRuns=d.runs.filter(r=>Object.hasOwn(cameras,r.id));if(!cameraRuns.length)throw Error("没有已核对的原生录像");options(statGroup,[...(unseen?["unseen"]:[]),"wide",...unique(results.groups.map(g=>g.series)).filter(g=>g!=="placements" && g!=="qualification"),...Object.keys(d.protocols)].map(g=>[g,labels[g]||g]),listing.get("cohort")||(unseen && (!listing.get("metric") || listing.get("metric")==="efficiency")?"unseen":"wide"));
