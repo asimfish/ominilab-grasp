@@ -162,11 +162,11 @@
       '<pre>' + Object.entries(row.stream_sha256).map(([k, v]) => esc(k) + "  " + esc(v)).join("\n") + '</pre>' +
       '<button type="button" class="gs-linkbtn" id="gs-download">下载当前样本 JSON</button></details></div>';
   }
-  function render() {
+  function render(updateUrl=true) {
     renderHands(); renderObjects();
     const pose = renderPoses();
     renderDetail(pose);
-    syncUrl();
+    if(updateUrl)syncUrl();
   }
   function firstAsset(side) { return assets.find(a => samplesFor(a, side).length); }
   function download() {
@@ -210,7 +210,7 @@
       else return;
       render();
     });
-    render(); $("gs-status").hidden = true; $("gs-panel").hidden = false;
+    render(false); $("gs-status").hidden = true; $("gs-panel").hidden = false;
   } catch (e) {
     $("gs-status").textContent = "F2 发布数据加载失败，请刷新页面重试。";
     console.error("F2 grasp sampling", e);
