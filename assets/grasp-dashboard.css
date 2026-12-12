@@ -374,3 +374,42 @@
   #scope #catalog-rows td:first-child button {font-size:12px}
 }
 
+
+/* Keep the batch and radius visible without introducing a second panel. */
+.grasp-app .titleline.with-batch .archive {display:none}
+#batch-selector {font-size:13px;width:auto;max-width:155px;flex:0 0 auto;min-height:34px;padding:6px 9px}
+#pair-comparison {margin:0 0 18px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--tint)}
+#pair-comparison p,.lateral-result p {color:var(--text-2);font-size:13px;margin:9px 0}
+#pair-comparison .result-line {display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:13px;margin:7px 0;color:var(--text-2)}
+#pair-comparison .result-line.here {color:var(--ink);font-weight:650}
+#pair-switch {color:var(--ink);border:1px solid var(--ink);background:var(--surface);padding:7px 10px;font-size:13px;border-radius:7px}
+#pair-switch:hover {background:var(--tint)}
+.lateral-result {padding-top:18px;border-top:1px solid var(--line);margin:18px 0 10px}
+.lateral-result h3 {margin-bottom:10px}
+#catalog-card .comparison-link {margin:11px 0}
+.series-steps {display:flex;align-items:center;gap:13px;flex-wrap:wrap;font-size:13px;margin:8px 0 5px}
+.series-steps a,.lateral-result a,#catalog-card .trial-film,.comparison-link a {color:var(--ink);font-weight:600}
+#catalog-card .steps-more {margin-top:10px}
+#asset-timing .asset-rows {max-height:320px;overflow:auto}
+#asset-timing .filter-label {display:flex;gap:10px;align-items:center;margin:14px 0 12px;font-weight:500;color:var(--text)}
+#run-select {max-width:190px}
+#catalog-card .size-tip {font-size:12px;color:var(--text-2)}
+.grasp-app .queue-info {font-size:12.5px}
+@media (max-width:760px){
+  .titleline.with-batch {display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;row-gap:0;align-items:center}
+  .titleline.with-batch>div {display:contents}
+  .titleline.with-batch h1 {grid-row:1;grid-column:1}
+  .titleline.with-batch #intro {grid-row:2;grid-column:1/-1;max-width:100%}
+  #batch-selector {grid-row:1;grid-column:2;font-size:12.5px;padding:5px;max-width:125px;min-height:33px}
+}
+@media(max-width:490px){
+  .titleline.with-batch {column-gap:6px}
+  .titleline.with-batch h1 {font-size:20px}
+  #batch-selector {font-size:12px;max-width:108px}
+  #catalog-card .lateral-result :is(th,td) {font-size:11.3px;padding-inline:4px}
+  #pair-comparison {padding:11px}
+}
+@media(max-width:360px){
+  .titleline.with-batch h1 {font-size:18px}
+  #batch-selector {font-size:11px;max-width:99px}
+}
