@@ -327,3 +327,50 @@
   #film-steps .retry-list button {padding-inline:4px;font-size:11.5px}
 }
 #comparison .queue-info {margin:9px 2px 2px;font-size:12.5px;color:var(--text-2)}
+
+/* Surface only the selected test's extra evidence. */
+#comparison button.more-retests,#analysis .trial-film,#analysis .trace-run,#scope button[data-asset] {font-weight:600;color:var(--ink);text-align:left}
+#comparison button.more-retests:hover,#analysis .trial-film:hover,#analysis .trace-run:hover,#scope button[data-asset]:hover {text-decoration:underline}
+#comparison .conditions {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 18px;flex-wrap:wrap;margin-top:12px}
+#conditions h3 {font-size:15px;font-weight:600;line-height:1.5;margin:0}
+#conditions p {margin:3px 0}
+#conditions .segments {gap:4px}
+#conditions .segments button {font-size:13px;padding:6px 10px}
+#analysis .trace-run {font-size:13px;margin-top:12px;line-height:1.45}
+#analysis .trial-film {font-size:13px}
+#analysis .tabset {gap:clamp(12px,1.2vw,20px)}
+#analysis .tabset button {font-size:13.5px}
+#catalog-rows table {table-layout:fixed}
+#catalog-rows th:first-child {width:42%}
+#catalog-rows th:last-child {width:22%}
+#catalog-card {padding:18px 22px;scroll-margin-block:18px}
+#catalog-card .flexline {gap:7px;justify-content:space-between}
+#catalog-card h2 {font-size:18px;margin:0;font-weight:650}
+#catalog-card .dlset {padding:0;margin:12px 0 0}
+#catalog-card details {padding:0;border:0;border-radius:0;border-top:1px solid var(--line);box-shadow:none;margin:10px 0 0}
+#catalog-card summary {font-weight:500;font-size:14px;padding:10px 0 5px}
+#catalog-card .catalog-movies {display:grid;gap:10px;margin:12px 0;font-size:13px}
+#catalog-card .catalog-movies a {width:fit-content}
+#catalog-close {font-size:13px;color:var(--ink)}
+@media(max-width:640px){
+  #comparison .conditions {padding:11px 12px}
+  #conditions p {font-size:12px}
+  #catalog-card {padding:12px}
+  #scope :is(th,td) {padding:10px 6px;font-size:12px}
+  #scope #catalog-rows td:first-child {padding-left:9px;min-width:0}
+  #catalog-rows th:first-child {width:41%}
+  #catalog-rows th:last-child {width:23%}
+  #catalog-rows td:first-child button {font-size:12.5px}
+  #scope #catalog-rows th:first-child {min-width:0;padding-left:9px}
+  #scope #catalog-card td:first-child {min-width:0;white-space:nowrap}
+  #analysis .tabset button {font-size:13px}
+}
+@media(max-width:369px){
+  #analysis .tabset {gap:9px}
+  #analysis .tabset button {font-size:12px}
+  #comparison button.more-retests {font-size:11px}
+  #comparison .conditions {padding:10px}
+  #conditions .segments button {font-size:12px;padding:5px 6px}
+  #scope #catalog-rows td:first-child button {font-size:12px}
+}
+
