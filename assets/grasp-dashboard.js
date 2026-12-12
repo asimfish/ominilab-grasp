@@ -211,7 +211,7 @@
         b.onclick=()=>setFrame(index);$("jumps").append(b);
       }
       $("progress").max=frames.length-1;
-      $("film-note").textContent=[hand(m.side),m.pose==="side"?"横放":"竖放",m.radius?m.radius/10+" cm 偏移":"",outcome(m),
+      $("film-note").textContent=[hand(m.side),m.pose==="side"?"横放":"竖放",m.same_pose===false?"换位，未计入通过率":"",m.radius?m.radius/10+" cm 偏移":"",outcome(m),
         m.stable?(m.keypoint_certificate?"受力复核通过":"受力未完整通过"):""].filter(Boolean).join(" · ");
       sampleDetails(m,videoBytes,sampleBytes);
       url=URL.createObjectURL(new Blob([videoBytes],{type:"video/mp4"}));
@@ -270,6 +270,7 @@
     refreshLayers();
   };
   function describe(m) {
+    if(m.kind==="retry"||m.kind==="cold")return filmLabel(m)+(m.radius?" · "+m.radius/10+" cm":"");
     const stage = m.kind==="paired" && m.k ? (m.k===1?"首轮":"第 "+m.k+" 轮") :
       m.kind==="forward" ? "复验 "+(m.batch||"") : m.kind==="flask" ? "历史验证" :
       m.id==="tube-forward-example"?"早期试验":m.id==="tube-diagnostic"?"调参对照":m.pose==="side"?"横放":"竖放";
@@ -503,6 +504,196 @@
       '<p>几何采样、进入仿真、完整抓放分别统计。横放实测为新物体最近一轮 10 次的结果，或历史器皿进入仿真的尝试。破折号表示没有实测记录。缺独立源模型的条目不与相似物体合并。</p>'+
       '<p><a href="records.html?metric=coverage&cohort=unseen#performance">查看历史测试和各轮采样数据 ↗</a></p>');
   }
+  // Retry results use distinct placements as the denominator. A verified placement leaves the queue.
+  let mode="auto", radius=30, section="progress", journey, episodeFilm;
+  const certificate = r => r.same_pose===false ? (r.certified?"换位通过，未计入":"换位未过") : r.certified ? "通过" : r.stable ? "受力未通过" : outcome(r);
+  const filmLabel = m => "#"+m.n+" · 第"+m.k+"次 · "+hand(m.side)+" · "+(m.same_pose===false?"换位未计入":m.stable && m.keypoint_certificate?"通过":m.stable?"受力未过":m.pickup?"未放稳":"未抓起");
+  const shortTime = s => Number.isFinite(s) ? clock(Math.round(s)) : "未达标";
+  function modeBar(q,anchor) {
+    const enabled=!!data.auto?.length, transfer=!!data.cold?.length;
+    const fallback=transfer&&q.get("cohort")==="unseen"&&q.get("metric")==="efficiency"?"cold":
+      anchor==="encounter-new-case"||q.has("detail")||q.has("object")||q.has("metric")?"development":"auto";
+    mode=["auto","cold","development"].includes(q.get("mode"))?q.get("mode"):fallback;
+    if(!enabled)mode="development";
+    if(mode==="cold"&&!transfer)mode="auto";
+    radius=q.get("offset")==="50"?50:30;
+    section=["progress","timing","sampler"].includes(q.get("panel"))?q.get("panel"):mode==="cold"?"timing":"progress";
+    const isAuto=mode==="auto", reporting=mode!=="development";
+    const host=$("modes");
+    host.hidden=!enabled;
+    $("comparison").className=reporting?"retry-view "+mode:"";
+    if(!enabled)return;
+    const modes=[["auto","自动重采"],...(transfer?[["cold","新模型计时"]]:[]),["development","开发记录"]];
+    host.innerHTML='<div class="modes" role="group" aria-label="选择评测">'+modes.map(([id,t])=>
+      '<button type="button" data-mode="'+id+'" aria-pressed="'+(id===mode)+'">'+t+'</button>').join("")+'</div>'+
+      (isAuto?'<div class="segments offsets" role="group" aria-label="摆位偏移"><span>偏移</span>'+[30,50].map(mm=>'<button type="button" data-offset="'+mm+'" aria-pressed="'+(mm===radius)+'">'+mm/10+' cm</button>').join("")+'</div>':"");
+    function open(next,params={}) {
+      link("performance",{mode:next,...params});currentView=null;route();
+    }
+    for(const el of all("#modes [data-mode]"))el.onclick=()=>{
+      if(el.dataset.mode!==mode)open(el.dataset.mode);
+    };
+    for(const el of all("#modes [data-offset]"))el.onclick=()=>{
+      if(+el.dataset.offset!==radius) open("auto",{object:active.id,offset:el.dataset.offset,panel:section});
+    };
+    if(reporting){
+      $("heading").textContent=isAuto?"自动重采通过率":"新模型达到 60% 需要多久？";
+      $("intro").textContent=isAuto?"每种偏移各测 10 个新摆位。放稳且受力复核通过就停止，每个摆位最多试 5 次。":
+        "从首次读取模型开始计时。3 cm 和 5 cm 各测 5 个摆位，第 6 个通过时达到 60%。";
+    }else{
+      $("heading").textContent="开发轮次对比";
+      $("intro").textContent="每轮重复测同一组 10 个摆位，轮间有算法调整。这里单独统计稳定放回，受力复核见分阶段结果。";
+    }
+    document.title=$("heading").textContent+" · OminiLab";
+  }
+  function journeyLink() {
+    link("performance",{mode,object:active.id,...(mode==="auto"?{offset:radius}:{}),panel:section,film:episodeFilm.id});
+  }
+  function journeyTable(q){
+    const cold=mode==="cold", cases=data[mode];
+    const head=cold?["新模型","首试","5 次内",'达 60%<span class="rate-note">分:秒</span>',"整组用时"]:
+      ["物体","首试","2 次内","3 次内","5 次内"];
+    const readable=c=>esc(c.title).replace(/^([0-9]+ mL) /,'<span class="vol">$1 </span>');
+    const group=c=>cold?c.groups[0]:c.groups.find(g=>g.radius===radius);
+    const rows=cases.map(c=>{
+      const g=group(c);
+      const final='<td><b class="big '+grade(g.solved)+'">'+frac(g.solved)+'</b><span class="rate-note">'+pct(g.solved)+'</span></td>';
+      return '<tr data-object="'+esc(c.id)+'"><td><button type="button" aria-pressed="false">'+readable(c)+'<span class="select-indicator">›</span></button></td><td>'+frac(g.first)+'</td>'+
+       (cold?final+'<td class="threshold">'+shortTime(g.six)+'</td><td>'+shortTime(g.ten)+'</td>':
+       '<td>'+frac(g.stages[1].solved)+'</td><td>'+frac(g.stages[2].solved)+'</td>'+final)+'</tr>';
+    });
+    $("comparison").innerHTML='<div class="surface">'+table(head,rows,cold?"新模型从准备到第 6 个摆位通过及全部结束的实测时间":"首次和最多 2、3、5 次自动采样可解决的摆位数")+'</div>';
+    if(cold && data.coldRegistration){
+      const pending=data.coldRegistration.models.filter(r=>!cases.some(c=>c.id===r.id));
+      if(pending.length){
+        const line=document.createElement("p");line.className="queue-info";
+        line.textContent="已预登记 "+data.coldRegistration.models.length+" 个模型，本版待验收 "+pending.map(o=>o.title).join("、")+"。";
+        $("comparison").append(line);
+      }
+    }
+    const select=(c,preferred,sync)=>{
+      active=c;journey=group(c);
+      for(const row of all("#comparison tr[data-object]")){
+        const selected=row.dataset.object===c.id;
+        row.classList.toggle("current",selected);row.querySelector("button").setAttribute("aria-pressed",String(selected));
+      }
+      const movies=journey.films.map(id=>data.movies.find(m=>m.id===id)).filter(Boolean);
+      const wins=movies.filter(m=>m.credited);
+      episodeFilm=movies.find(m=>m.id===preferred)||(cold?wins[0]:wins.sort((a,b)=>b.k-a.k)[0])||movies[0];
+      if(!episodeFilm)throw Error("Missing retry movie for "+c.id);
+      chooseMovie(movies,episodeFilm.id);
+      $("selection").onchange=()=>pick($("selection").value);
+      function pick(id){
+        episodeFilm=movies.find(m=>m.id===id);
+        $("selection").value=id;loadFilm(episodeFilm);journeyLink();journeySide();
+      }
+      journeySide();journeyMore();
+      if(sync)journeyLink();
+    };
+    for(const row of all("#comparison tr[data-object]"))row.onclick=()=>{
+      if(row.dataset.object!==active.id)select(cases.find(c=>c.id===row.dataset.object),null,true);
+    };
+    select(cases.find(c=>c.id===(q.get("object")||(cold?"measure100":"filter")))||cases[0],q.get("film"),false);
+  }
+  function progressPanel(g){
+    const remaining=10-g.solved;
+    const counts=g.stages.map(s=>[s.attempt===1?"首试":"第 "+s.attempt+" 次",s.started||"—",s.started?("+"+s.wins):"—","<b>"+frac(s.solved)+"</b>"]);
+    const summary=g.solved===g.first?(g.first===10?"首试全部通过":"后续未新增通过"):"重采多解决 "+(g.solved-g.first)+" 个摆位";
+    return '<div class="detail-lead"><h2>'+summary+'</h2><p>'+g.total+' 次尝试 · '+g.simulated+' 次进入仿真'+(remaining?" · "+remaining+" 个仍未通过":"")+'</p></div>'+
+      table(["采样","参与摆位","新增通过","累计通过"],counts,"各次重采通过数")+
+      '<p class="muted-line">每次失败后重置仿真，换种子重采。只统计原桌面位置和朝向下的通过结果。</p>'+
+      '<p class="copy">'+(g.displaced?'换手后有 '+g.displaced+' 次偏离原位，其中 '+g.extra+' 次放稳且受力通过，已剔除。':'共 '+g.stages.reduce((s,v)=>s+v.stable,0)+' 次放稳，其中 '+g.solved+' 次也通过受力复核。')+'</p>';
+  }
+  function timePanel(g){
+    const cold=mode==="cold";
+    const points=g.timeline;
+    const scale=t=>Math.min(356,32+324*t/g.ten).toFixed(2);
+    const path=points.map(({t},i)=>"H"+scale(t)+"V"+(119-(i+1)*10)).join("");
+    const svg='<svg class="journey-clock" role="img" aria-label="按实测完成时间累计通过摆位，'+(g.six==null?'未达 60%':'达到 60% 用时 '+duration(g.six))+'" viewBox="0 0 374 150">'+
+      [0,6,10].map(n=>'<path d="M32 '+(119-n*10)+'h324" class="guide '+(n===6?"target":"")+'"/><text x="25" y="'+(123-n*10)+'" text-anchor="end">'+n+'</text>').join("")+
+      '<path class="ladder" d="M32 119'+path+'H356"/>'+
+      points.map(({t,n},i)=>'<circle cx="'+scale(t)+'" cy="'+(109-i*10)+'" r="'+(i===5?4.3:2.5)+'"><title>摆位 '+n+' · '+duration(t)+'</title></circle>').join("")+
+      '<text x="32" y="140">0:00</text><text x="356" text-anchor="end" y="140">'+shortTime(g.ten)+'</text>'+
+      (g.six!=null?'<text class="mark" x="'+(g.six/g.ten>.55?Number(scale(g.six))-8:Number(scale(g.six))+8)+'" y="'+(g.six/g.ten>.55?50:78)+'" text-anchor="'+(g.six/g.ten>.55?"end":"start")+'">60% · '+shortTime(g.six)+'</text>':"")+'</svg>';
+    const first=g.episodes[0].attempts[0];
+    return '<div class="detail-lead"><h2>'+ (g.six!=null?"达到 60% 用时 "+duration(g.six):"本组未达到 60%")+'</h2><p>累计通过摆位数 · 横轴为实际用时（分:秒）</p></div>'+svg+
+      pairs([["摆位 1 首次纯采样",duration(first.pure)],["平均每次纯采样",g.pure_mean==null?"—":duration(g.pure_mean)],["全部 10 个摆位",duration(g.ten)]])+
+      '<p class="muted-line">'+(cold?'从首次解析模型开始，5 个进程并行。':'从本组首个试次开始，包含进程排队。')+'共 '+g.total+' 次尝试，'+g.simulated+' 次进入仿真。纯采样仅计蒙特卡洛搜索，分段耗时见下方明细。</p>';
+  }
+  function proposalPanel(g,m){
+    const p=data.proposals[m.id];
+    if(!p)return '<p>本条录像没有可核对的候选记录。</p>';
+    const z=p.height_mm;
+    const scale=Math.min(120/z,90/Math.max(...p.slices.map(r=>r[2]-r[1])));
+    const v=(y,h)=>(60+y*scale).toFixed(2)+","+(134-h*scale).toFixed(2);
+    const shape=[...p.slices.map(a=>v(a[1],a[0])),...p.slices.slice().reverse().map(a=>v(a[2],a[0]))].join(" ");
+    const dots=p.cloud.filter(a=>Number.isFinite(a[2])), winner=p.choice;
+    const xmax=Math.max(.01,...dots.concat([winner]).map(a=>Math.abs(a[1])));
+    const ymax=Math.max(.001,...dots.concat([winner]).map(a=>a[2]));
+    const px=a=>(261+94*a[1]/xmax).toFixed(2),py=a=>(126-100*a[2]/ymax).toFixed(2);
+    const axis='<path d="M159 18v113h204M261 20v111" class="guide"/>';
+    const diagram='<svg class="proposal" viewBox="0 0 380 182" role="img" aria-label="物体侧面轮廓与三指目标，候选相对高度和表面最大间距。菱形标出执行候选。">'+
+      '<polygon points="'+shape+'"/>'+p.targets_mm.map(a=>'<circle class="finger" cx="'+v(a[1],a[2]).split(",")[0]+'" cy="'+v(a[1],a[2]).split(",")[1]+'" r="3.4"/>').join("")+
+      '<text x="60" y="154" text-anchor="middle">三指目标</text>'+axis+
+      '<text x="155" y="13">最大间距（mm）</text><text x="154" y="32" text-anchor="end">'+number(ymax,ymax<.1?3:2)+'</text>'+
+      dots.map(a=>'<circle cx="'+px(a)+'" cy="'+py(a)+'" r="1.6" class="'+(a[3]?"ok":"out")+'"/>').join("")+
+      '<path class="choice" d="M'+px(winner)+' '+py(winner)+'l5 5 -5 5 -5 -5z" transform="translate(0,-5)"/>'+
+      '<text x="162" y="146">−'+number(xmax,1)+'</text><text x="261" y="146" text-anchor="middle">0</text><text x="358" y="146" text-anchor="end">+'+number(xmax,1)+'</text>'+
+      '<text x="261" y="166" text-anchor="middle">高度偏移（mm）</text></svg>';
+    const integer=x=>x.toLocaleString("zh-CN");
+    return '<div class="detail-lead"><h2>摆位 '+m.n+' · 第 '+m.k+' 次采样</h2><p>模型高 '+number(z,1,' mm')+' · '+number(p.mass_g,1," g")+' · '+hand(p.side)+'</p></div>'+
+      diagram+'<p class="copy">从 '+p.windows.length+' 个方向共采样 '+integer(p.draws)+' 次，'+integer(p.valid)+' 个通过几何筛选。菱形为录像中执行的第 '+integer(p.ordinal)+' 个候选。</p>'+
+      pairs([["纯蒙特卡洛搜索",duration(p.pure_s)],["搜索与手指拟合",duration(p.timings.sampling)],["机械臂规划",duration(p.timings.planning)],["Isaac Sim 验证",duration(p.timings.physics)]])+
+      '<p class="muted-line">左图为模型轮廓和三指目标，右图为选中方向的 '+dots.length+' 个抽样点。用原种子复算并核对三指目标，耗时取自初次运行。视频可切换目标、实测接触与简化保留点。</p>';
+  }
+  function journeySide(){
+    const tabs=[["progress","重试结果"],["sampler","采样过程"],["timing","实测用时"]];
+    const g=journey,m=episodeFilm;
+    const layout='<div class="tabset" role="group" aria-label="查看评测详情">'+tabs.map(([key,label])=>
+      '<button type="button" data-panel="'+key+'" aria-pressed="'+(section===key)+'">'+label+'</button>').join("")+'</div>';
+    const parts=g.films.map(id=>data.movies.find(x=>x.id===id)).filter(v=>v.n===m.n);
+    const playlist=parts.length<=1?"":'<div class="segments retry-list" role="group" aria-label="同一摆位不同次录像"><span>摆位 '+m.n+'</span>'+parts.map(v=>
+      '<button type="button" data-attempt="'+esc(v.id)+'" data-cleared="'+!!(v.credited)+'" aria-pressed="'+(v.id===m.id)+'" title="'+esc(filmLabel(v))+'">第'+v.k+'次</button>').join("")+'</div>';
+    $("analysis").innerHTML=layout+'<div id="journey-chart">'+(section==="progress"?progressPanel(g):section==="timing"?timePanel(g):proposalPanel(g,m))+'</div>';
+    $("film-steps").innerHTML=playlist;
+    for(const el of all("[data-panel]"))el.onclick=()=>{
+      if(el.dataset.panel!==section){section=el.dataset.panel;journeyLink();journeySide();$("analysis").querySelector("[data-panel="+section+"]").focus({preventScroll:true});}
+    };
+    for(const el of all("[data-attempt]"))el.onclick=()=>{
+      if(el.dataset.attempt!==m.id){$("selection").value=el.dataset.attempt;$("selection").onchange();}
+    };
+  }
+  function journeyMore(){
+    const g=journey;
+    const attempt=r=>g.films.includes(r.id)?'<button class="trial-film" type="button" data-movie="'+esc(r.id)+'" aria-label="播放摆位 '+r.n+' 第 '+r.attempt+' 次">▶ '+certificate(r)+'</button>':esc(certificate(r));
+    const episodes=g.episodes.map(e=>["#"+e.n+" · "+e.radius/10+" cm",...Array.from({length:g.limit},(_,i)=>{
+      const r=e.attempts[i];return r?attempt(r)+'<small class="attempt-side">'+hand(r.side)+'</small>':"—";
+    })]);
+    const t=g.times;
+    const staged=[["模型准备",duration(t.prep)],["采样与手指拟合",duration(t.sample)],["其中纯蒙特卡洛搜索",duration(g.pure_s)],["机械臂规划",duration(t.plan)],["物理仿真",duration(t.sim)],["结果复核",duration(t.audit)]];
+    if(t.previous)staged.push(["重启前用时",duration(t.previous)]);
+    const shots=g.episodes.flatMap(e=>e.attempts).sort((a,b)=>a.end_s-b.end_s);
+    const byTime=shots.map(r=>["#"+r.n+" · "+r.attempt,hand(r.side),duration(r.start_s),duration(r.pure),duration(r.timing.sample),duration(r.timing.plan),duration(r.timing.sim),duration(r.end_s),esc(certificate(r))]);
+    const latency=g.latency;
+    const setup=Number.isFinite(latency.geometry)?'<p>新模型解析 '+duration(latency.geometry)+'，策略选择 '+duration(latency.config)+'，启动进程至首次尝试 '+duration(latency.workers)+'。此次测量使用新模型，抓取方法参考相近器型。</p>':"";
+    const split=[30,50].map(d=>g.episodes.filter(e=>e.radius===d)).filter(x=>x.length).map(es=>es[0].radius/10+" cm 通过 "+frac(es.filter(e=>e.passed).length,es.length)).join(" · ");
+    $("more").innerHTML=fold("10 个摆位的逐次结果",'<p>'+split+'。三角按钮可回看该次录像，横线表示未继续重试。</p>'+
+      table(["摆位","首次","第 2 次","第 3 次","第 4 次","第 5 次"],episodes,"逐摆位成功、失败和录像")+
+      '<div class="dlset"><button type="button" id="save-ladder">下载全部试次 JSON</button><button type="button" id="save-sampling">下载采样记录 JSON</button></div>',"ladder-details")+
+      fold("从采样到验收的分段耗时",setup+'<p>下表按尝试结束顺序排列。开始和结束时间均相对本组起点，纯采样包含在采样与拟合中。</p>'+
+        table(["摆位 · 次数","执行手","开始","纯采样","采样与拟合","规划","物理验证","结束","结果"],byTime,"实际时间线")+
+        '<p>以下为各进程分段用时之和。并行任务的时间有重叠，整组实际用时为 '+duration(g.ten)+'。</p>'+pairs(staged),"ladder-time")+
+      fold("验收规则与数据来源",'<p>每个竖放摆位在执行前确定偏移、旋转、种子和最多 5 次的策略。逐次核对模型在房间坐标系下的初始位置和朝向，换手后出现的位置或朝向变化会单独列出。未验证连续跌落后的自主恢复。左右手分别使用 hand1 和 hand2 的关节模型。</p>'+
+        '<p>Isaac Sim 中抬升至少 25 mm，悬停 1 秒，搬运至少 20 mm，空中偏斜不超过 5°，落点误差不超过 5 mm，撤手后保持稳定。实测接触简化为关键点后还须通过受力复核。视频取自同次物理轨迹的统一机位重渲染。</p>'+
+        '<p class="hash">USD SHA-256 '+esc(g.source)+'</p><p class="hash">试验方案 SHA-256 '+esc(g.protocol)+'</p>');
+    $("save-ladder").onclick=()=>save(JSON.stringify(g,null,2),g.tag+"-"+g.asset+"-"+(g.radius||"mixed")+".json","application/json");
+    $("save-sampling").onclick=()=>save(JSON.stringify(data.proposals[episodeFilm.id],null,2),episodeFilm.id+"-samples.json","application/json");
+    for(const el of all("#more [data-movie]"))el.onclick=()=>{
+      $("selection").value=el.dataset.movie;$("selection").onchange();
+      $("viewer").scrollIntoView({block:"start"});
+    };
+  }
+
   function route() {
     if(!data||currentView===location.href)return;
     const q=listing(), anchor=location.hash.slice(1);
@@ -524,8 +715,12 @@
     document.title=$("heading").textContent+" · OminiLab";
     $("comparison").hidden=page!=="performance";$("gallery").hidden=page!=="replay";
     $("scope").hidden=page!=="coverage";$("case-panel").hidden=page==="coverage";
+    $("film-steps").replaceChildren();
+    $("modes").hidden=true;
     if(page==="performance"){
-      compare();inspection(q.get("object")||(anchor==="encounter-new-case"?"tube":"cylinder"),q.get("film"));
+      modeBar(q,anchor);
+      if(mode!=="development")journeyTable(q);
+      else {compare();inspection(q.get("object")||(anchor==="encounter-new-case"?"tube":"cylinder"),q.get("film"));}
     }else if(page==="replay")gallery(selected);
     else{clearVideo();coverage();}
     window.scrollTo(0,0);

@@ -238,3 +238,92 @@
 .round-log [data-record] span {font-size:9px}
 #chart details td:first-child {white-space:normal;min-width:86px}
 @media(max-width:460px){.round-log :is(td,th) {padding-inline:4px}}
+
+/* The default report separates frozen retries from the tuning archive. */
+#modes,.modes,.offsets,.retry-list {display:flex;align-items:center}
+#modes {justify-content:space-between;gap:10px;margin:4px 0 13px;flex-wrap:wrap}
+.modes {gap:21px}
+#modes .modes button {padding:5px 0;color:var(--text-2);font-size:14px;border-bottom:2px solid transparent}
+#modes .modes button[aria-pressed=true] {font-weight:650;color:var(--ink);border-color:var(--ink)}
+#modes .offsets span,.retry-list span {font-size:13px;color:var(--text-2);margin-right:2px}
+#modes .offsets button {padding:5px 13px;font-size:13px}
+#comparison.retry-view th {width:17%}
+#comparison.retry-view th:first-child {width:27%}
+#comparison.retry-view :is(th,td):last-child {display:table-cell;width:22%}
+#comparison.retry-view.cold th:nth-child(4) {width:21%}
+#comparison.retry-view.cold th:last-child {width:18%}
+#comparison.retry-view.cold .threshold {font-weight:600;color:var(--ink)}
+#comparison.retry-view :is(th,td) {padding-block:10px}
+#film-steps:empty {display:none}
+.retry-list {gap:6px;padding:0 18px 12px}
+.retry-list button {min-height:28px}
+#more button.trial-film {font-size:13px;color:var(--ink)}
+#more button.trial-film:hover {text-decoration:underline}
+#more .attempt-side {display:block;margin-top:1px}
+#journey-chart .detail-lead {margin-bottom:9px}
+#journey-chart svg {display:block;width:100%;background:color-mix(in srgb,var(--surface-2) 40%,var(--surface));border-radius:8px;margin:9px 0}
+#journey-chart text {font:11px var(--mono);fill:var(--text-2)}
+#journey-chart .guide {fill:none;stroke:var(--border)}
+#journey-chart .target {stroke:var(--ink);opacity:.72;stroke-dasharray:4 5}
+#journey-chart .ladder {fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+#journey-chart .journey-clock :is(circle,.mark) {fill:var(--ink);font-weight:700}
+.proposal .ok {fill:var(--ink);opacity:.56}
+.proposal .out {fill:var(--muted);opacity:.35}
+.proposal polygon {fill:var(--tint);stroke:var(--ink);stroke-width:1.35;stroke-linejoin:round}
+.proposal .choice,.proposal .finger {fill:#da3a88;stroke:var(--surface);stroke-width:1.2}
+@media(max-width:900px){
+  #comparison.retry-view.cold th span {display:none}
+  #comparison.retry-view :is(th,td) {padding-inline:9px}
+  #comparison.retry-view :is(th,td):first-child {padding-left:12px}
+}
+@media(max-width:650px){
+  #modes {gap:9px;margin:0 0 12px}
+  #modes .modes {gap:13px}
+  #modes .modes button {font-size:12.5px;padding-block:4px}
+  #modes .offsets {gap:4px}
+  #modes .offsets span {display:none}
+  #modes .offsets button {font-size:12px;padding:4px 7px}
+  #comparison.retry-view th {width:17%}
+  #comparison.retry-view th:first-child {width:31%}
+  #comparison.retry-view :is(th,td) {padding:9px 3px}
+  #comparison.retry-view :is(th,td):last-child {width:18%}
+  #comparison.retry-view :is(td,th):not(:first-child) {text-align:center}
+  #comparison.retry-view th {font-size:11px}
+  #comparison.retry-view td,#comparison.retry-view td:first-child button {font-size:12.5px;white-space:normal}
+  #comparison.retry-view .big {font-size:14px}
+  #comparison.retry-view.cold th:nth-child(4) {width:19%}
+  #comparison.retry-view.cold th:last-child {width:20%}
+  #comparison.retry-view.cold th:nth-child(2) {width:15%}
+  #comparison.retry-view.cold th:first-child {width:29%}
+  #comparison.retry-view.cold th:nth-child(3) {width:17%}
+  #film-steps .retry-list {padding:0 11px 11px;gap:5px}
+  #film-steps .retry-list button {padding:4px 7px}
+  #film-steps .retry-list span {font-size:11px}
+}
+@media(max-width:375px){
+  #modes .modes {gap:9px}
+  #modes .modes button,#modes .offsets button {font-size:11.5px}
+  #modes .offsets button {padding-inline:6px}
+  #comparison.retry-view td,#comparison.retry-view td:first-child button {font-size:11.5px}
+  #comparison.retry-view .big {font-size:12.5px}
+  #comparison.retry-view th {font-size:10.5px}
+  #comparison.retry-view.cold th:last-child {white-space:normal}
+  #film-steps .retry-list button {padding-inline:5px}
+}
+
+#film-steps .retry-list button, #modes .offsets button {
+  border:1px solid var(--border);color:var(--quiet);background:var(--surface)
+}
+#film-steps .retry-list button {padding:4px 10px}
+#film-steps .retry-list button[aria-pressed=true], #modes .offsets button[aria-pressed=true] {
+  background:var(--tint);border-color:var(--ink);color:var(--ink);font-weight:600
+}
+#film-steps .retry-list button[data-cleared=true]::after {content:" ✓";font-weight:650;color:var(--ink)}
+@media(max-width:650px){
+  #comparison .vol {display:block;color:var(--text-2);font-size:11px;font-weight:400}
+  #film-steps .retry-list button {padding-inline:7px}
+}
+@media(max-width:375px){
+  #film-steps .retry-list button {padding-inline:4px;font-size:11.5px}
+}
+#comparison .queue-info {margin:9px 2px 2px;font-size:12.5px;color:var(--text-2)}
