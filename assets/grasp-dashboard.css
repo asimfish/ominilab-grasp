@@ -229,3 +229,12 @@
   #analysis {padding:12px}
   .track-grip {width:54px}
 }
+
+.grasp-app .partial {color:var(--text)}
+.round-log .grid-scroll {max-height:305px;overscroll-behavior:contain;scrollbar-width:thin}
+.round-log th {position:sticky;top:0;z-index:1;background:var(--surface)}
+.round-log [data-record] {font-size:inherit;color:var(--ink);font-weight:550}
+.round-log [data-record]:hover {text-decoration:underline}
+.round-log [data-record] span {font-size:9px}
+#chart details td:first-child {white-space:normal;min-width:86px}
+@media(max-width:460px){.round-log :is(td,th) {padding-inline:4px}}

@@ -20,7 +20,7 @@
   const number = (value,n=1,unit="") => Number.isFinite(value) ? value.toFixed(n)+unit : "—";
   const frac = (v,n=10) => v+"/"+n;
   const pct = (v,n=10) => Math.round(100*v/n)+"%";
-  const grade = (v,n=10) => v/n>=.6 ? "pass" : "miss";
+  const grade = (v,n=10) => v/n>=.8 ? "pass" : v/n>=.6 ? "partial" : "miss";
   const stages = {INITIALIZE:"静置",APPROACH:"接近",REGISTER_OPEN:"对位",CLOSE:"合指",PRELOAD:"施力",LIFT:"抬升",AIR_HOLD:"悬停",CARRY:"搬运",PLACE:"放回",SETTLE:"落稳",OPEN:"松手",CLEAR_FINGERS:"撤指",RETREAT:"退回",OBSERVE:"观察"};
   const reasons = {
     no_candidate:"无可用候选",no_material_fit:"指垫未贴合",no_arm_route:"无可达路径",
@@ -271,7 +271,7 @@
   };
   function describe(m) {
     const stage = m.kind==="paired" && m.k ? (m.k===1?"首轮":"第 "+m.k+" 轮") :
-      m.kind==="forward" ? "独立复验" : m.kind==="flask" ? "历史验证" :
+      m.kind==="forward" ? "复验 "+(m.batch||"") : m.kind==="flask" ? "历史验证" :
       m.id==="tube-forward-example"?"早期试验":m.id==="tube-diagnostic"?"调参对照":m.pose==="side"?"横放":"竖放";
     return [stage,hand(m.side),m.radius?m.radius/10+" cm":"",m.n?"#"+m.n:"",m.stable?"放稳":m.pickup?"已抓起":"失败"].filter(Boolean).join(" · ");
   }
@@ -295,11 +295,11 @@
   function compare() {
     const cases=data.cases, latest=cases.map(x=>last(x.rounds).k);
     const kth=unique(latest).length===1?"第 "+latest[0]+" 轮":"最新一轮";
-    const head=["物体","首轮",kth,"累计摆位","新摆位 · 3 / 5 cm"];
+    const head=["物体","首轮",kth,"累计解决","新摆位 · 3 / 5 cm"];
     const rows=cases.map(c=>{
       const initial=c.rounds[0],g=last(c.rounds),fresh=last(c.validation);
       const label=latest.every(k=>k===g.k)?pct(g.stable):"第 "+g.k+" 轮 · "+pct(g.stable);
-      const forward=fresh ? '<span class="pair-rate">'+fresh.groups.map(r=>'<span class="'+grade(r.stable)+'">'+frac(r.stable)+'</span>').join("")+'</span>' : "待复验";
+      const forward=fresh ? '<span class="pair-rate" title="'+esc(fresh.policy)+'">'+fresh.groups.map(r=>'<span class="'+grade(r.stable)+'">'+frac(r.stable)+'</span>').join("")+'</span>' : "待复验";
       return '<tr data-object="'+esc(c.id)+'"><td><button type="button" aria-pressed="false">'+esc(c.title)+'<span class="select-indicator">›</span></button></td>'+
         '<td>'+frac(initial.stable)+'</td><td><span class="big '+grade(g.stable)+'">'+frac(g.stable)+'</span><span class="rate-note">'+label+'</span>'+(unique(latest).length>1?'<span class="k-short">第'+g.k+'轮</span>':'')+'</td>'+
         '<td>'+frac(g.unique)+'</td><td>'+forward+'</td></tr>';
@@ -344,20 +344,31 @@
       filmSide(c);
     };
     if(chart==="rounds"){
-      $("chart").innerHTML='<div class="detail-lead"><b class="'+grade(g.stable)+'">'+pct(g.stable)+'</b>'+roundLabel(g)+'稳定放回<p>'+handCounts(g)+'</p></div>'+
-        table(["采样","抓起","稳定放回","累计摆位"],c.rounds.map(r=>[roundLabel(r),frac(r.lifted),
-        '<div class="meter"><span class="track-grip"><i style="width:'+pct(r.stable)+'"></i></span>'+frac(r.stable)+'</div>',frac(r.unique)]),"逐轮抓放")+
-        '<p class="muted-line">累计摆位按至少成功过一次的摆位去重。每轮仍按原来的 10 个摆位单独计算。</p>'+
+      const films=data.movies.filter(m=>m.kind==="paired"&&m.pose==="upright"&&m.asset===c.id);
+      const recordLink=r=>{
+        const video=films.filter(m=>m.k===r.k).sort((a,b)=>(+b.stable- +a.stable)||(+b.keypoint_certificate- +a.keypoint_certificate))[0];
+        return video?'<button type="button" data-record="'+esc(video.id)+'" aria-label="播放'+roundLabel(r)+'录像">'+roundLabel(r)+' <span>▶</span></button>':roundLabel(r);
+      };
+      $("chart").innerHTML='<div class="detail-lead"><b class="'+grade(g.stable)+'">'+pct(g.stable)+'</b>'+roundLabel(g)+'稳定放回<p>'+handCounts(g)+' · 受力复核 '+frac(g.certified)+'</p></div>'+
+        '<div class="round-log">'+table(["轮次","抓起","稳定放回","累计解决"],[...c.rounds].reverse().map(r=>[recordLink(r),frac(r.lifted),
+        '<div class="meter"><span class="track-grip"><i style="width:'+pct(r.stable)+'"></i></span>'+frac(r.stable)+'</div>',frac(r.unique)]),"逐轮抓放")+'</div>'+
+        '<p class="muted-line">累计解决只统计至少成功过一次的摆位，每个摆位只算一次。每轮都重跑原来的 10 个摆位。</p>'+
         (c.threshold?'<p class="copy">第 '+c.threshold.k+' 轮首次达到 6/10。</p>':'<p class="copy">尚无单轮达到 6/10。</p>');
+      for(const button of all("#chart [data-record]"))button.onclick=()=>{
+        const select=$("selection");
+        select.value=button.dataset.record;
+        select.onchange();
+        if(frame.getBoundingClientRect().top<0)frame.scrollIntoView({block:"center",behavior:"smooth"});
+      };
     }else if(chart==="test"){
       if(!c.validation.length){$("chart").innerHTML='<p class="copy">独立复验尚未形成完整的两组记录。</p>';return;}
       const forward=last(c.validation);
       const set=forward.groups;
-      $("chart").innerHTML='<div class="detail-lead"><h3>新角度与新随机种子</h3><p>每档 10 次，测试期间固定控制策略。</p></div>'+
+      $("chart").innerHTML='<div class="detail-lead"><h3>新角度与新随机种子</h3><p>第 '+c.validation.length+' 批 · '+esc(forward.policy)+'。每档 10 次，每个摆位只试一次。</p></div>'+
         table(["偏移","抓起","稳定放回","达到 6/10"],set.map(r=>[r.radius/10+" cm",frac(r.lifted),'<b class="'+grade(r.stable)+'">'+frac(r.stable)+'</b>',duration(r.six)]),"最新独立复验")+
         set.map(r=>'<p class="copy">'+attr(r)+'，整组 '+duration(r.ten)+'</p>').join("")+
-        '<p class="muted-line">不重复使用开发摆位。每档达到 8/10 为验收目标。</p>'+
-        (c.validation.length>1?fold("查看此前独立复验",table(["批次","3 cm","5 cm"],c.validation.slice(0,-1).map((v,i)=>[i+1,...v.groups.map(r=>frac(r.stable))]),"历史结果")):"");
+        '<p class="muted-line">不重复使用开发摆位。每档达到 8/10 为验收目标。新摆位与固定摆位分开统计。</p>'+
+        (c.validation.length>1?fold("查看此前独立复验",table(["方案","3 cm","5 cm"],c.validation.slice(0,-1).map((v,i)=>[esc(v.policy),...v.groups.map(r=>frac(r.stable))]),"历史结果")):"");
     }else{
       const set=groups(c);
       const picks=set.map((row,i)=>[i,row.kind==="forward"?"复验 "+(Math.floor((i-c.rounds.length)/2)+1)+" · "+row.radius/10+" cm":roundLabel(row)]);
@@ -377,7 +388,7 @@
       dropdown("raw-group","试验组",choices,c.rounds.length-1)+'<div id="trials"></div>'+
       '<div class="dlset"><button type="button" id="save-group">下载本物体全部轮次 JSON</button><a href="records.html?metric=efficiency&cohort=unseen#performance">早期实验记录 ↗</a></div>',"all-runs")+
       fold("怎么看成功率和计时",
-       '<p>首轮使用此前未参与训练的源模型。第 2 轮起保留手别、角度和摆位，调整搜索或控制策略后重新采样。第 2 轮沿用初始种子扩大搜索，之后每轮更换种子。调试中调整过策略，各轮之间包含人工开发时间。</p>'+
+       '<p>首轮使用此前未参与训练的源模型。各轮间有人工修改算法的时间。第 2 轮起保留手别、角度和摆位，调整搜索或控制策略后重新采样。第 2 轮沿用初始种子扩大搜索，之后每轮更换种子。调试中调整过策略，各轮之间包含人工开发时间。</p>'+
        '<p>单轮的 10 次包含未生成候选、路径不可达和所有物理失败。累计数只对原有摆位去重。独立复验另取 3 cm、5 cm 的新摆位，各运行 10 次。横放不与竖放合并。</p>'+
        '<p>稳定抓放要求实际抓起，悬停至少 1 秒，水平搬运至少 20 mm，空中偏斜不超过 5°。落桌、松手、撤手后，要求物体静止，落点误差不超过 5 mm，最终姿态偏差不超过 5°。仿真过程没有附着约束或辅助外力。</p>'+
        '<p>单次纯采样只计候选生成与排序。较早轮次记录整段采样用时，包含手势调整。整组用时包括模型准备、采样、路径规划、仿真和复核。达到 6/10 指同一组内第 6 次成功回执到达的时间。录像渲染和网页发布单独进行。</p>'+
@@ -509,7 +520,7 @@
       q.get("metric")==="stages"?"stages":q.get("metric")==="efficiency"?"timing":"rounds";
     for(const button of all("#views a"))mark(button,"aria-current",button.dataset.view===page);
     $("heading").textContent={performance:"新物体抓放评测",replay:"仿真回放",coverage:"物体与位姿覆盖"}[page];
-    $("intro").textContent={performance:"竖放 · 每轮同一组 10 个摆位。抓起、搬运、放回并撤手后仍稳定才算成功。",replay:"选择物体与执行手，查看同一试次的采样目标和实测接触。",coverage:"按来源、物体和位姿查看采样与仿真进度。"}[page];
+    $("intro").textContent={performance:"每轮重测 10 个竖放摆位。抓起、搬运、放回并撤手后仍稳定才算成功。",replay:"选择物体与执行手，查看同一试次的采样目标和实测接触。",coverage:"按来源、物体和位姿查看采样与仿真进度。"}[page];
     document.title=$("heading").textContent+" · OminiLab";
     $("comparison").hidden=page!=="performance";$("gallery").hidden=page!=="replay";
     $("scope").hidden=page!=="coverage";$("case-panel").hidden=page==="coverage";
