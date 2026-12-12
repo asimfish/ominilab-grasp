@@ -148,7 +148,16 @@
       current={...selected,...meta};frames=samples;
       handView.hidden=!meta.hand_camera_rect;
       const start=meta.poster_frame;
-      const camera=cameras[meta.id];
+      let camera=cameras[meta.id];
+      if(meta.sync){
+        const m=await dashboardPromise;
+        if(v!==generation)return;
+        const film=m.movies.find(x=>x.id===meta.id);
+        if(!film||film.native!==meta.native||film.plan!==meta.plan||film.side!==meta.side)throw Error("未找到对应的统一机位录像");
+        camera={...film,src:"data/grasp-stability-v2/"+film.file+".mp4?v="+encodeURIComponent(OL_BUILD)};
+        meta.hand_camera_rect=null;current.hand_camera_rect=null;handView.hidden=true;
+        meta.projected_overlay=null;meta.frame_data={src:"data/grasp-stability-v2/"+film.file+".json?v="+encodeURIComponent(OL_BUILD),sha:film.sampleSha};
+      }
       if(!camera || camera.plan!==meta.plan || camera.native!==meta.native || camera.side!==meta.side ||
          camera.frames!==samples.length || camera.fps!==meta.fps)throw Error("Isaac Sim 录像与本次物理回执不匹配");
       player.removeAttribute("poster");
@@ -167,21 +176,11 @@
       verifiedDownload($("rv-contact-data"),meta.frame_data,meta.id+"_keypoints.json","application/json",v);
       const optical=new URL("https://asimfish.github.io/ominilab-status/grasp-sampling.html");
       optical.searchParams.set("trial",meta.id);optical.hash="front-camera";$("rv-optical").href=meta.sync?"#rv-points":optical.href;
-      const bottle=encounter?.movies["bottle-view"];
-      const reframed=bottle?.native===meta.native && bottle.plan===meta.plan && bottle.frames===meta.frames && bottle.fps===meta.fps;
-      const overlay=reframed?bottle:meta.projected_overlay;
-      player.src=overlay?.src||camera.src;player.load();draw(start/meta.fps);jumps();
-      if(overlay){
-        const toggle=element("button","切换到原始相机");toggle.id="rv-view-toggle";toggle.type="button";let marked=true;
-        toggle.onclick=()=>{
-          seekTime=player.readyState?player.currentTime:seekTime;resume=!player.paused;marked=!marked;
-          toggle.textContent=marked?"切换到原始相机":"叠加采样与接触关键点";
-          player.src=marked?overlay.src:camera.src;handView.hidden=!meta.hand_camera_rect||(marked&&reframed);
-          player.load();
-        };
-        if(reframed)handView.hidden=true;
-        $("rv-jumps").prepend(toggle);
-      }
+      if(meta.sync){
+        $("rv-optical").href="./?trial="+encodeURIComponent(meta.id)+"#replay";
+        $("rv-optical").textContent="在统一机位录像上叠加关键点";
+      }else $("rv-optical").textContent="查看同一录像的关键点投影";
+      player.src=camera.src;player.load();draw(start/meta.fps);jumps();
       if(player.requestVideoFrameCallback){
         function paint(_,frame){if(v!==generation)return;if(!player.seeking && Math.abs(frame.mediaTime-player.currentTime)<=1/current.fps)draw(frame.mediaTime);callback=player.requestVideoFrameCallback(paint);}
         callback=player.requestVideoFrameCallback(paint);
@@ -192,7 +191,7 @@
       if(Number.isFinite(metrics?.sampling))$("rv-meta").textContent+=" 本次纯自动采样 "+num(1000*metrics.sampling,2)+" ms（整批候选）。";
       if(Number.isFinite(metrics?.wall))$("rv-meta").textContent+=" 本次原生验证 "+num(metrics.wall,1)+" 秒。";
       if(meta.sync){
-        $("rv-caption").textContent="Isaac Sim 原生相机 · 求解时同步录制";
+        $("rv-caption").textContent="Isaac Sim · 同步轨迹的统一机位回放";
         $("rv-meta").textContent+=" 物体水平摆位 "+num(meta.radius/10,0)+" cm。";
         if(meta.candidate_source_asset)$("rv-meta").textContent+=" 同手初始候选来自"+name(meta.candidate_source_asset)+"，这段录像、接触和运动均实测于"+name(meta.asset)+"。";
         if(meta.support==="rack_seats")$("rv-meta").textContent+=" 开发夹具在原试管架相邻孔内各增加 52 mm 高的托座。";
@@ -205,7 +204,7 @@
       }else $("rv-caption").textContent="Isaac Sim 原生相机 · 源模型与实测运动";
       if(isInverted(meta))$("review-state").textContent+=" · 历史试管开口朝下，未通过正向验收";
       const link=new URL(location.href);link.searchParams.delete("clip");link.searchParams.set("trial",meta.id);link.hash="replay";$("rv-link").href=link.href;
-      const lines=[["试次",meta.id],["视频",meta.sync?"原生 PhysX 推进到采集步后等待 Isaac Sim RTX 相机确认 RGB 帧，再继续求解。":"Isaac Sim RTX 相机，由同一次 PhysX 记录的源场景、刚体世界变换和物理帧生成。"],["简化方法",meta.sync?"使用本帧实测法向、接触点与质心。同时满足重力与四个方向的 1 m/s² 水平加速度后才保留精简点集。":"用该手的指垫接触和实际物体质心逐帧验算。按法向力从小到大尝试去点，保留拇指对指接触和重力平衡可行性。"],
+      const lines=[["试次",meta.id],["视频",meta.sync?"同一物理试次的源模型和逐帧刚体实测变换，以正面俯视 24° 统一机位重新渲染。":"Isaac Sim RTX 相机，由同一次 PhysX 记录的源场景、刚体世界变换和物理帧生成。"],["简化方法",meta.sync?"使用本帧实测法向、接触点与质心。同时满足重力与四个方向的 1 m/s² 水平加速度后才保留精简点集。":"用该手的指垫接触和实际物体质心逐帧验算。按法向力从小到大尝试去点，保留拇指对指接触和重力平衡可行性。"],
         ["控制计划 SHA-256",meta.plan],["原生物理回执 SHA-256",meta.native],["Isaac Sim 录像 SHA-256",camera.sha],["已复核的控制器阶段快照",meta.native_snapshot_checks+" 个"]];
       if(meta.sync && meta.surface?.phase_feasibility){
         const phaseStats=meta.surface.phase_feasibility;
@@ -376,18 +375,24 @@
     function selectMovie(){
       const m=encounter.movies[movieSelect.value],request=++viewNumber;
       activeFrames=[];phases.replaceChildren();frameStatus.textContent="正在读取对应的原生步与关键点。";
-      json(m.label+".json","data/grasp-stability-v2/").then(data=>{
+      video.pause();video.removeAttribute("src");video.load();points.removeAttribute("href");
+      const label=m.label==="bottle-view"?"two_cam_force_touch_qual1211_clear_reagent_bottle_large_30_05":m.label;
+      const prefix="data/grasp-stability-v2/front-v1/";
+      json(label+".json",prefix).then(data=>{
         if(request!==viewNumber)return;
-        if(data.plan_sha256!==m.plan||data.native_sha256!==m.native||data.frames.length!==m.frames||data.fps!==m.fps)throw Error("录像和关键点的试次记录不一致");
-        activeFrames=data.frames;activeFPS=data.fps;updateFrame();
+        if(data.plan!==m.plan||data.native!==m.native||data.frames!==m.frames||data.fps!==m.fps)throw Error("录像和关键点的试次记录不一致");
+        activeFrames=data.samples;activeFPS=data.fps;updateFrame();
+        const full=element("a","打开同帧关键点");full.href="./?trial="+encodeURIComponent(label)+"#replay";phases.append(full);
+        video.onloadedmetadata=seekMovie;video.src=prefix+label+".mp4?v="+encodeURIComponent(OL_BUILD);
+        points.href=prefix+label+".json?v="+encodeURIComponent(OL_BUILD);points.download=label+".json";
         for(const key of ["APPROACH","CLOSE","PRELOAD","LIFT","AIR_HOLD","CARRY","PLACE","OPEN","OBSERVE"]){
           const i=activeFrames.findIndex(f=>f.phase===key);if(i<0)continue;
           const b=element("button",phase[key]||key);b.type="button";b.onclick=()=>{video.pause();video.currentTime=(i+.01)/activeFPS;};phases.append(b);
         }
       }).catch(()=>{if(request===viewNumber)frameStatus.textContent="该录像的逐帧数据校验失败。";});
-      video.onloadedmetadata=seekMovie;video.src=m.src;points.href=m.points;points.download=m.label+".json";jump.disabled=m.peak_contacts===0;
+      jump.disabled=m.peak_contacts===0;
       jump.textContent=jump.disabled?"采集帧未记录到指垫接触":"跳到实测接触";
-      caption.textContent="粉色十字是采样目标，橙点是实测指垫接触，绿点是受力简化保留点。Isaac Sim RTX 按同一物理试次的 "+m.frames+" 个原生采集帧回放。主视角有 "+m.visibility.clear_weighted_sightlines+" / "+m.visibility.total_weighted_sightlines+" 条加权检查视线避开机械臂。";
+      caption.textContent="请在统一机位回放中查看关键点叠加。Isaac Sim RTX 按同一物理试次的 "+m.frames+" 个原生采集帧回放。主视角有 "+m.visibility.clear_weighted_sightlines+" / "+m.visibility.total_weighted_sightlines+" 条加权检查视线避开机械臂。";
       if(m.label==="tube-side-lift"&&encounter.side_example){
         const x=encounter.side_example;caption.textContent+=" 右手抬起 "+num(x.lift_mm)+" mm，悬停 "+num(x.hold_s)+" 秒，搬运 "+num(x.carry_mm)+" mm。放回位置误差 "+num(x.landing_mm)+" mm，姿态偏差 "+num(x.final_tilt_deg)+"° 超过 5° 验收上限。";
       }
@@ -733,6 +738,7 @@
   group.onchange=()=>changeAssetList();asset.onchange=()=>changeSideList();side.onchange=()=>changeRunList();run.onchange=show;
   statGroup.onchange=reportView;statSide.onchange=reportView;
   if(listing.has("clip")||["#front-camera","#simulation","#repeat-trials","#sampling-speed","#gesture-library"].includes(location.hash))$("records").open=true;
+  const dashboardPromise=json("dashboard.json","data/grasp-stability-v2/");
   const acceptance = json("acceptance.json","data/grasp-stability-v2/");
   acceptance.then(results=>{
     window.graspArchiveCameras=results.archive_cameras || {};

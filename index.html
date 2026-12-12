@@ -2,95 +2,66 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="ol-build" content="grasp-encounter-e3b7de0af7c9">
+<meta name="ol-build" content="grasp-resample-bfcd7d46ed57">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>自动手势采样 · OminiLab</title>
+<title>抓放评测 · OminiLab</title>
 <link rel="stylesheet" href="assets/style.css">
-<link rel="stylesheet" href="assets/grasp-sampling.css">
-<link rel="stylesheet" href="assets/front-trials.css">
+<link rel="stylesheet" href="assets/grasp-dashboard.css?v=grasp-resample-bfcd7d46ed57">
 </head>
-<body class="gs-page ol-locked">
-<header class="top"><div class="gs-wrap gs-top">
-<a href="https://asimfish.github.io/ominilab-status/agents.html" class="gs-brand">OminiLab</a>
-<nav class="gs-crumb" aria-label="当前位置"><a href="https://asimfish.github.io/ominilab-status/index.html#grasp">Step 3 · 抓取</a><span aria-hidden="true">/</span><span>自动手势采样</span></nav>
-<div class="top-right"><button class="icon-btn" id="themeBtn" type="button">◐ Auto</button></div>
-</div></header>
-<main class="gs-wrap">
-<h1>自动手势采样</h1>
-<p class="gs-lede">在同一试次中查看蒙特卡洛候选的目标接触点、机械手运动和实际受力位置。</p>
-<nav class="gb-nav" aria-label="本页导航"><a href="#replay">视频与关键点</a><a href="#performance" data-report="efficiency" data-cohort="unseen">陌生物体采样效率</a><a href="#performance" data-report="coverage">泛化范围</a><a href="#performance" data-report="stages">分阶段成功率</a><a href="#records">原始记录</a></nav>
-<section id="replay" class="gb-area review" aria-labelledby="review-title">
-<h2 id="review-title">视频与关键点</h2>
-<p id="gs-shared" hidden><a id="gs-shared-link" hidden></a><span id="gs-shared-status" role="status"></span></p>
-<p id="review-state" role="status">正在读取受保护的试次记录…</p>
-<div id="review-tools" class="gb-controls" hidden>
-<label>试验组<select id="rv-group"></select></label><label>器皿<select id="rv-asset"></select></label><label>实际执行手<select id="rv-side"></select></label><label>位姿与试次<select id="rv-run"></select></label>
-</div>
-<div id="rv-evidence" hidden>
-<div class="rv-pair"><figure><figcaption id="rv-caption">Isaac Sim 原生相机 · 源模型与实测运动</figcaption><video id="rv-video" controls playsinline preload="metadata" aria-label="当前试次的 Isaac Sim 相机录像"></video></figure>
-<figure><figcaption>同一帧的关键点简化</figcaption><canvas id="rv-points" width="760" height="480" role="img" aria-label="采样参考目标、原始接触点与逐指保留点"></canvas></figure></div>
-<div id="rv-legend" class="rv-legend"><span>◇ 采样参考目标</span><span>＋ 候选预测位置</span><span>· 实测指垫接触</span><span>● 力学简化后保留</span></div>
-<p id="rv-frame"></p><div id="rv-jumps" class="front-jump"></div>
-<p id="rv-meta"></p><div class="front-jump"><a id="rv-download">下载本次 Isaac Sim 录像（MP4）</a><a id="rv-contact-film" hidden>下载同帧关键点投影录像（MP4）</a><a id="rv-contact-data" hidden>下载采样及逐帧接触数据（JSON）</a><a id="rv-link">此试次的链接</a><a id="rv-optical">查看同一录像的关键点投影</a></div>
-<details class="gb-details"><summary>查看试次标识与数据来源</summary><dl id="rv-source" class="rv-source"></dl></details>
-</div></section>
-<section id="performance" class="gb-area review"><h2>采样与实抓结果</h2>
-<div class="rv-tabs" role="group" aria-label="统计指标"><button type="button" data-report="efficiency" aria-pressed="true">效率</button><button type="button" data-report="coverage" aria-pressed="false">泛化测试范围</button><button type="button" data-report="stages" aria-pressed="false">分阶段成功率</button></div>
-<div class="gb-controls"><label>统计试验组<select id="stat-group"></select></label><label>统计手别<select id="stat-side"><option value="all">双手合计</option><option value="left">仅左手</option><option value="right">仅右手</option></select></label></div>
-<div id="rv-report" aria-live="polite"></div></section>
-<details id="records" class="gb-area rv-archive"><summary>原始相机、历史回放与逐次记录</summary>
-<section id="front-camera" class="gb-area front-block" aria-labelledby="front-title">
-<h2 id="front-title">正前方抓取 · 仿真相机实拍</h2>
-<div id="front-content" aria-live="polite">正在读取原生试验记录…</div></section>
-<section id="simulation" class="gb-area" aria-labelledby="gb-title">
-<h2 id="gb-title">仿真回放</h2>
-<p id="gb-status" role="status">正在读取仿真记录…</p>
-<div id="gb-view" hidden>
-<div class="gb-controls"><label>物体<select id="gb-asset"></select></label><label>手臂与手<select id="gb-side"></select></label><label>位姿与试验<select id="gb-pose"></select></label></div>
-<div class="gb-stage"><video id="gb-film" controls playsinline preload="metadata" aria-label="所选物体和抓姿的仿真视频"></video><div id="gb-film-info" aria-live="polite"></div></div>
-</div></section>
-<section class="gb-area" id="repeat-trials"><h2>重复抓取</h2>
-<p>每件器皿预排 10 次，左手和右手各 5 次。固定该手控制器，每次改变物体初始位置（X、Y 各 ±2 mm）和朝向（±3°）。</p>
-<p>抓起要求物体升高至少 25 mm，同时接触手、脱离桌面。悬停要求此状态连续保持 0.5 秒。完整取放还要求水平搬运至少 20 mm，放回误差不超过 15 mm，松手后在初始高度 ±5 mm 内稳定至少 0.25 秒。</p>
-<p id="gb-count" class="gb-note"></p><div id="gb-trials"></div>
-<div id="gb-load"></div>
-<details class="gb-details"><summary>查看逐次结果、初始位姿与失败原因</summary><div id="gb-runs"></div></details></section>
-<section class="gb-area" id="sampling-speed"><h2>采样效率</h2><div id="gb-near"></div><h3>从物体表面重新拟合手势</h3><p id="gb-version"></p><p>冷启动计时从启动采样进程开始，到写出该手候选结束，包含几何加载与拟合。每个物体用两只手、每手三个固定随机种子，采样预算相同。零候选和异常运行的耗时均计入吞吐量。</p><p>测量机器为 Xeon Platinum 8558P，共享 CPU。以下时间包含其他作业并发时的等待，同一物体在不同运行中可能有波动。</p><div id="gb-speed"></div>
-<details class="gb-details"><summary>按手别查看相同种子的采样器对照</summary><div id="gb-comparison"></div></details>
-<details class="gb-details"><summary>新生成候选的首个执行结果</summary><p>固定种子 120901，每件有可采表面的玻璃器材每只手取第一个候选，送入正式路径规划和原生仿真。这里保留空批次、路径规划失败和仿真失败。</p><div id="gb-fresh"></div></details>
-<details class="gb-details" id="gb-local"><summary>同手模板的快速位姿采样</summary>
-<p>选定器皿与手后，在附近新位姿生成手掌、闭合关节和指垫接触目标。预载模板保留源网格面和外法线；原生悬停模板取连续稳持半秒时的实测关节角，按手指保留压力最大的接触点及对器皿施力的方向。新候选还需逆运动学与物理试验。</p>
-<div class="gb-controls"><label>器皿与手<select id="gb-local-choice"></select></label><label>随机种子<input type="number" id="gb-local-seed" min="0" max="4294967295" value="120909"></label><button type="button" id="gb-local-generate">生成位姿候选</button></div>
-<div id="gb-local-result" aria-live="polite"></div><div id="gb-local-speed"></div></details>
-<a href="data/grasp-benchmark.json" download="grasp-benchmark.json">下载逐次试验、计时和视频索引（JSON）</a></section>
-<h2 id="gesture-library">手势与接触关键点</h2>
-<p id="gs-status" role="status">正在读取 F2 发布数据…</p>
-<div id="gs-panel" hidden>
-<dl class="gs-metrics" id="gs-metrics"></dl>
-
-<section class="gs-step" aria-labelledby="gs-step1">
-<h2 id="gs-step1"><span class="gs-num">1</span>选择手</h2>
-<div class="gs-handbar" id="gs-hands" role="group" aria-label="手别"></div>
-</section>
-
-<section class="gs-step" aria-labelledby="gs-step2">
-<div class="gs-steprow"><h2 id="gs-step2"><span class="gs-num">2</span>选择物体</h2>
-<div class="gs-filter" role="group" aria-label="抓取方式" id="gs-families"></div></div>
-<div class="gs-objects" id="gs-objects"></div>
-</section>
-
-<section class="gs-step" aria-labelledby="gs-step3">
-<h2 id="gs-step3"><span class="gs-num">3</span>选择物体位姿，查看手势与关键点</h2>
-<div class="gs-grid">
-<aside class="gs-poses" aria-label="物体位姿"><div id="gs-poses"></div></aside>
-<section class="gs-inspector" aria-live="polite"><div id="gs-detail" tabindex="-1"></div></section>
-</div>
-</section>
-
-<details class="gs-coverage"><summary>各物体的验收范围与发布版本</summary><div id="gs-coverage"></div></details>
-</div>
-</details>
+<body class="ol-locked grasp-app">
+<header class="top">
+  <div class="frame appbar">
+    <a class="brand" href="https://asimfish.github.io/ominilab-status/index.html#grasp"><svg aria-hidden="true" viewBox="0 0 30 30" width="27" height="27" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 3H4v8M19 3h7v8M4 19v8h7m8 0h7v-8"/><circle cx="15" cy="15" r="6"/><circle cx="15" cy="15" r="1" fill="currentColor"/></svg>OminiLab</a>
+    <nav id="views" aria-label="主导航">
+      <a href="#performance" data-view="performance">新物体评测</a>
+      <a href="#replay" data-view="replay">仿真回放</a>
+      <a href="#coverage" data-view="coverage">覆盖范围</a>
+    </nav>
+    <div class="top-right"><button class="icon-btn" id="themeBtn" type="button">◐ Auto</button></div>
+  </div>
+</header>
+<main class="frame">
+  <div class="titleline"><div><h1 id="heading">自动手势采样</h1><p id="intro">蒙特卡洛采样与关键点抓放</p></div><a class="archive" href="records.html">历史报告 ↗</a></div>
+  <p id="state" role="status">正在读取受保护的试次记录…</p>
+  <section id="comparison" aria-label="首轮与再采样对比" hidden></section>
+  <section id="gallery" aria-label="选择仿真录像" hidden></section>
+  <section id="scope" aria-label="已测物体与位姿" hidden></section>
+  <section id="case-panel" aria-label="录像及评测详情" hidden>
+    <article id="viewer" class="surface">
+      <div class="filmbar"><h2 id="film-title"></h2><select id="selection" aria-label="选择录像"></select></div>
+      <div id="screen">
+        <div id="picture">
+          <video id="film" playsinline preload="metadata" disablepictureinpicture controlslist="nofullscreen noremoteplayback" aria-label="Isaac Sim 仿真回放"></video>
+          <canvas id="overlay" width="1280" height="720" aria-hidden="true"></canvas>
+          <button id="center-play" type="button" aria-label="播放完整试次" hidden><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3L21 12L6 21z" fill="currentColor"/></svg></button>
+          <div id="film-state" role="status"></div>
+        </div>
+        <div id="transport" aria-label="播放控制">
+          <button type="button" id="play" aria-label="播放">▶</button>
+          <input type="range" id="progress" value="0" min="0" max="1" step="1" aria-label="定位到录像帧">
+          <span id="clock"></span>
+          <select id="speed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+          <button type="button" id="full" aria-label="切换全屏" title="切换全屏"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2H2v6m10-6h6v6M2 12v6h6m4 0h6v-6"/></svg></button>
+        </div>
+      </div>
+      <div class="film-tools">
+        <div class="flexline"><strong id="phase"></strong><div id="jumps" role="group" aria-label="跳转到动作阶段"></div></div>
+        <div id="layers" role="group" aria-label="显示与隐藏手势关键点">
+          <button type="button" data-layer="targets" aria-pressed="true"><i></i>采样目标</button>
+          <button type="button" data-layer="contacts" aria-pressed="true"><i></i>实测接触</button>
+          <button type="button" data-layer="kept" aria-pressed="true"><i></i>简化保留</button>
+          <button type="button" id="clean" aria-pressed="false">看原片</button>
+        </div>
+        <div id="film-note"></div>
+        <details id="film-detail"><summary>试次信息与下载</summary><div id="proof"></div></details>
+      </div>
+    </article>
+    <aside id="analysis" class="surface" aria-label="选中物体的详细结果"></aside>
+  </section>
+  <div id="more"></div>
+  <footer><span>OminiLab · 自动手势采样</span><a href="records.html#records">查阅原始记录 ↗</a></footer>
 </main>
-<script src="secure.js" data-load="assets/grasp-review-index.js assets/common.js assets/grasp-sampling.js assets/grasp-pose-sampler.js assets/grasp-benchmark.js assets/glass-trials.js assets/grasp-review.js"></script>
-</body></html>
+<script src="secure.js" data-load="assets/common.js assets/grasp-dashboard.js"></script>
+</body>
+</html>
