@@ -431,6 +431,8 @@
     refreshLayers();
   };
   function describe(m) {
+    if(m.kind==="digits"&&m.pose==="side")return "横放探索 · "+hand(m.side)+" · "+outcome(m);
+    if(m.kind==="digits")return (m.digits===5?"五指":"三指")+"对照 · "+hand(m.side)+" · "+m.radius/10+" cm · #"+m.n+" · "+(m.credited?"通过":outcome(m));
     const postfix=m.radius?" · "+m.radius/10+" cm":"";
     if(m.kind==="adapted")return "适配后 "+filmLabel(m)+postfix;
     if(m.kind==="diagnostic")return "原位对照 · "+hand(m.side)+" · 摆位 "+m.n+postfix;
@@ -1472,6 +1474,17 @@
       '<p>'+(actual?tested.map((g,i)=>(i?"5":"3")+" cm　"+(g?frac(g.solved):"未测齐")).join("　·　")+"。":"")+
       '录像只对应一次动作。整组允许重采，不能据此认证某个固定手势。</p>';
     $("analysis").prepend(section);
+    if(data.digits){
+      if(m.kind==="digits"&&m.pose==="side"){
+        section.insertAdjacentHTML("beforeend",'<div class="btools"><a href="?mode=horizontal&amp;test='+encodeURIComponent(m.id)+'#performance">查看量筒横放试验 ↗</a></div>');
+      }
+      const pair=[...data.digits.pairs.items,...data.digits.exploration.flatMap(t=>t.items)].find(x=>x.five.film===m.id||x.three?.film===m.id);
+      if(pair){
+        const isFive=pair.five.film===m.id;
+        const href="?mode=digits&test="+encodeURIComponent(pair.id)+"&pads="+(isFive?5:3)+"#performance";
+        section.insertAdjacentHTML("beforeend",'<div class="btools"><a href="'+esc(href)+'">查看同次实测的五指受力与对照结果 ↗</a></div>');
+      }
+    }
   }
   function bench(q){
     mode="bench";endReel();
@@ -1522,17 +1535,17 @@
       const times=compareView==="time";
       const cols=times?["物体","首次纯采样","达 60%","全部 10 个","进入仿真"]:["物体","首试","2 次内","3 次内","4 次内","5 次内"];
       const items=rows.map(item=>{
-        const h=groupFor(item),t=allRows(h).sort((a,b)=>a.start_s-b.start_s)[0];
+        const adapted=alternate&&c.id===item.id,h=adapted?which():groupFor(item),t=allRows(h).sort((a,b)=>a.start_s-b.start_s)[0];
         const numbers=times?[time(t.pure),clockText(h.six),clockText(h.ten),h.simulated+" / "+h.total]:
           h.stages.map(s=>frac(s.solved));
         return '<tr data-choice="'+esc(item.id)+'" class="'+(item.id===c.id?"selected":"")+'"><td>'+
-          pick(item.id,item.title,"data-subject",item.id===c.id)+'</td>'+numbers.map((v,i)=>'<td class="'+(!times&&i===4?"bfinal "+grade(h.solved):"")+'">'+v+'</td>').join("")+'</tr>';
+          pick(item.id,item.title+(adapted?" · 复验":""),"data-subject",item.id===c.id)+'</td>'+numbers.map((v,i)=>'<td class="'+(!times&&i===4?"bfinal "+grade(h.solved):"")+'">'+v+'</td>').join("")+'</tr>';
       });
       const switcher=known?'<select id="b-known" aria-label="选择已知物体">'+options(repeated.map(t=>[t.id,t.title]),c.id)+'</select>'+nav([[30,"3 cm"],[50,"5 cm"]],"data-mm",offset):"";
       top.innerHTML='<div class="btoolbar">'+nav([["outcome","自动重采"],["time","逐次用时"]],"data-facet",compareView)+
-        '<div class="btools">'+switcher+'<a href="'+(known?'?mode=bench':'?mode=bench&amp;set=repeat')+'#performance">'+(known?"看首次接入":"已知物体复测 · "+repeated.length+" 件")+' ↗</a></div></div>'+
+        '<div class="btools"><a id="digits-link" href="?mode=digits#performance">三指与五指 ↗</a>'+switcher+'<a href="'+(known?'?mode=bench':'?mode=bench&amp;set=repeat')+'#performance">'+(known?"看首次接入":"已知物体复测 · "+repeated.length+" 件")+' ↗</a></div></div>'+
         '<div class="surface bsummary">'+columns(cols,items)+'</div>'+
-        '<div class="bnote"><span>'+(times?'时钟从'+(known?'本档首个试次':'读取模型')+'开始，仿真列为进入次数 / 尝试次数。':'首试取每个摆位的第 1 次。失败才重采，通过即停止。')+
+        '<div class="bnote"><span>'+(times?'时钟从'+(alternate?"单独的复验起点，其他行从读取模型":known?'本档首个试次':'读取模型')+'开始，仿真列为进入次数 / 尝试次数。':'首试取每个摆位的第 1 次。失败才重采，通过即停止。')+
         '</span><button type="button" id="b-help">参考抓姿与重试规则 ↓</button></div>'+
         '<div id="b-current"></div>';
       for(const tr of all("[data-choice]"))tr.onclick=()=>{
@@ -1556,7 +1569,7 @@
          (replay?'<button id="b-reel" type="button">▶ 连播 '+g.total+' 次</button>':"")+'</div>'+
          '<div class="bselect"><select id="b-pose" aria-label="选择摆位">'+options(g.episodes.map(e=>[e.n,"摆位 "+e.n+" · "+e.radius/10+" cm · "+(e.passed?"第 "+e.attempts.length+" 次通过":"未通过")]),n)+'</select>'+
          '<div class="bseg">'+trialButtons+'</div></div></div>'+
-         (alternate?'<p class="bnotice">本轮沿用该模型的实测经验，重新抽取 10 个摆位。首试 '+frac(g.first)+'，五次内 '+frac(g.solved)+'。不与上表合并。'+(g.films.length?'':'本轮无对应录像。')+'</p>':"");
+         (alternate?'<p class="bnotice">本轮沿用该模型的实测经验，重新抽取 10 个摆位。首试 '+frac(g.first)+'，五次内 '+frac(g.solved)+'。上表该行随选择切换，不与首次接入合并。'+(g.films.length?'':'本轮无对应录像。')+'</p>':"");
       $("b-pose").onchange=e=>show(+e.target.value,1,true);
       for(const btn of all("[data-step]"))btn.onclick=()=>show(n,+btn.dataset.step,true);
       for(const btn of all("[data-round]"))btn.onclick=()=>{
@@ -1569,7 +1582,7 @@
       return '<div class="bsteps">'+[
         ["读取并核对资产",b.code+" · "+b.points.toLocaleString("zh-CN")+" 个主网格顶点。核对台账中的源文件、静态验收、场景验收和可见网格。"],
         ["选择同手参考",hand(a.side)+"从"+recipeLabel(a)+"的手腕和关节姿态开始。"+(v.sameModel?"使用过本模型的实测记录。":"参考来自另一个模型。")+"首次接入仅指本批首次读取该源文件。"],
-        ["拟合并随机采样","按目标外形拟合指垫，再随机改变位置和朝向，按表面误差筛选。"+(a.draws?"本次共 "+a.draws.toLocaleString("zh-CN")+" 个候选，"+a.valid.toLocaleString("zh-CN")+" 个通过几何筛选。":"本次没有完成随机搜索。")],
+        ["拟合并随机采样","按目标外形拟合指垫，再随机改变位置和朝向，按表面误差筛选。"+(a.draws?"本次共 "+a.draws.toLocaleString("zh-CN")+" 个候选，"+(a.valid==null?"未记录":a.valid.toLocaleString("zh-CN"))+" 个通过几何筛选。":"本次没有完成随机搜索。")],
         ["规划与实测","检查拇指方向、机械臂可达性和碰撞。通过后在 Isaac Sim 合指、抬升、悬停、搬运、放回并撤手。"],
         ["复核接触与重试","没有将物体绑定到手指。用实测接触点复核重力、力矩和指尖负载，逐个去掉冗余点。任一环节不通过，复位后执行预先登记的下一组参数。没有按上次失败原因在线训练。"]
       ].map(([h,s],i)=>'<div><span>'+String(i+1).padStart(2,"0")+'</span><div><b>'+h+'</b><p>'+esc(s)+'</p></div></div>').join("")+'</div>';
@@ -1592,12 +1605,12 @@
       const intro=prev?"上次"+result(prev)+"。"+change.join("，")+"。":
         "首试从"+hand(a.side)+"参考抓姿开始。"+(g.scopeFresh?"本批没有沿用该物体的历史成功手势。":"本组允许使用该模型的既有经验。");
       const head='<div class="bhead"><strong>摆位 '+n+' · 第 '+k+' 次 · '+hand(a.side)+'</strong><b class="'+(a.credited?"pass":"miss")+'">'+esc(result(a))+'</b></div>';
-      const stats=facts([["参考抓姿",v.ref],["准备",secs(t.prep)],["纯蒙特卡洛采样",a.pure==null?"未执行":time(a.pure)],["拟合和采样合计",secs(t.sample)],["机械臂规划",t.plan?secs(t.plan):"未执行"],["Isaac Sim 验证",a.simulated?secs(t.sim):"未进入"],["受力复核",t.audit?secs(t.audit):"未执行"],["本次总耗时",secs(a.end_s-a.start_s)],["计时起点至本次结束",clockText(a.end_s)]]);
+      const stats=facts([["参考抓姿",v.ref],["准备",secs(t.prep)],["纯蒙特卡洛采样",a.pure==null?"未执行":time(a.pure)],["拟合和采样合计",secs(t.sample)],["机械臂规划",t.plan?secs(t.plan):"未执行"],["Isaac Sim 验证",a.simulated?secs(t.sim):"未进入"],["受力复核",t.audit?secs(t.audit):"未执行"],...(t.previous?[["此前中断与重启",secs(t.previous)]]:[]),["本次总耗时",secs(a.end_s-a.start_s)],["计时起点至本次结束",clockText(a.end_s)]]);
       const text=head+stats+'<p class="bexplain">'+esc(intro)+'</p>'+
         (a.checks?'<p class="bsilent">受力复核 '+a.checks.join(" / ")+' 个检查点通过，完整验收需要 60 个。</p>':"");
       const diagram=film&&data.proposals[film.id]?proposalPanel(g,film):'<p class="bexplain">本次没有完整的采样图记录，可核对下方搜索参数。</p>';
-      const params=facts([["目标高度",number(v.height,1," mm")],["中心角",number(v.angle,1,"°")],["随机种子",a.seed],["实际搜索数量",a.draws??"—"],["几何筛选通过",a.valid??"—"],["计划用指",v.pads.length?v.pads.join(" · "):"未生成执行计划"]]);
-      $("analysis").innerHTML='<div class="tabset">'+[["timing","本次用时"],["sample","采样参数"],["method","技术流程"]].map(([id,label])=>pick(id,label,"data-info",detail===id)).join("")+'</div><div id="journey-chart">'+(detail==="method"?process():detail==="sample"?diagram+params:text)+'</div>';
+      const params=facts([["目标高度",number(v.height,1," mm")],["中心角",number(v.angle,1,"°")],["随机种子",a.seed],["实际搜索数量",a.draws??"—"],["几何筛选通过",a.valid??"—"],["参考与目标同模型",v.sameModel?"是":"否"],["计划用指",v.pads.length?v.pads.join(" · "):"未生成执行计划"]]);
+      $("analysis").innerHTML='<div class="tabset">'+[["timing","本次用时"],["sample","采样参数"],["method","技术流程"]].map(([id,label])=>pick(id,label,"data-info",detail===id)).join("")+'</div><div id="journey-chart">'+(detail==="method"?'<p class="bexplain">'+esc(intro)+'</p>'+process():detail==="sample"?diagram+params:text)+'</div>';
       for(const el of all("[data-info]"))el.onclick=()=>{detail=el.dataset.info;renderAnalysis();sync();};
     }
     function ledger(){
@@ -1619,14 +1632,14 @@
       }).join("")+'</tr>');
       const durations=rows.map(r=>{
         const t=r.timing;
-        const val=[hand(r.side),secs(r.start_s),secs(t.prep),time(r.pure),secs(t.sample),t.plan?secs(t.plan):"—",r.simulated?secs(t.sim):"未进入",t.audit?secs(t.audit):"—",secs(r.end_s-r.start_s),secs(r.end_s)];
+        const val=[hand(r.side),secs(r.start_s),t.previous?secs(t.previous):"—",secs(t.prep),time(r.pure),secs(t.sample),t.plan?secs(t.plan):"—",r.simulated?secs(t.sim):"未进入",t.audit?secs(t.audit):"—",secs(r.end_s-r.start_s),secs(r.end_s)];
         return '<tr><td><button data-a="'+r.n+'-'+r.attempt+'" type="button">摆位 '+r.n+' · '+r.attempt+' 次</button></td>'+
           val.map(v=>'<td>'+esc(v)+'</td>').join("")+'</tr>';
       });
       const full='<details id="b-log" '+(timing?"open":"")+'><summary>每次尝试的分段用时 · '+rows.length+' 条</summary>'+
-        '<p class="bsilent">'+startTime+' 起计。开始、结束均为相对时间。纯采样包含在拟合与采样中。并行执行会产生时间重叠，不能把各行相加作为整组用时。</p>'+
+        '<p class="bsilent">'+startTime+' 起计。开始、结束均为相对时间。仿真用时包含启动与运行。纯采样包含在拟合与采样中。并行执行会产生时间重叠，不能把各行相加作为整组用时。</p>'+
         (h.scopeFresh?'<p class="bsilent">解析外形 '+time(t.geometry)+'　生成策略 '+time(t.config)+'　启动与等待 '+time(t.workers)+'</p>':"")+
-        columns(["摆位 · 尝试","执行手","开始","准备","纯采样","拟合与采样","规划","仿真","复核","本次耗时","结束"],durations)+'</details>';
+        columns(["摆位 · 尝试","执行手","开始","中断与重启","准备","纯采样","拟合与采样","规划","仿真","复核","本次耗时","结束"],durations)+'</details>';
       const setup=h.scopeFresh?"该源文件在本批首次接入。可沿用其他形状的同手参考，未核验所有历史项目从未使用过该模型。":
         "使用开发阶段的经验。复测单独计时，未追溯模型首次导入的时间。";
       $("more").innerHTML='<section class="surface blog"><div class="bhead"><h2>'+esc(c.title)+' · '+(timing?"每次耗时":"逐次结果")+'</h2>'+
@@ -1680,6 +1693,155 @@
     startGroup(+q.get("n"),+q.get("k"));
   }
 
+  function digitStudy(q){
+    endReel();mode="digits";
+    const study=data.digits, paired=study.pairs.items, exploration=study.exploration.flatMap(h=>h.items);
+    const stage=r=>study.exploration[0].items.includes(r)?"初版":r.baseline?"路径调整":"旋转摆位";
+    const short=r=>r.asset==="Glass_Graduated_Cylinder_500ml"?"500 mL 量筒（未入评测）":title(r.asset);
+    let sideBySide=!exploration.some(r=>r.id===q.get("test"))&&paired.length>0;
+    let list=sideBySide?paired:exploration;
+    let r=list.find(a=>a.id===q.get("test"))||list.find(a=>a.five.film&&a.three?.film&&!a.development)||list.find(a=>a.five.film&&a.five.credit)||list[0];
+    let digit=sideBySide&&q.get("pads")==="3"?"three":"five";
+    const choice=(a,v,on,label)=>'<button type="button" '+a+'="'+esc(v)+'" aria-pressed="'+(v===on)+'">'+esc(label)+'</button>';
+    const rows=(head,html)=>'<div class="btable"><table><thead><tr>'+head.map(t=>'<th scope="col">'+t+'</th>').join("")+'</tr></thead><tbody>'+html+'</tbody></table></div>';
+    const msec=t=>Number.isFinite(t)?duration(t):"—";
+    const count=(l,k)=>l.filter(a=>a[k].credit).length+"/"+l.length;
+    const outcomeText=t=>t.credit?"通过":reasons[t.reason]||(t.wins!=null&&t.wins<t.tests?"承重复核未过":"未通过");
+    const top=document.createElement("section");top.id="bench-top";$("comparison").before(top);
+    const blank=document.createElement("article");blank.id="bench-placeholder";blank.className="surface";$("viewer").after(blank);
+    $("comparison").hidden=true;$("gallery").hidden=true;$("scope").hidden=true;
+    $("case-panel").hidden=false;document.body.classList.add("benchmark");
+    document.querySelector(".archive").hidden=true;
+    const where=a=>a.radius_mm/10+" cm · 摆位 "+a.n+" · "+hand(a.side);
+    const label=a=>(a.five.film?"▶ ":"")+(sideBySide?where(a):stage(a)+" · "+short(a)+" · "+hand(a.side));
+    function steadiness(){
+      const common=paired.filter(e=>e.three.credit&&e.five.credit);
+      if(!common.length)return "";
+      const median=(k,field,unit)=>{
+        const ordered=common.map(e=>e[k][field]).sort((a,b)=>a-b);
+        if(!ordered.every(Number.isFinite))return "—";
+        return number((ordered[Math.floor((ordered.length-1)/2)]+ordered[Math.floor(ordered.length/2)])/2,field==="tilt"?2:3,unit);
+      };
+      const result=["three","five"].map(k=>'<tr><td>'+(k==="three"?"三指":"五指")+'</td><td>'+median(k,"tilt","°")+'</td><td>'+median(k,"landing"," mm")+'</td></tr>').join("");
+      const wins=k=>paired.filter(e=>e[k].credit&&e.three.credit!==e.five.credit).length;
+      const support=phase=>{
+        const a=paired.filter(e=>e.five.credit).map(e=>e.five.support[phase]);
+        return a.reduce((x,y)=>x+y.allFive,0)+" / "+a.reduce((x,y)=>x+y.ticks,0)+" 步";
+      };
+      return '<details class="dstability"><summary>两组都通过的 '+common.length+' 个摆位 · 比较倾角与落点</summary>'+
+        rows(["方案","最大倾角中位数","落点误差中位数"],result)+
+        '<p>最大倾角取每次抬升、悬停和搬运期间的最大值。仅三指通过 '+wins("three")+' 个，仅五指通过 '+wins("five")+' 个，这些摆位单独计入上表的成功率。</p>'+
+        '<p>通过的五指试次中，五个指垫同时达到受力阈值的步数为悬停 '+support("AIR_HOLD")+'，搬运 '+support("CARRY")+'。</p></details>';
+    }
+    function header(){
+      $("heading").textContent=sideBySide?"三指与五指 · 同摆位对照":"五指抓放 · 调参记录";
+      document.title=$("heading").textContent+" · OminiLab";
+      $("intro").textContent=sideBySide?"100 mL 玻璃量筒。同一源模型、手别、初始位姿和采样种子，每组只计首试。":"模型已知。对照接触高度、接近角和搬运路线的调整，保留规划失败和起始压力超限的记录。";
+      const tested=paired.filter(a=>!a.development);
+      const vals=sideBySide?["合计","左手","右手","3 cm","5 cm"]:["合计","初版","路径调整","旋转摆位"];
+      const sub=sideBySide?[paired,...["left","right"].map(h=>paired.filter(a=>a.side===h)),...[30,50].map(rad=>paired.filter(a=>a.radius_mm===rad))]:
+         [exploration,...vals.slice(1).map(key=>exploration.filter(a=>stage(a)===key))];
+      const kinds=sideBySide?["three","five"]:["five"];
+      const html=kinds.map(k=>'<tr><td>'+(k==="five"?"五指":"三指")+'</td>'+sub.map(t=>'<td>'+count(t,k)+'</td>').join("")+'</tr>').join("");
+      const detail=sideBySide?"五指方案也调整了指垫拟合、路径与预载。去掉用于调参的两个摆位，三指 "+count(tested,"three")+"，五指 "+count(tested,"five")+"。只比较两套方案，不能单独推断手指数的影响。":
+        "初版和路径调整有重复摆位。旋转组同时改变了位置与方向，未计入同摆位对照。初版有一件未进入评测库的开发模型。";
+      top.innerHTML='<div class="btoolbar"><div class="bseg">'+choice("data-study","paired",sideBySide?"paired":"dev","同摆位对照")+choice("data-study","dev",sideBySide?"paired":"dev","调参记录")+
+        '</div><div class="btools"><a id="h-link" href="?mode=horizontal#performance">量筒横放 ↗</a><a href="?mode=bench#performance">首次接入 ↗</a><a href="?mode=bench&amp;set=repeat#performance">已知物体复测 ↗</a></div></div>'+
+        '<div class="surface dgrid">'+rows(["方案",...vals],html)+'</div><p class="bsilent dcontext">'+detail+'</p>'+(sideBySide?steadiness():'')+'<div id="b-current"></div>';
+      for(const b of all("[data-study]"))b.onclick=()=>{
+        const on=b.dataset.study==="paired";
+        if(sideBySide===on||!paired.length)return;
+        sideBySide=on;list=on?paired:exploration;
+        r=on?(list.find(e=>e.five.film&&e.three.film&&!e.development)||list[0]):(list.find(e=>e.five.film&&e.five.credit&&e.asset==="glass_beaker_250ml")||list[0]);
+        digit="five";header();show(true);
+      };
+    }
+    function show(write){
+      const t=r[digit],movie=data.movies.find(m=>m.id===t.film);
+      const name=digit==="five"?"五指":"三指";
+      $("b-current").innerHTML='<div class="bcurrent"><div class="bname"><h2>'+esc(short(r))+'</h2><span>'+hand(r.side)+' · 竖放 · 旋转 '+number(r.yaw,1,"°")+'</span></div><div class="bselect"><select id="d-pose" aria-label="选择对照试次">'+
+        options(list.map(a=>[a.id,label(a)]),r.id)+'</select>'+(sideBySide?'<div class="bseg">'+choice("data-pads","three",digit,"三指")+choice("data-pads","five",digit,"五指")+'</div>':"")+'</div></div>';
+      $("d-pose").onchange=e=>{r=list.find(a=>a.id===e.target.value);show(true);};
+      for(const b of all("[data-pads]"))b.onclick=()=>{digit=b.dataset.pads;show(true);};
+      $("viewer").hidden=!movie;blank.hidden=!!movie;
+      if(movie)chooseMovie([movie],movie.id);
+      else{
+        clearVideo();$("selection").replaceChildren();
+        const next=list.find(e=>e[digit].film);
+        blank.innerHTML='<div><h2>'+esc(outcomeText(t))+'</h2><p>'+(t.simulated?'本次有原生仿真记录，未收录录像。':'在仿真启动前停止。')+'</p>'+
+          (next?'<button type="button" id="b-move">查看同组有录像的试次 →</button>':"")+'</div>';
+        if(next)$("b-move").onclick=()=>{r=next;show(true);};
+      }
+      const contact=k=>{const a=t.support?.[k];return a?a.allFive+" / "+a.ticks+" 步":"未到达";};
+      const items=[["摆位",where(r)],["纯采样",msec(t.pure)],["仿真",t.simulated?msec(t.timing.physics):"未进入"],["本次总耗时",msec(t.elapsed)]];
+      if(t.simulated)items.push(["悬停 · 五指同时受力",contact("AIR_HOLD")],["搬运 · 五指同时受力",contact("CARRY")],["受力复核通过",t.wins+" / 60"],["搬运最大倾角",t.pickup?number(t.tilt,2,"°"):"—"],["落点误差",number(t.landing,2," mm")],["撤手后稳定",t.release+" / 120 步"]);
+      const last=t.terminal_finger_N?.findIndex(n=>n>=.05);
+      const msg=t.reason==="PLACEMENT_OR_RELEASE_FAILED"&&last>=0?"最后一帧"+["拇指","食指","中指","无名指","小指"][last]+"仍有 "+number(t.terminal_finger_N[last],2," N")+" 接触力。":"";
+      $("analysis").innerHTML='<div class="bhead"><strong>'+name+' · '+hand(r.side)+'</strong><b class="'+(t.credit?"pass":"miss")+'">'+esc(outcomeText(t))+'</b></div>'+
+       '<dl class="bfacts">'+items.map(([l,v])=>'<div><dt>'+l+'</dt><dd>'+esc(v)+'</dd></div>').join("")+'</dl>'+
+       '<p class="bsilent">'+msg+'按每步五个末端指垫同时各受力至少 '+study.threshold+' N 统计。简化后保留的承重点可少于接触手指数，物体无绑定和外力辅助。</p>';
+      const btn=(e,k)=>'<button type="button" data-pick="'+e.id+'" data-d="'+k+'" aria-pressed="'+(r===e&&k===digit)+'" class="'+(e[k].credit?"pass":"miss")+'">'+(e[k].film?"▶ ":"")+esc(outcomeText(e[k]))+'</button>';
+      $("more").innerHTML='<section class="surface blog"><div class="bhead"><h2>'+list.length+' 个试次 · 点选结果查看实测</h2><button id="b-json">下载对照记录 ↓</button></div>'+
+        '<p class="bsilent">'+(sideBySide?'每档 10 个摆位，左右手各 5 个。每档摆位 1 参与过开发。':'此组保留每次实际尝试，计划失败也计入。')+' ▶ 有录像。全部记录均为开发试验，未作为新模型或固定手势入库。</p>'+
+        rows(sideBySide?["摆位","绕竖轴旋转","三指","五指"]:["阶段","模型","手别","旋转","五指"],list.map(e=>'<tr>'+ (sideBySide?'<td>'+where(e)+'</td>':'<td>'+stage(e)+'</td><td>'+esc(short(e))+'</td><td>'+hand(e.side)+'</td>')+
+          '<td>'+number(e.yaw,1,"°")+'</td>'+(sideBySide?'<td>'+btn(e,"three")+'</td>':'')+'<td>'+btn(e,"five")+'</td></tr>').join(""))+
+        '<details><summary>如何判断通过</summary><p>两套方案沿用同一套 Isaac Sim 检查。悬停至少 480 步、搬运至少 20 mm、空中倾角不超过 5°、落点误差不超过 5 mm、撤手后稳定 120 步。每指压力不超过 9.5 N，预载、悬停与搬运合计 60 个检查点全部通过。</p><p>五指方案分别求解左右手，拇指与其余四指对握。五指同时受力的步数是额外的诊断指标。它不替代抓放验收。表中旋转是输入模型的绕竖轴旋转角，横放试验另见覆盖范围。</p></details></section>';
+      $("b-json").onclick=()=>save(JSON.stringify(study,null,2),"digit-study.json","application/json");
+      for(const b of all("[data-pick]"))b.onclick=()=>{r=list.find(e=>e.id===b.dataset.pick);digit=b.dataset.d;show(true);$("b-current").scrollIntoView({block:"start"});};
+      if(write)link("performance",{mode:"digits",test:r.id,pads:digit==="three"?3:5});
+    }
+    header();show(false);
+  }
+  function horizontalStudy(q){
+    endReel();mode="horizontal";
+    const cases=data.digits.horizontal;
+    let activeCase=cases.find(e=>e.id===q.get("test"))||cases.find(e=>e.three.credit&&e.three.film)||cases.find(e=>e.three.film)||cases[0];
+    $("comparison").hidden=true;$("gallery").hidden=true;$("scope").hidden=true;
+    $("case-panel").hidden=false;document.body.classList.add("benchmark");
+    document.querySelector(".archive").hidden=true;
+    const top=document.createElement("section");top.id="bench-top";$("comparison").before(top);
+    const blank=document.createElement("article");blank.id="bench-placeholder";blank.className="surface";$("viewer").after(blank);
+    const batch=e=>e.base?"按底座支撑面":"初始摆放";
+    const status=t=>t.credit?"通过":reasons[t.reason]||"未通过";
+    $("heading").textContent="100 mL 玻璃量筒 · 横放试抓";
+    $("intro").textContent="右手三指从上方接近。量筒直接放在桌面上，无支架、固定或外力辅助。每个摆位只试一次。";
+    document.title=$("heading").textContent+" · OminiLab";
+    const metric=(caption,predicate)=>'<div><span>'+caption+'</span><strong>'+cases.filter(e=>predicate(e.three)).length+' / '+cases.length+'</strong></div>';
+    top.innerHTML='<div class="btoolbar"><div class="btools"><a href="?mode=digits#performance">← 三指与五指</a><a href="?mode=bench#performance">首次接入 ↗</a><a href="?asset=glass_test_tube_20ml&amp;condition=side#coverage">试管横放 ↗</a></div></div>'+
+      '<section class="surface blog"><div class="bline">'+metric("进入仿真",t=>t.simulated)+metric("抓起",t=>t.pickup)+metric("悬停 1 秒",t=>t.hold>=480)+metric("最终通过",t=>t.credit)+'</div></section>'+
+      '<p class="bsilent dcontext">两个阶段分别试验不同的朝向和抓姿，统一计入探索记录。本组仅测试三指方案。</p><div id="b-current"></div>';
+    const trials=cases.filter(a=>a.recheck);
+    const repeat=trials.length?'<section class="surface blog"><h2>移到质心附近 · 单独复测</h2><p>选择两次初始转动较小的摆位，沿量筒轴线把抓取目标移到距底部 '+number(trials[0].recheck.comMM,1," mm")+' 附近。同一手、随机种子与起始姿态，只改变目标位置。复测不计入上面的十次结果，暂无复测视频。</p><div class="btable"><table><thead><tr>'+["原试次","首试","复测","复核通过","复测用时"].map(v=>'<th>'+v+'</th>').join("")+'</tr></thead><tbody>'+trials.map(a=>{
+        const x=a.recheck.trial;
+        return '<tr><td>'+(cases.indexOf(a)+1)+'</td><td>'+esc(status(a.three))+'</td><td>'+esc(status(x))+'</td><td>'+(x.wins??0)+' / 60</td><td>'+duration(x.elapsed)+'</td></tr>';
+      }).join("")+'</tbody></table></div></section>':"";
+    function show(replace){
+      const e=activeCase,t=e.three,m=data.movies.find(a=>a.id===t.film);
+      $("b-current").innerHTML='<div class="bcurrent"><h2>'+esc(batch(e))+' · '+e.radius_mm/10+' cm</h2><select id="h-pose" aria-label="选择横放试次">'+
+        options(cases.map((a,i)=>[a.id,(a.three.film?"▶ ":"")+"试次 "+(i+1)+" · "+status(a.three)]),e.id)+'</select></div>';
+      $("h-pose").onchange=ev=>{activeCase=cases.find(a=>a.id===ev.target.value);show(true);};
+      $("viewer").hidden=!m;blank.hidden=!!m;
+      if(m)chooseMovie([m],m.id);
+      else{
+        clearVideo();$("selection").replaceChildren();
+        blank.innerHTML='<div><h2>'+esc(status(t))+'</h2><p>'+(t.simulated?"本次保留了仿真数据，未收录录像。":"本次没有进入仿真。")+'</p></div>';
+      }
+      const lines=[["平面朝向",number(e.yaw,1,"°")],["绕筒轴旋转",number(e.roll,1,"°")],["相对水平面的仰角",number(e.pitch,2,"°")],
+       ["初始静置后角度变化",number(e.rest,2,"°")],["纯采样",t.pure==null?"未执行":duration(t.pure)],["仿真",t.simulated?duration(t.timing.physics):"未进入"],["本次总耗时",duration(t.elapsed)],
+       ["受力复核通过",t.tests?t.wins+" / 60":"未到达"]];
+      $("analysis").innerHTML='<div class="bhead"><strong>右手 · 三指</strong><b class="'+(t.credit?"pass":"miss")+'">'+esc(status(t))+'</b></div>'+
+        '<dl class="bfacts">'+lines.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join("")+'</dl><p class="bsilent">初始静置后的变化相对输入姿态计算。物体若在接触前滚动，系统仍按原采样目标执行，该次结果保留。</p>';
+      $("more").innerHTML='<section class="surface blog"><div class="bhead"><h2>横放摆位 · 逐次结果</h2><button id="b-json">下载记录 ↓</button></div><div class="btable"><table>'+
+        '<thead><tr>'+["试次","设置","偏移","平面朝向","绕筒轴旋转","静置后角度变化","结果"].map(s=>'<th scope="col">'+s+'</th>').join("")+'</tr></thead><tbody>'+
+        cases.map((a,i)=>'<tr><td>'+(i+1)+'</td><td>'+batch(a)+'</td><td>'+a.radius_mm/10+' cm</td><td>'+number(a.yaw,1,"°")+'</td><td>'+number(a.roll,1,"°")+'</td><td>'+number(a.rest,2,"°")+'</td><td>'+
+          '<button type="button" aria-pressed="'+(a===e)+'" data-h="'+i+'">'+(a.three.film?"▶ ":"")+esc(status(a.three))+'</button></td></tr>').join("")+'</tbody></table></div></section>'+repeat;
+      for(const b of all("[data-h]"))b.onclick=()=>{activeCase=cases[+b.dataset.h];show(true);$("b-current").scrollIntoView({block:"start"});};
+      $("b-json").onclick=()=>save(JSON.stringify(cases,null,2),"horizontal-cylinder.json","application/json");
+      if(replace)link("performance",{mode:"horizontal",test:e.id});
+    }
+    show(false);
+  }
+
   function route() {
     if(!data||currentView===location.href)return;
     const q=listing(), anchor=location.hash.slice(1);
@@ -1714,6 +1876,7 @@
     $("batch-selector")?.remove();
     document.querySelector(".titleline")?.classList.remove("with-batch");
     if(page==="performance"){
+      if(q.get("mode")==="horizontal"&&data.digits?.horizontal?.length){horizontalStudy(q);window.scrollTo(0,0);return;}if(q.get("mode")==="digits"&&data.digits){digitStudy(q);window.scrollTo(0,0);return;}
       if(useBench(q,anchor)){bench(q);window.scrollTo(0,0);return;}
       modeBar(q,anchor);
       const notice=document.createElement("div");

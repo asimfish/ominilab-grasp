@@ -587,3 +587,21 @@
  .grasp-app .bsummary th{white-space:normal}
 }
 .benchmark #viewer .filmbar{display:none}
+
+.dgrid tr:nth-child(2) td{background:var(--tint);font-weight:620;color:var(--ink)}
+.grasp-app .dcontext{margin:11px 1px 19px}
+#d-pose{max-width:100%;min-width:0}
+#digits-link{border-right:1px solid var(--line);padding-right:12px}
+@media(max-width:760px){
+  .grasp-app .dgrid :is(td,th){font-size:12px;padding:11px 6px;text-align:center}
+  .bselect{max-width:100%}
+  .grasp-app .btools{flex-wrap:wrap;max-width:100%;gap:8px}
+  .grasp-app .btools #b-known{max-width:100%}
+  .grasp-app .btools a{font-size:12px}
+  #digits-link{padding-right:8px}
+}
+.grasp-app .dstability {font-size:13px;margin:-5px 0 16px;line-height:1.65}
+.dstability summary{cursor:pointer;font-weight:600;color:var(--ink)}
+.dstability .btable {border:1px solid var(--line);margin:9px 0;background:var(--surface)}
+.grasp-app .dstability p{margin:6px 0;color:var(--text-2)}
+@media (max-width:560px){.grasp-app .dstability :is(th,td){font-size:12px;padding:10px 5px}}
