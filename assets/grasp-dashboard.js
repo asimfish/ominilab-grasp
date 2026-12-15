@@ -1889,7 +1889,7 @@
     else{clearVideo();coverage();}
     window.scrollTo(0,0);
   }
-  for(const a of all("#views a"))a.onclick=e=>{
+  for(const a of all("#views a[data-view]"))a.onclick=e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;
     e.preventDefault();
     history.pushState(null,"",location.pathname+"#"+a.dataset.view);

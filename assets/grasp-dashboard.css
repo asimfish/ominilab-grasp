@@ -605,3 +605,6 @@
 .dstability .btable {border:1px solid var(--line);margin:9px 0;background:var(--surface)}
 .grasp-app .dstability p{margin:6px 0;color:var(--text-2)}
 @media (max-width:560px){.grasp-app .dstability :is(th,td){font-size:12px;padding:10px 5px}}
+
+/* dex-link */
+@media(max-width:450px){.grasp-app .appbar nav{gap:5px}.grasp-app .appbar nav a{font-size:13px;white-space:nowrap}}
