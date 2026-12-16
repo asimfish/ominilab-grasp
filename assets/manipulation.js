@@ -2,7 +2,7 @@
 "use strict";
 const $=x=>document.getElementById(x),el=(q,root=document)=>root.querySelector(q),all=(q,root=document)=>Array.from(root.querySelectorAll(q));
 const root=document.querySelector('meta[name="report-root"]').content;
-const pages={pour:'烧杯倒液',cap:'试剂瓶开盖',move:'五指抓放',scope:'泛化复测'};
+const pages={pour:'烧杯倒液',cap:'试剂瓶开盖',move:'五指抓放',scope:'总验收'};
 const names={gentle:'量筒 · 视觉纠偏与逐指卸载',conical:'锥形瓶 · 直颈五指抓放',shiftCap:'分指调力 · 稳定开盖',jammed:'首次换握 · 丢盖',longer:'调整腕角 · 五指同载不足',heavyOff:'增重漏斗 · 无视觉',stemThree:'增重漏斗 · 三指对照',straight:'平躺 · 直形冷凝管',vol500:'500 mL 容量瓶',coil:'平躺 · 蛇形冷凝管',lower:'平躺 · 球形冷凝管',amberCap:'右手 · 棕色大试剂瓶',miniCap:'左手 · 棕色小试剂瓶',liter:'1 L 容量瓶',short50:'50 mL 烧杯平躺 · 调整后',shortOld:'50 mL 烧杯平躺 · 首试',avoid:'5 cm · 拇指延后收拢',wetTrial3:'37.40 mL · B 杯偏移 5 mm',wetTrial4:'14.96 mL · B 杯偏移 10 mm',wide:'右手量筒 · 偏移 5 cm 在线重规划',higher:'右手量筒 · 偏移 3 cm 加入避碰',stemHeavy:'漏斗增重 30% · 视觉闭环',stemLow:'低摩擦漏斗 · 视觉闭环',stopper:'带塞锥形瓶 · 五指抓放',guarded:'5 cm · 五指开盖与移离阻尼',unsettled:'5 cm · 取下后速度超限',opposite:'5 cm · 同位三指对照',wetB:'22.44 mL · 接收杯偏移 10 mm',largeMatte:'大号试剂瓶 · 右手整瓶抓放',equalFunnel:'漏斗 · 对指平均预载',largeR:'大试剂瓶 · 右手柔性指垫',pairFive:'同瓶位 · 原螺纹五指',pairThree:'同瓶位 · 原螺纹三指',unmarked:'500 mL 量筒 · 无标记视觉对位',threadOpen:'原螺纹 · 食指预载优化',sphereFirm:'原螺纹 · 摩擦变化',spherePull:'原螺纹 · 直拉 2.1 mm',vol250:'250 mL 容量瓶 · 分阶段松手',beak100:'100 mL 玻璃烧杯 · 左手',funnelMesh:'漏斗 · 网格接触与力矩优化',visionNew:'500 mL 量筒 · 实时 RGB',pourFirst:'首轮带液 · 回程碰撞',water:'避障复测 · 原接收位置',aim:'调整落点 · 接收杯预移',opened:'掌心横移 1.1 mm',balanced:'末轮分指预载',five4:'初版五指 · 四次旋拧',arc4:'三指方案 · 独立抓姿',pull44:'三指直拉对照',pull5:'初版五指 · 直拉对照',matchedpull:'同姿态 · 直拉对照',seated:'原球形螺纹 · 接触间隙校准',regrip:'3 cm · 承力恢复后再旋拧',prior:'3 cm · 原始节拍',glassA:'平躺 · 20 mL 玻璃试管',glassB:'平躺 · 50 mL 玻璃试管',plastic:'平躺 · 20 mL 塑料试管',softB:'透明试剂瓶 · 柔性指垫',right5:'透明试剂瓶 · 原指垫',offset6:'500 mL 量筒 · +6° 腕角',offset:'500 mL 量筒 · −3° 腕角',g500pos:'500 mL 量筒 · 位移 3 cm 与偏航 +12°',t20pos:'20 mL 玻璃试管 · 独立摆位 01'};
 Object.assign(names,{
  guided50:'B 杯移动 5 cm · 视觉重规划',new30:'B 杯移动 3 cm · 视觉重规划',fixed50:'移动 5 cm · 固定路径对照',wetTrial5:'44.87 mL · 预设杯位',wetTrial6:'29.92 mL · 预设杯位',
@@ -1141,6 +1141,43 @@ function invalidWater(){
  return '<p class="blurb">'+entries.map(r=>'第 '+Number(r.id.split('_')[1])+' 组的初次仿真出现 GPU 初始化错误，首次记录无效。'+(r.trial.state==='done'?'表中仅计入相同计划复跑后的记录。':'同计划复跑尚未完成复核。')).join(' ')+'</p>';
 }
 
+function acceptance(){
+ const [assets,groups,rows]=db.acceptance,items=Object.keys(assets),passed=items.filter(k=>groups.some(g=>g.asset===k&&g.passed));
+ const tag=x=>'<span class="'+border(x)+'">'+(x?'达标':'未达标')+'</span>';
+ const pool=g=>rows.filter(r=>r.group===g.group&&r.asset===g.asset&&r.side===g.side);
+ const first=k=>groups.filter(g=>g.asset===k)[0];
+ const initial=items.filter(k=>first(k)?.passed);
+ const chips=(g,i)=>{const x=pool(g).filter(r=>r.mm===[30,50][i]),n=x.filter(r=>['待验','运行故障'].includes(r.status)).length;return n?'待判 '+n+' 次':g.score[i]+' / 10'};
+ const format=(x,d=2)=>x==null?'—':Number(x).toFixed(d);
+ const status=g=>g.wait?'待复核':tag(g.passed);
+ const box=document.createElement('section');box.id='acceptance';box.className='card padded';
+ box.innerHTML='<div class="titlebar"><div><h1>玻璃仪器总验收</h1><p>按资产、手别与批次独立核算 · 两档各 10 个摆位，均需至少 8 次通过</p></div>'+download('export327','下载逐次结果')+'</div>'+
+ '<div class="trio"><article><h3>首批双档达标</h3><h2>'+initial.length+' / '+items.length+'</h2></article><article><h3>含同位调优后达标</h3><h2>'+passed.length+' / '+items.length+'</h2></article><article><h3>仍需验收</h3><h2>'+(items.length-passed.length)+' 款</h2></article></div>'+
+ '<p>选择一款查看所有批次。每款至少一只手在同批次完成双档才计入达标。未测的另一只手不推定通过。已知位姿的路径规划耗时不代表新物体从零采样耗时。</p>'+
+ '<div class="buttons"><label>显示范围　<select id="filter327"><option>全部资产</option><option>只看缺口</option><option>只看达标</option></select></label></div><div id="list327"></div><div id="detail327"></div>'+
+ '<details><summary>验收规则与统计范围</summary><p>仅统计预先登记的五指抓起、悬停、搬运和放回。规划失败计为失败。运行环境故障只接受原动作计划原位补测，保留原始哈希。等待复核的批次不计入达标。支架抓放单列，首批为本表中首次登记的双档批次。原位调优不能证明陌生器型泛化。</p></details>'+
+ '<h2>复杂动作专项</h2><p>'+txt(db.latest.pour)+'　<a href="#pour/guided50">查看视觉倾倒</a></p><p>'+txt(db.latest.cap)+'　<a href="#cap/pairFive">查看开盖配力对照</a></p><p>下方为前一版实验快照，保留其回放与原始批次。当前覆盖率以上表为准。</p>';
+ $('out').prepend(box);
+ function renderList(){
+ const mode=$('filter327').selectedIndex;
+ $('list327').innerHTML=table(['资产 · 查看详情','左手 3 / 5 cm','右手 3 / 5 cm','验收'],items.flatMap((k,i)=>{
+  const good=passed.includes(k);if(mode===1&&good||mode===2&&!good)return [];
+  const cells=['左','右'].map(side=>{let all=groups.filter(g=>g.asset===k&&g.side===side);if(!all.length)return '未测';return all.map((g,j)=>'<div>'+txt(g.group)+'　'+(g.wait?'待复核':g.score.join(' · '))+'</div>').join('')});
+  return [['<button class="plainBtn" data-asset327="'+i+'">'+txt(db.labels327[k]||k)+'</button>',...cells,good?tag(true):!first(k)?'缺批次':groups.some(g=>g.asset===k&&g.wait)?'待复核':tag(false)]]
+ }));
+ $('detail327').innerHTML='';
+ all('[data-asset327]').forEach(b=>b.onclick=()=>detail(items[+b.dataset.asset327]));
+ }
+ function detail(k){
+ const list=groups.filter(g=>g.asset===k),slot=$('detail327');
+ slot.innerHTML='<h2>'+txt(db.labels327[k]||k)+'</h2>'+(list.length?table(['批次','类别','手','3 cm','5 cm','结果'],list.map((g,i)=>['<button class="plainBtn" data-round327="'+i+'">'+txt(g.group)+'</button>',g.group==='ring319'?'支架':i?'复测':'首批',g.side,chips(g,0),chips(g,1),status(g)]))+'<div id="case327"></div>':'<p>尚无登记的双档测试。</p>');
+ function show(g){$('case327').innerHTML='<h3>'+txt(g.group)+' · '+g.side+'手</h3>'+table(['摆位','结果','规划 s','仿真 min','峰值 N','倾角 °','落点 mm','阶段 / 失败原因'],pool(g).map(x=>[txt(x.trial),x.status+(x.retry?'（补测）':''),format(x.planning_s,3),format(x.sim_s==null?null:x.sim_s/60,1),format(x.peak_N),format(x.tilt_deg),format(x.landing_mm),txt(x.cause||x.phase||'—')]))}
+ all('[data-round327]').forEach(b=>b.onclick=()=>show(list[+b.dataset.round327]));if(list.length)show(list.at(-1));slot.scrollIntoView({block:'start'});
+ }
+ $('filter327').onchange=renderList;renderList();
+ $('export327').onclick=()=>{const keys=[...new Set(rows.flatMap(r=>Object.keys(r)))];csv('SafeLab-placement.csv',[keys,...rows.map(r=>keys.map(k=>r[k]??''))])};
+}
+
 function scope(){
  const allCases=db.rings.flatMap(x=>x.items),graded=allCases.filter(x=>['IK','done'].includes(x.state)),valid=graded.filter(x=>x.state==='done'),success=graded.filter(x=>x.ok),size=allCases.length;
  const getCount=r=>r.items.filter(x=>x.state!=='waiting'&&x.state!=='runtime').length;
@@ -1156,7 +1193,7 @@ function scope(){
  const history=table(['历史资产','3 cm 最佳批次','5 cm 最佳批次'],db.history.map(v=>[txt(v.name),...v.values.map(([s])=>s==null?'—':'<span class="'+border(s>=8)+'">'+s+' / 10</span>')]));
  const src=db.trials.filter(t=>t.state==='graded');
  const m=src.filter(x=>x.task==='cap'&&x.kind==='open'&&x.motions===5),pk=m.filter(x=>x.functional),rejected=src.filter(x=>!x.ok);
- $('out').innerHTML='<div class="titlebar"><div><h1>泛化复测</h1><p>已知位姿 · 同手重规划 · 含 80 个原位对照，按 3 cm 与 5 cm 分开评测</p></div>'+download('ringExport','下载全部摆位')+'</div><div class="trio"><article class="card padded"><h3>物理复核</h3><h2>'+valid.length+' / '+size+'</h2><p>涉及 '+new Set(db.rings.map(r=>r.raw)).size+' 款资产，分 '+new Set(db.rings.map(r=>r.group+'/'+r.asset)).size+' 组。每个半径 10 次。</p></article><article class="card padded"><h3>五指完整通过</h3><h2>'+success.length+' / '+graded.length+'</h2><p>仅列已判定条目，尚未完成的批次不报最终成功率。</p></article><article class="card padded"><h3>达到 8/10 的组</h3><h2>'+qualified.length+' / '+db.rings.length+'</h2><p>已完成 '+finished.length+' 组。每组独立统计完整抓放。</p></article></div>'+inventoryView()+'<section class="card padded"><div class="row"><h2>不同摆位的结果</h2><span class="legend"><span><i></i>通过</span><span><i style="--clr:#de843f"></i>未过</span><span><i style="--clr:#dfe7e9"></i>待复核</span></span></div><p class="blurb">每圈等间隔 10 个方向，起始方位随机，物体额外偏航在 ±6° 内。先固定各工位的中心，随后冻结目标。仅重算同侧机械臂轨迹，不把位姿输入计作视觉识别或未知物体采样。</p>'+rows+'<div id="groupDetail"></div></section>'+
+ $('out').innerHTML='<div class="titlebar"><div><h1>历史泛化复测</h1><p>已知位姿 · 同手重规划 · 含 80 个原位对照，按 3 cm 与 5 cm 分开评测</p></div>'+download('ringExport','下载全部摆位')+'</div><div class="trio"><article class="card padded"><h3>物理复核</h3><h2>'+valid.length+' / '+size+'</h2><p>涉及 '+new Set(db.rings.map(r=>r.raw)).size+' 款资产，分 '+new Set(db.rings.map(r=>r.group+'/'+r.asset)).size+' 组。每个半径 10 次。</p></article><article class="card padded"><h3>五指完整通过</h3><h2>'+success.length+' / '+graded.length+'</h2><p>仅列已判定条目，尚未完成的批次不报最终成功率。</p></article><article class="card padded"><h3>达到 8/10 的组</h3><h2>'+qualified.length+' / '+db.rings.length+'</h2><p>已完成 '+finished.length+' 组。每组独立统计完整抓放。</p></article></div>'+inventoryView()+'<section class="card padded"><div class="row"><h2>不同摆位的结果</h2><span class="legend"><span><i></i>通过</span><span><i style="--clr:#de843f"></i>未过</span><span><i style="--clr:#dfe7e9"></i>待复核</span></span></div><p class="blurb">每圈等间隔 10 个方向，起始方位随机，物体额外偏航在 ±6° 内。先固定各工位的中心，随后冻结目标。仅重算同侧机械臂轨迹，不把位姿输入计作视觉识别或未知物体采样。</p>'+rows+'<div id="groupDetail"></div></section>'+
  '<section class="card padded"><h2>规划与仿真分别计时</h2>'+blocks([['同手重规划','包含机械臂逆解和工作台间隙检查。场景与模型已载入，起点是给定物体位姿。没有测量未知模型的冷启动。'],['仿真验收','每次从独立 Isaac Sim 进程启动到物理结果保存。10 次累计为逐次实际耗时相加，不含视频制作和等待其他任务的时间。'],['过关标准','每档达到 8/10 才列为达标。每项都检查 60 次静态承力、五垫同载、过载、偏角、悬空、落点与松手稳定。']])+'</section>'+
  visionBoard()+loadStudy(null)+labDetails()+'<details><summary>开发试验与失败原因 · '+db.trials.length+' 条</summary><p>这些实验中改变过抓姿、材料、螺纹碰撞模型或控制器，包含失败和对照。它们不进入上方的预登记复测。五指开盖开发试验在 '+m.length+' 条有效记录中功能通过 '+pk.length+' 条，同时达到五指标准 '+pk.filter(x=>x.ok).length+' 条。运行故障单列。</p><div class="row wraprow"><select id="type" aria-label="筛选开发试验"><option value="cap">旋盖</option><option value="pour">双烧杯</option><option value="move">抓放</option><option value="issues">未过及故障</option></select>'+download('devExport','开发记录')+'</div><div id="development"></div></details>'+
  '<details><summary>30 类仪器的历史覆盖</summary><p>历史表固定于 2026 年 12 月 11 日。这里按旧标准列出各档完整十次批次中的最高通过次数，未完成十次的档位标记为横线。旧记录不包含本轮五个指定指垫同时承力的要求，不能与本轮合并。</p>'+history+'</details>';
@@ -1179,7 +1216,7 @@ function route(){
  document.title=pages[q]+' · OminiLab';
  if($('signOut'))$('signOut').textContent='退出';
  $('nav').innerHTML=Object.entries(pages).map(([k,v])=>'<a href="#'+k+'" '+(k===q?'aria-current="page"':'')+'>'+v+'</a>').join('');
- if(q==='scope')scope();
+ if(q==='scope'){scope();if(db.acceptance)acceptance()}
  else{
   const options=db.films.filter(t=>t.task===q);
   if(!options.length){$('out').innerHTML='<div class="boot">本批次没有此类回放。</div>';return}
@@ -1190,6 +1227,20 @@ function route(){
 async function init(){
  if(window.OL_DATA)db=window.OL_DATA;
  else{const resp=await fetch(root+'report.json',{cache:'no-store'});if(!resp.ok)throw new Error('数据未能解密，请刷新并确认访问权限。');db=await resp.json()}
+ if(db.parent327){
+  const token=db.parent327;
+  if(!/^[a-f0-9]{64}$/.test(token))throw new Error('无效的数据版本');
+  const response=await fetch(root+'../dex-'+token.slice(0,14)+'/report.json',{cache:'no-store'});
+  if(!response.ok)throw new Error('请重新登录以查看历史回放');
+  const buf=await response.arrayBuffer();
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),x=>x.toString(16).padStart(2,'0')).join('');
+  if(digest!==token)throw new Error('回放清单校验失败');
+  const data=JSON.parse(new TextDecoder().decode(buf));
+  if(data.films.length!==db.films.length||data.films.some((v,i)=>v.hash!==db.films[i].hash||v.id!==db.films[i].id))throw new Error('录像清单不一致');
+  data.films.forEach((v,i)=>v.folder=db.films[i].folder);
+  for(const key of ['generated','acceptance','labels327','latest'])data[key]=db[key];
+  db=data;
+ }
  if(db.schema!==6||!db.films.length)throw new Error('数据格式与页面版本不一致。');
  window.addEventListener('hashchange',route);route();
 }
