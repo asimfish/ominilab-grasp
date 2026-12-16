@@ -55,16 +55,18 @@ async function resolveMemberArchive(rel, key, plain) {
   if (plain.byteLength > 240) return plain;
   const grasp = /^assets\/grasp-benchmark\/([A-Za-z0-9][A-Za-z0-9_.-]{0,180})$/.exec(rel);
   const name = grasp || /^assets\/vanguard\/solgel\/workflow\/(A8_81001_(?:paired_rgb|rgb_native_commands)\.zip)$/.exec(rel);
-  if (!name) return plain;
+  const dex = /^data\/grasp-stability-v2\/dex-[0-9a-f]{14}\/(?:report\.json|[A-Za-z0-9_-]{1,96}\.mp4)$/.test(rel);
+  if (!dex && !name) return plain;
   const text = new TextDecoder().decode(plain);
-  const prefix = grasp ? "OminiLab grasp media v1\n" : "OminiLab solgel sample v1\n";
+  const prefix = dex ? "OminiLab member file v1\n" : grasp ? "OminiLab grasp media v1\n" : "OminiLab solgel sample v1\n";
   if (!text.startsWith(prefix)) return plain;
   const rec = JSON.parse(text.slice(prefix.length));
   if (!/^[0-9a-f]{40}$/.test(rec.commit) || !/^[0-9a-f]{64}$/.test(rec.sha256) ||
-      !Number.isSafeInteger(rec.bytes) || rec.bytes <= 28 || rec.bytes > 95 * 1024 * 1024) {
+      !Number.isSafeInteger(rec.bytes) || rec.bytes <= 28 || rec.bytes > 95 * 1024 * 1024 ||
+      (dex && (rec.at !== "path" || !/^[0-9a-f]{40}$/.test(rec.oid)))) {
     throw new Error("Invalid member archive record");
   }
-  const url = "https://raw.githubusercontent.com/asimfish/ominilab-status/" + rec.commit + "/" + name[1] + ".enc";
+  const url = "https://raw.githubusercontent.com/asimfish/ominilab-status/" + rec.commit + "/" + (dex ? rel : name[1]) + ".enc";
   const response = await fetch(url, {credentials: "omit", redirect: "error", referrerPolicy: "no-referrer"});
   if (!response.ok || !response.body) throw new Error("Member archive unavailable");
   const reader = response.body.getReader();
