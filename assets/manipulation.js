@@ -3,7 +3,7 @@
 const $=x=>document.getElementById(x),el=(q,root=document)=>root.querySelector(q),all=(q,root=document)=>Array.from(root.querySelectorAll(q));
 const root=document.querySelector('meta[name="report-root"]').content;
 const pages={pour:'烧杯倒液',cap:'试剂瓶开盖',move:'五指抓放',scope:'泛化复测'};
-const names={wide:'右手量筒 · 偏移 5 cm 在线重规划',higher:'右手量筒 · 偏移 3 cm 加入避碰',stemHeavy:'漏斗增重 30% · 视觉闭环',stemLow:'低摩擦漏斗 · 视觉闭环',stopper:'带塞锥形瓶 · 五指抓放',guarded:'5 cm · 五指开盖与移离阻尼',unsettled:'5 cm · 取下后速度超限',opposite:'5 cm · 同位三指对照',wetB:'22.44 mL · 接收杯偏移 10 mm',largeMatte:'大号试剂瓶 · 右手整瓶抓放',equalFunnel:'漏斗 · 对指平均预载',largeR:'大试剂瓶 · 右手柔性指垫',pairFive:'同瓶位 · 原螺纹五指',pairThree:'同瓶位 · 原螺纹三指',unmarked:'500 mL 量筒 · 无标记视觉对位',threadOpen:'原螺纹 · 食指预载优化',sphereFirm:'原螺纹 · 摩擦变化',spherePull:'原螺纹 · 直拉 2.1 mm',vol250:'250 mL 容量瓶 · 分阶段松手',beak100:'100 mL 玻璃烧杯 · 左手',funnelMesh:'漏斗 · 网格接触与力矩优化',visionNew:'500 mL 量筒 · 实时 RGB',pourFirst:'首轮带液 · 回程碰撞',water:'避障复测 · 原接收位置',aim:'调整落点 · 接收杯预移',opened:'掌心横移 1.1 mm',balanced:'末轮分指预载',five4:'初版五指 · 四次旋拧',arc4:'三指方案 · 独立抓姿',pull44:'三指直拉对照',pull5:'初版五指 · 直拉对照',matchedpull:'同姿态 · 直拉对照',seated:'原球形螺纹 · 接触间隙校准',regrip:'3 cm · 承力恢复后再旋拧',prior:'3 cm · 原始节拍',glassA:'平躺 · 20 mL 玻璃试管',glassB:'平躺 · 50 mL 玻璃试管',plastic:'平躺 · 20 mL 塑料试管',softB:'透明试剂瓶 · 柔性指垫',right5:'透明试剂瓶 · 原指垫',offset6:'500 mL 量筒 · +6° 腕角',offset:'500 mL 量筒 · −3° 腕角',g500pos:'500 mL 量筒 · 位移 3 cm 与偏航 +12°',t20pos:'20 mL 玻璃试管 · 独立摆位 01'};
+const names={gentle:'量筒 · 视觉纠偏与逐指卸载',conical:'锥形瓶 · 直颈五指抓放',shiftCap:'分指调力 · 稳定开盖',jammed:'首次换握 · 丢盖',longer:'调整腕角 · 五指同载不足',heavyOff:'增重漏斗 · 无视觉',stemThree:'增重漏斗 · 三指对照',straight:'平躺 · 直形冷凝管',vol500:'500 mL 容量瓶',coil:'平躺 · 蛇形冷凝管',lower:'平躺 · 球形冷凝管',amberCap:'右手 · 棕色大试剂瓶',miniCap:'左手 · 棕色小试剂瓶',liter:'1 L 容量瓶',short50:'50 mL 烧杯平躺 · 调整后',shortOld:'50 mL 烧杯平躺 · 首试',avoid:'5 cm · 拇指延后收拢',wetTrial3:'37.40 mL · B 杯偏移 5 mm',wetTrial4:'14.96 mL · B 杯偏移 10 mm',wide:'右手量筒 · 偏移 5 cm 在线重规划',higher:'右手量筒 · 偏移 3 cm 加入避碰',stemHeavy:'漏斗增重 30% · 视觉闭环',stemLow:'低摩擦漏斗 · 视觉闭环',stopper:'带塞锥形瓶 · 五指抓放',guarded:'5 cm · 五指开盖与移离阻尼',unsettled:'5 cm · 取下后速度超限',opposite:'5 cm · 同位三指对照',wetB:'22.44 mL · 接收杯偏移 10 mm',largeMatte:'大号试剂瓶 · 右手整瓶抓放',equalFunnel:'漏斗 · 对指平均预载',largeR:'大试剂瓶 · 右手柔性指垫',pairFive:'同瓶位 · 原螺纹五指',pairThree:'同瓶位 · 原螺纹三指',unmarked:'500 mL 量筒 · 无标记视觉对位',threadOpen:'原螺纹 · 食指预载优化',sphereFirm:'原螺纹 · 摩擦变化',spherePull:'原螺纹 · 直拉 2.1 mm',vol250:'250 mL 容量瓶 · 分阶段松手',beak100:'100 mL 玻璃烧杯 · 左手',funnelMesh:'漏斗 · 网格接触与力矩优化',visionNew:'500 mL 量筒 · 实时 RGB',pourFirst:'首轮带液 · 回程碰撞',water:'避障复测 · 原接收位置',aim:'调整落点 · 接收杯预移',opened:'掌心横移 1.1 mm',balanced:'末轮分指预载',five4:'初版五指 · 四次旋拧',arc4:'三指方案 · 独立抓姿',pull44:'三指直拉对照',pull5:'初版五指 · 直拉对照',matchedpull:'同姿态 · 直拉对照',seated:'原球形螺纹 · 接触间隙校准',regrip:'3 cm · 承力恢复后再旋拧',prior:'3 cm · 原始节拍',glassA:'平躺 · 20 mL 玻璃试管',glassB:'平躺 · 50 mL 玻璃试管',plastic:'平躺 · 20 mL 塑料试管',softB:'透明试剂瓶 · 柔性指垫',right5:'透明试剂瓶 · 原指垫',offset6:'500 mL 量筒 · +6° 腕角',offset:'500 mL 量筒 · −3° 腕角',g500pos:'500 mL 量筒 · 位移 3 cm 与偏航 +12°',t20pos:'20 mL 玻璃试管 · 独立摆位 01'};
 const hues=['#037864','#146bb8','#9b7003','#bd4d25','#9255a6'],digits=['拇指','食指','中指','无名指','小指'];
 const txt=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(v,n=1)=>v==null?'—':Number(v).toFixed(n),pct=v=>v==null?'—':fmt(v,1)+'%',clock=v=>v>=60?Math.floor(v/60)+' 分 '+String(Math.floor(v%60)).padStart(2,'0')+' 秒':fmt(v,1)+' 秒';
@@ -68,10 +68,14 @@ function headline(f){
   stats=pull?[['相对转角',fmt(m.rotate),'°'],['轴线横距',fmt(m.shift,2),'mm'],['单指峰值',fmt(m.peak,2),'N'],['瓶身偏移',fmt(m.drift,2),'mm']]:[['瓶盖抬升',fmt(m.lift),'mm'],['移离瓶口',fmt(m.shift),'mm'],[m.contacts===3?'旋拧三指同载':'旋拧五垫同载',fmt(m.spin,2),'%'],[m.contacts===3?'移离三指同载':'移离五垫同载',fmt(m.endDuty,2),m.endDuty==null?'':'%'],['单指峰值',fmt(m.peak,2),'N'],['瓶身最大倾角',fmt(m.bottleTilt,2),'°']];
   ins=f.outcome==='PULL_LIFTS_BOTTLE'?'瓶身随直拉动作向上移动超过 1.5 mm，触发停机。瓶盖未分离，完整对照未走完。':pull?'手腕计划上提 '+fmt(m.pullTravel||6.3,2)+' mm，未施加旋转。结束时检查盖与瓶口是否持续接触。该对照不计入开盖次数。':m.strict?'移离后持续握稳。旋拧全段和移离阶段分别达到 95% 同载要求。下方列出每次旋拧的接触情况。':m.contacts===3?'这条三指方案使用另一组接触位置。可用于对照动作，不能单独证明五指的因果优势。':m.function?'功能开盖完成，但五垫承力或稳定性仍有未达标项。':'末态分离、持稳和载荷需要同时复核。';
  } else {
-  flag=status?'完整抓放通过':'未通过';lead=fmt(m.held,2);unit='%';note='悬停与横移时五个指垫同时承力的时间占比';
+  if(m.contacts===3)status=m.pairedPass;
+  flag=m.contacts===3?(status?'三指对照通过':'三指对照未通过'):status?'完整抓放通过':'未通过';lead=fmt(m.contacts===3?m.activeDuty:m.held,2);unit='%';note=m.contacts===3?'悬停与横移时三个指垫同时承力的时间占比':'悬停与横移时五个指垫同时承力的时间占比';
   stats=[['重力平衡检查',m.supports+' / '+m.tested,''],['单指峰值',fmt(m.peak,2),'N'],['水平搬运',fmt(m.travel),'mm'],['放回误差',fmt(m.landing,2),'mm'],['最大偏角',fmt(m.tilt,2),'°'],['松手末态偏角',fmt(m.end,2),'°']];
-  ins=m.live?'右手根据本次 RGB 图像中的物体和手腕标记重新定位。最后一帧的相对误差 '+fmt(m.live.last_error_mm,3)+' mm。随后由五指接触反馈控制。':f.id==='funnelMesh'?'拟合漏斗真实网格，联合调整六轴手腕与手指。按触点法向分配各指预载，使用被动柔性指垫。':f.id==='vol250'?'参考上次放回的误差固定手腕补偿量，落桌后分阶段松指。物体目标位置保持不变。':f.id.startsWith('offset')?'物体实际偏移 (−6, +4) mm。腕部命令采用存档 RGB 观测重新计算，本次未重新拍摄定位帧。':f.id==='softB'?'本次在原碰撞形状和摩擦系数上使用被动柔性指垫，刚度 14 kN/m，阻尼 5.8 N·s/m。':f.name.includes('试管')?'试管平放，偏角相对其初始方向计算。放手后连续观察 '+fmt(m.observed/480,2)+' 秒，未评估更长时间的滚动。':'保持原指垫模型。完成提起、悬停、横移和撤手后，再检查桌面承托和终态速度。';
+  ins=m.contacts===3?'三指对照只要求拇指、食指和中指参与，分别检查另外两个手指的载荷。本次两指峰值为 '+fmt(m.inactive,3)+' N。':f.id==='avoid'?'手臂在线重新规划，拇指在接近阶段再向外张开 0.18 rad，确认对准后渐进收拢。':f.id==='vol500'||f.id==='liter'?'用五个指垫接触瓶颈，放回时以实测支撑力控制松指。':f.id==='amberCap'||f.id==='miniCap'||f.id==='largeMatte'?'瓶盖与瓶身属于同一个刚体。按原网格重绘为不透明检视材质，便于确认手指前后关系。这一试次只评抓放。':m.live?'右手根据本次 RGB 图像中的物体和手腕标记重新定位。最后一帧的相对误差 '+fmt(m.live.last_error_mm,3)+' mm。随后由五指接触反馈控制。':f.id==='funnelMesh'?'拟合漏斗真实网格，联合调整六轴手腕与手指。按触点法向分配各指预载，使用被动柔性指垫。':f.id==='vol250'?'参考上次放回的误差固定手腕补偿量，落桌后分阶段松指。物体目标位置保持不变。':f.id.startsWith('offset')?'物体实际偏移 (−6, +4) mm。腕部命令采用存档 RGB 观测重新计算，本次未重新拍摄定位帧。':f.id==='softB'?'本次在原碰撞形状和摩擦系数上使用被动柔性指垫，刚度 14 kN/m，阻尼 5.8 N·s/m。':m.pose==='平躺'?'器材平放，偏角相对其初始方向计算。放手后连续观察 '+fmt(m.observed/480,2)+' 秒，未评估更长时间的滚动。' :(f.soft?'按实测接触力调节柔性指垫。':'保持原指垫模型。')+'完成提起、悬停、横移和撤手后，再检查桌面承托和终态速度。';
  }
+ if(f.id==='gentle')ins='同一量筒、同一 3 cm 摆位。搬运后由相机测量口沿偏移并调整腕角，落桌后随接触力逐步张开手指。下方可查 480 步卸载数据。';
+ if(f.id==='conical')ins='拇指、食指和中指移到直颈段，无名指和小指沿下方瓶壁支撑。单次通过后，另以 3 cm 和 5 cm 各十个位姿检验。';
+ if(['amberCap','miniCap'].includes(f.id))ins='保持瓶盖闭合，五指抓取瓶身。两路回放沿用资产原网格，改用不透明的棕色瓶身和蓝盖，便于查看指尖遮挡。';
  if(f.id==='equalFunnel')ins='保持相同抓姿，四根对指平均分配预载。搬运时漏斗倾斜，松手后落位超限。';
  if(['largeR','largeMatte'].includes(f.id))ins='使用右手专属参考抓姿和柔性指垫。抓取完整的带盖试剂瓶，瓶盖在这个抓放试验中不单独转动。';
  if(f.id==='largeMatte')ins+=' 为看清瓶盖，这段复核录像将瓶身和盖子的表面改为不透明，网格和实测位姿保留。';
@@ -80,6 +84,8 @@ function headline(f){
  if(f.id==='guarded')ins='取下后限制手指继续收紧，移离后静置 180 步。末段峰速 '+fmt(m.obsPeak,2)+' mm/s，通过 20 mm/s 的速度检查。';
  if(f.id==='unsettled')ins='已提起并移开瓶盖，末段峰速达到 '+fmt(m.obsPeak,2)+' mm/s。因超出 20 mm/s 的上限，整次未通过。';
  if(f.id==='opposite')ins='同一瓶位和总预载，三指完成开盖。三指共载率只统计拇指、中指与无名指。';
+ if(f.id==='wetTrial3')ins='预登记第 3 组，B 杯纵向偏移 −5 mm。按冻结计划复跑，最初的 GPU 初始化错误单独记录。蓝色粒子追踪到放回结束。';
+ if(f.id==='wetTrial4')ins='预登记第 4 组，B 杯沿 X、Y 方向偏移 +6、+8 mm。初始液量按粒子体积折算，接收杯保持自由动态。';
  if(f.id==='wetB')ins='预先登记的第 2 次倒液，接收杯向横向偏移 8 毫米，纵向偏移 −6 毫米。液量按粒子体积折算。';
  const eye=eyeData(f);
  if(eye?.markless)ins=(eye.method==='stem'?'用俯视相机跟踪漏斗管口，修正接触前的台面滑移。':eye.knots?'前两帧估计量筒位置，用 '+fmt(eye.path_ms,1)+' 毫秒重算 '+eye.knots+' 个七轴路径点。':'从透明量筒口沿定位，七轴编码器提供腕部读数。')+'末次对位残差 '+fmt(eye.rows.at(-1).relative,3)+' 毫米。下方可查看 29 帧相机输入。';
@@ -204,8 +210,8 @@ function compare(f){
   lead='每行取该阶段最后一个视频帧。杯外包含还在飞行的粒子。终态数据使用更密集的物理记录。';
  }else if(f.task==='move'){
   title='抓放与指力对照';
-  body=table(['回放','单指峰值','五垫同载','最大偏角','落点误差','仿真墙钟'],db.films.filter(t=>t.task==='move').map(t=>[row(t),fmt(t.metrics.peak,2)+' N',pct(t.metrics.held),deg(t.metrics.tilt),mm(t.metrics.landing),clock(t.metrics.wall_s)]));
-  lead='每行对应一次仿真。腕角、指垫材料或初始位姿不同的回放分别展示。';
+  body=table(['回放','手指','单指峰值','同时承力','最大偏角','落点误差','仿真墙钟'],db.films.filter(t=>t.task==='move').map(t=>[row(t),t.metrics.contacts===3?'三指':'五指',fmt(t.metrics.peak,2)+' N',pct(t.metrics.activeDuty??t.metrics.held),deg(t.metrics.tilt),mm(t.metrics.landing),clock(t.metrics.wall_s)]));
+  lead='同载率按实际参与的手指计算。每行对应一次仿真。腕角、指垫材料或初始位姿不同的回放分别展示。';
  }
  return title?'<section class="card padded"><h2>'+title+'</h2><p class="blurb">'+lead+'</p>'+body+'</section>':'';
 }
@@ -225,10 +231,108 @@ function method(f){
   ['验收松手后的结果','全程单指峰值不超过 9.5 N，抬升与运输期间偏角不超过 5°，横移至少 20 mm，终点水平误差不超过 5 mm，并验证桌面承托和脱手。']
  ];
 }
+function mountForce198(root, trials, options={}){
+ const names=['原控制','首次纠偏','调整后'],steps=['第 1 段','第 2 段','第 3 段','第 4 段','移离'];
+ const digits=['拇指','食指','中指','无名指','小指'];
+ const fmt=(x,n=2)=>Number(x).toFixed(n),pc=x=>fmt(100*x)+'%',p=(id)=>root.querySelector('[data-role="'+id+'"]');
+ const identity=['未纠偏','首次纠偏','调整后'];
+ let trial=2,section=2,step=630;
+ const summary=i=>{
+  const t=trials[i];
+  return '<button type="button" class="labRow198" data-control="'+i+'"><span>'+names[i]+'</span><b>'+pc(t.spin)+'</b><span>'+pc(t.exit)+'</span><span>'+fmt(t.peak,3)+' N</span><strong class="'+(t.strict?'good198':'warn198')+'">'+(t.strict?'通过':'未通过')+'</strong></button>';
+ };
+ root.innerHTML='<div class="f198"><div class="fl198"><div><small>左手　/　3 cm 的 2 号位　/　480 Hz</small><h2>换握后的五指受力</h2></div><button type="button" data-role="download">下载三次测力数据</button></div>'+
+ '<p>三次都取下了瓶盖。前两次在旋拧时未能持续用上五指。下表按同一瓶位调试，计作一个位置。</p>'+
+ '<div class="head198"><span>选择试次</span><span>旋拧同载</span><span>移离同载</span><span>单指峰值</span><span>五指验收</span></div>'+[0,1,2].map(summary).join('')+
+ '<div class="note198" data-role="why"></div><div class="stage198">'+steps.map((v,i)=>'<button type="button" data-stage="'+i+'">'+v+'<b></b></button>').join('')+'</div>'+
+ '<div class="fl198"><h3 data-role="subtitle"></h3><span data-role="lost"></span></div>'+
+ '<div class="tracks198" data-role="track"></div><div class="axis198"><span>段首</span><span>浅红表示指垫受力低于 0.05 N</span><span>段末</span></div>'+
+ '<label class="r198"><span data-role="tick"></span><input aria-label="按物理步查看各指受力" data-role="slide" type="range" min="0" step="1"></label>'+
+ '<div class="fl198"><span data-role="pose"></span><button type="button" data-role="next">下一次失载</button></div><div data-role="links"></div>'+
+ '<details><summary>查看三次换握的测量、指令与编码器误差</summary><div data-role="changes"></div></details>'+
+ '<details><summary>验收口径与原始记录</summary><p>每次共旋拧 4 段，各 1,320 步。五个指垫在同一步都达到 0.05 N 时记作同载。按 5,280 步合并判断旋拧同载，移离与保持另计 940 步。两项各需至少 95%，还要通过分离、持盖、力和瓶身运动等物理检查。盖子最大倾角和相对手掌滑转均须不超过 5°。改进后第 2、3 段单独看仍略低于 95%。单指峰值按全程同一指各节合力统计。</p>'+
+ '<p>空试剂瓶。瓶身和盖子保持为两个独立、受重力作用的刚体。保留球形螺纹碰撞体，校准初始接触间隙。未使用手部绑定、焊接或外力托举。输入为仿真指尖的接触点、法线和受力。纠偏使用平面圆拟合，这是针对该圆盖的算法。三次都从相同的位置与路径计划出发，来自 Isaac Sim 4.5 原生 CPU PhysX，使用 TGS 求解器。</p><div data-role="receipt"></div></details></div>';
+ const download=()=>{
+  const table=['control,stage,tick,thumb_N,index_N,middle_N,ring_N,little_N,contact_mask,turn_deg,cap_tilt_deg,palm_slip_deg,native_sha256'];
+  trials.forEach((t,k)=>t.pieces.forEach((part,i)=>part.samples.forEach(([n,mask,...row])=>table.push([['fixed','tactile','retimed'][k],i<4?'turn_'+(i+1):'exit',n,...row.slice(0,5),mask,...row.slice(5),t.native].join(',')))));
+  const url=URL.createObjectURL(new Blob([table.join('\r\n')],{type:'text/csv'})),a=document.createElement('a');
+  a.href=url;a.download='OminiLab-lid-30mm-02.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),800);
+ };
+ p('download').onclick=download;
+ function select(){
+  const t=trials[trial],v=t.tactile;
+  root.querySelectorAll('[data-control]').forEach((x,i)=>x.setAttribute('aria-pressed',i===trial));
+  root.querySelectorAll('[data-stage]').forEach((x,i)=>{x.setAttribute('aria-pressed',i===section);x.querySelector('b').textContent=pc(t.pieces[i].full)});
+  p('why').textContent=[
+   '第 3、4 段没有一步达到五指同载。保留其他手指的抓力，最终仍旋开并移走了瓶盖。',
+   '以第一段末的指垫接触中心为参照，在重新握紧之前平移手腕。第 3 段同载恢复到 '+pc(trials[1].pieces[2].full)+'，移离全程五指承力。',
+   '根据小指受力和闭合量调整下一次抓点。将纠偏增益从 0.80 调到 0.78，手腕位移上限从 2.8 降至 2.6 mm，同时调整旋拧的速度曲线。第 3 段同载增至 '+pc(trials[2].pieces[2].full)+'。'
+  ][trial];
+  const phase=t.pieces[section],records=phase.samples,n=records.length;
+  p('changes').innerHTML=!v?'<p>这次没有按接触中心修正手腕。请选择后两次查看输入与输出。</p>':
+   '<p>每次旋拧结束前取 96 步指垫接触位置，每指只贡献一个加权中心。用至少三根手指估计盖心，第一段末建立参考。之后仅在盖心估计可靠且小指有失载风险时更新腕部目标。</p>'+
+   v.rewinds.map(z=>!z.center?'<p><b>第 '+z.cycle+' 次换握</b>　末端 96 步未获得符合样本量和离散度要求的盖心估计。腕部保持上次目标 ('+z.after.map(x=>fmt(x)).join(', ')+') mm。</p>':'<p><b>第 '+z.cycle+' 次换握</b>　有效 '+z.center.samples+' / 96 步。估计盖心相对初始计划为 ('+z.center.median_mm.map(x=>fmt(x)).join(', ')+') mm，位置离散度 P90 为 '+fmt(z.center.p90_mm,3)+' mm。小指末 48 步平均受力 '+fmt(z.n5,3)+' N。'+(z.alert?'触发纠偏':'维持原位')+'，腕部累计目标位移 ('+z.after.map(x=>fmt(x)).join(', ')+') mm。</p>').join('')+
+   '<p>独立复算 '+v.frames+' 步接触观测和 '+v.command_count.toLocaleString('zh-CN')+' 步有效修正。重算命令与记录的最大差值 '+v.command_rad.toExponential(2)+' rad。编码器反馈和指令的最大关节差 '+fmt(v.observed_rad*180/Math.PI,3)+'°。线性化逆解的位置误差最高 '+fmt(v.linearized_mm,3)+' mm。峰值指令速度 '+fmt(v.rate_peak_rad_s,3)+' rad/s。</p>';
+  p('receipt').innerHTML='<p>当前试次共转动 '+fmt(t.angle)+'°，相对抬升 '+fmt(t.rise)+' mm，末端横向距离 '+fmt(t.gap)+' mm。最大盖倾角 '+fmt(t.tip)+'°，最大相对滑转 '+fmt(t.slip)+'°。仿真运行耗时 '+fmt(t.time,1)+' 秒。</p><p>初始路径 SHA-256<code>'+t.plan+'</code>结果 SHA-256<code>'+t.native+'</code></p>';
+  p('links').innerHTML=options.link?options.link(trial,t):'';
+  p('slide').max=n-1;step=Math.min(step,n-1);
+  p('subtitle').textContent=identity[trial]+' · '+steps[section]+'的指垫受力';
+  p('lost').textContent='最长连续失载 '+fmt(phase.longest/480*1000,1)+' ms';
+  const apex=Math.ceil(Math.max(...records.map(v=>Math.max(...v.slice(2,7))))*2)/2;
+  p('track').innerHTML=digits.map((d,i)=>{
+   let bars='',gap=-1;const width=1000/n;
+   for(let k=0;k<=n;k++){
+    const clear=k===n||(records[k][1]&(1<<i));
+    if(!clear&&gap<0)gap=k;
+    if(clear&&gap>=0){bars+='<rect x="'+gap*width+'" width="'+Math.max(1,(k-gap)*width)+'" height="50" fill="#fac9bd"/>';gap=-1}
+   }
+   const points=records.map((r,k)=>fmt(k*1000/(n-1),2)+','+fmt(47-43*r[i+2]/apex,2)).join(' ');
+   return '<div><span>'+d+'</span><div class="spark198"><svg aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 1000 50">'+bars+'<polyline fill="none" stroke="#087061" stroke-width="1.5" vector-effect="non-scaling-stroke" points="'+points+'"></polyline></svg><i></i></div><b></b></div>';
+  }).join('');
+  p('track').querySelectorAll('.spark198').forEach(el=>el.onclick=e=>{const rect=el.getBoundingClientRect();step=Math.max(0,Math.min(n-1,Math.round((n-1)*(e.clientX-rect.left)/rect.width)));read()});
+  p('next').disabled=phase.longest===0;read();
+ }
+ function read(){
+  const records=trials[trial].pieces[section].samples,r=records[step];
+  p('slide').value=step;p('tick').textContent='第 '+r[0].toLocaleString('zh-CN')+' 步　·　段内 '+fmt(step/480,3)+' s';
+  p('track').querySelectorAll('i').forEach(v=>v.style.left=(step*100/(records.length-1))+'%');
+  p('track').querySelectorAll('b').forEach((v,i)=>{v.textContent=fmt(r[2+i],3)+' N';v.className=r[1]&(1<<i)?'good198':'warn198'});
+  p('pose').textContent='转角 '+fmt(r[7])+'°　盖倾角 '+fmt(r[8])+'°　'+(r[1]===31?'五指同载':digits.filter((v,i)=>!(r[1]&(1<<i))).join('、')+'失载');
+ }
+ p('slide').oninput=e=>{step=Number(e.target.value);read()};
+ root.querySelectorAll('[data-control]').forEach((b,i)=>b.onclick=()=>{trial=i;select()});
+ root.querySelectorAll('[data-stage]').forEach((b,i)=>b.onclick=()=>{section=i;step=0;select()});
+ p('next').onclick=()=>{
+  const w=trials[trial].pieces[section].samples;
+  for(let k=1;k<=w.length;k++){const j=(k+step)%w.length;if(w[j][1]!==31&&(!j||w[j-1][1]===31)){step=j;break}}
+  read()
+ };
+ select();
+}
+
+function capPressure202(f){
+ if(f.task!=='cap'||!db.tactile||f.metrics.pull)return '';
+ const direct=db.tactile.findIndex(x=>f.native===x.native);
+ return '<section class="card padded" id="comparison198"><details'+(direct>=0?' open':'')+'><summary>对比同一瓶位的三次换握控制　·　逐指受力曲线</summary><p class="blurb">'+(direct<0?'下方是另一个 3 cm 瓶位的独立对照。当前回放与本对照分开统计。':'当前回放对应下列第 '+(direct+1)+' 行。')+'</p><div id="scope198"></div></details></section>';
+}
+function activatePressure202(f){
+ const slot=$('scope198');if(!slot)return;
+ const drawer=slot.parentElement;
+ function load(){
+  if(!drawer.open||slot.childElementCount)return;
+  mountForce198(slot,db.tactile,{link:(i,t)=>{
+   const media=db.films.find(c=>c.native===t.native);
+   return media&&media.id!==f.id?'<p><a class="plainBtn" href="#cap/'+txt(media.id)+'">看这次试验的双机位录像 ↗</a></p>':'';
+  }});
+  const i=db.tactile.findIndex(t=>t.native===f.native);
+  if(i>=0)slot.querySelector('[data-control="'+i+'"]').click();
+ }
+ drawer.ontoggle=load;load();
+}
 function proof(f){
  const m=f.metrics;
  const rule=f.task==='cap'?'该任务使用资产库中瓶身和盖子分体的空瓶版本。'+(m.thread==='helix'?'原始球形螺纹碰撞体初始互穿。本组按原中心线重建螺旋碰撞面，校正盖内顶间隙。结果只适用于这个物理模型。':m.thread==='seated'?'保留原始球形螺纹、内顶网格和全部 448 个碰撞体。螺纹和盖内顶接触静止偏移量分别为 −0.49 和 −1.20 mm，内部静摩擦系数为 '+fmt(m.contactSettings.thread_mu,2)+'。'+(m.original?'逐项核对 '+m.original.vertices.toLocaleString('zh-CN')+' 个顶点、面片拓扑、碰撞类型和局部变换。':'')+'':'保留原资产的球形螺纹碰撞体。')+'渲染中调整瓶盖、瓶身的检查材质，并增加橙色转角标记。五指要求旋拧和移离均达到 95% 同载，盖子最大倾角与掌内相对转角各不超过 5°。':f.task==='pour'?'两杯内区取半径 33 mm、轴向 2 至 95 mm。初始 '+m.water+' 个粒子约等效 '+fmt(m.vol,3)+' mL，按初始粒子格体积换算，未做实物量具标定。末次盘点在物理步 '+m.lastCountTick+'。静态承力附加复算含液体后的重心最大变化 '+mm(m.maxCom)+'，通过 '+m.loaded+' / '+m.checks+' 个记录时刻。':'重力平衡在预载末段、悬停和横移分别检查 10、12、38 次。手指直接承载物体，关键点仅用于复核。没有附着、吸附或跟随约束。';
- return '<section class="card padded"><h2>这条动作是怎么生成的</h2>'+blocks(method(f))+'</section><details><summary>物理模型、耗时与复核依据</summary><p>'+txt(rule)+'</p><p>仿真采用 Isaac Sim '+txt(f.sim)+' · '+txt(f.physics)+' / '+txt(f.solver)+'，每秒 480 步。受控机械臂与手合计 18 个关节。物体质量为 '+f.bodies.map(q=>fmt(q.mass_g,2)+' g').join('、')+'。'+(f.soft?'本条使用柔性指垫，刚度 '+f.soft[0]+' N/m，阻尼 '+f.soft[1]+' N·s/m。':'保留原指垫。')+'受测物体都是自由动态刚体，无附着关节。</p><p>单次仿真实际耗时 '+clock(m.wall_s)+'，包含启动、场景载入、求解与记录，不含后期渲染。模拟时间为 '+fmt(m.sim_s,2)+' 秒。'+(m.path_s?'本条保存的路径生成耗时 '+fmt(m.path_s,3)+' 秒。':'此条未分开记录路径生成耗时。')+'这些是同手已知器型的复测，不能代表陌生物体从零采样的效率。</p><p>用 Isaac Sim 5.1 RTX 重渲染同一条物理轨迹，只为观看调整机位、遮挡和材质。共核对 '+f.recordedFrames+' 组场景矩阵，与物理记录的最大差异为 '+fmt(f.errorMM,5)+' mm 和 '+fmt(f.errorDeg,4)+'°。影片按 '+m.speed+' 倍模拟速度播放，最后的定格不计入通过时间。</p><p class="hash">计划 SHA-256　'+f.plan+'<br>物理结果 SHA-256　'+f.native+'<br>录像 SHA-256　'+f.hash+'</p></details>';
+ return '<section class="card padded"><h2>这条动作是怎么生成的</h2>'+blocks(method(f))+'</section><details><summary>物理模型、耗时与复核依据</summary><p>'+txt(rule)+'</p><p>仿真采用 Isaac Sim '+txt(f.sim)+' · '+txt(f.physics)+' / '+txt(f.solver)+'，每秒 480 步。受控机械臂与手合计 18 个关节。物体质量为 '+f.bodies.map(q=>fmt(q.mass_g,2)+' g').join('、')+'。'+(f.soft?'本条使用柔性指垫，刚度 '+f.soft[0]+' N/m，阻尼 '+f.soft[1]+' N·s/m。':(f.requestedPad?'原生执行记录为原指垫。配置中的柔性参数没有加载。':'保留原指垫。'))+(f.visibleLid?' 回放逐帧检查了 '+f.visibleLid.frames+' 组双机位图像，蓝盖最小连续色块分别为 '+f.visibleLid.minimum.join(' 和 ')+' 像素。':'')+'受测物体都是自由动态刚体，无附着关节。</p><p>单次仿真实际耗时 '+clock(m.wall_s)+'，包含启动、场景载入、求解与记录，不含后期渲染。模拟时间为 '+fmt(m.sim_s,2)+' 秒。'+(m.path_s?'本条保存的路径生成耗时 '+fmt(m.path_s,3)+' 秒。':'此条未分开记录路径生成耗时。')+'这些是同手已知器型的复测，不能代表陌生物体从零采样的效率。</p><p>用 Isaac Sim 5.1 RTX 重渲染同一条物理轨迹，只为观看调整机位、遮挡和材质。共核对 '+f.recordedFrames+' 组场景矩阵，与物理记录的最大差异为 '+fmt(f.errorMM,5)+' mm 和 '+fmt(f.errorDeg,4)+'°。影片按 '+m.speed+' 倍模拟速度播放，最后的定格不计入通过时间。</p><p class="hash">计划 SHA-256　'+f.plan+'<br>物理结果 SHA-256　'+f.native+'<br>录像 SHA-256　'+f.hash+'</p></details>';
 }
 function labelTrial(t){
  if(t.state==='audit')return '复核中';
@@ -265,9 +369,9 @@ function experiments(f,ready=false){
    return [txt(v.id.slice(-2)),fmt(v.ml,3),v.dx+'，'+v.dy,trialTag(t),exactPct(t.received),t.outside==null?'—':t.outside+' 个',exactPct(t.duty),t.com==null?'—':t.com+' / '+t.samples,t.ok?mm(t.landing):'—',stamp(t.wall)];
   });
   return '<section class="card padded" id="prospective"><div class="row"><h2>不同液量和落点的复测</h2>'+download('registered','倒液试次')+'</div><p class="blurb">预先固定 10 组条件，已判定 '+valid.length+' 组，完整通过 '+ns(valid,'ok')+' 组。五种液量各测两个相反的接收杯偏移。A 杯初始位置与腕部轨迹固定，机器人事先不知道偏移。</p>'+
-   '<details><summary>查看液量、偏移和逐次结果</summary>'+table(['试次','初始 mL','B 杯 Δx，Δy (mm)','全程','接收率','杯外','同载','载荷复核','放回误差','墙钟'],body)+'<p>接收率按粒子数核算。最后连续 12 次盘点均须达到 80%，末次在两杯外的粒子不超过 5%。还需满足五指同载、载荷复算、避障、回正、放回和松手要求。待复核与运行故障单列。</p></details></section>';
+   invalidWater()+'<details><summary>查看液量、偏移和逐次结果</summary>'+table(['试次','初始 mL','B 杯 Δx，Δy (mm)','全程','接收率','杯外','同载','载荷复核','放回误差','墙钟'],body)+'<p>接收率按粒子数核算。最后连续 12 次盘点均须达到 80%，末次在两杯外的粒子不超过 5%。还需满足五指同载、载荷复算、避障、回正、放回和松手要求。待复核与运行故障单列。</p></details></section>';
  }
- const set=ready===2?db.calibratedSet:ready?db.readySet:db.lidSet;
+ const set=ready===3?db.retained:ready===2?db.calibratedSet:ready?db.readySet:db.lidSet;
  const sample=set.cases,paired=sample.filter(v=>['done','IK'].includes(v.five.state)&&['done','IK'].includes(v.three.state));
  const summary=[30,50].map(rad=>{
   const pairs=paired.filter(v=>v.r===rad),n=pairs.length,five=pairs.map(v=>v.five),three=pairs.map(v=>v.three);
@@ -277,21 +381,21 @@ function experiments(f,ready=false){
   const h=v.five,l=v.three;
   return [v.r/10+' cm · '+String(v.n).padStart(2,'0'),deg(v.az),deg(v.yaw),trialTag(h),trialTag(l),exactPct(h.duty),exactPct(h.leave),h.state==='done'?tag(h.five?'通过':'未通过',h.five):'—',deg(h.bodyYaw),deg(l.bodyYaw),fmt(v.solve,2)+' s'];
  });
- const title=ready===2?'保留原螺纹 · 调速与分指反馈':ready?'新瓶位复测 · 按接触状态启动旋拧':'同一瓶位，五指与三指';
- const extra=ready===2?'每个瓶位预选可达且关节余量较大的手腕路径。每次旋拧 96°，关节指令速度上限 2.35 rad/s。旋拧前按各指垫实测压力等待，最多增加 2 秒。螺纹接触间隙、盖内顶偏移与原螺纹开发组一致，内部静摩擦系数 0.26。一个 5 cm 位置在规划时无解，计入两组失败。':ready?'每轮预载结束时，若任一主动指垫未持续承力，则等待恢复，最多增加 1.50 秒。使用新瓶位和新工作区中心。两批结果分开看。':'本批使用固定时长的预载。';
- return '<section class="card padded" id="'+(ready===2?'limited':ready?'regulated':'prospective')+'"><div class="row"><h2>'+title+'</h2>'+download(ready===2?'limitsExport':ready?'readyExport':'registered','开盖试次')+'</div><p class="blurb">已判定 '+paired.length+' / '+sample.length+' 对。'+extra+'两种方案使用相同的瓶位、腕部路径和总目标预载。三指使用拇指、中指、无名指。功能验收同时检查分离和持稳，五指另查指垫承力与角度。</p>'+
+ const title=ready===3?'原螺纹 · 新瓶位与分指调力':ready===2?'保留原螺纹 · 调速与分指反馈':ready?'新瓶位复测 · 按接触状态启动旋拧':'同一瓶位，五指与三指';
+ const extra=ready===3?'每档预先固定 10 个新位置。五指版在第一轮把 0.115 N 预载转给食指，三指版保持同一总预载。两种策略共用手臂轨迹与指垫材料。逆解失败同时记作两种方法失败。只统计两种手势均有结论的同位对照。':ready===2?'每个瓶位预选可达且关节余量较大的手腕路径。每次旋拧 96°，关节指令速度上限 2.35 rad/s。旋拧前按各指垫实测压力等待，最多增加 2 秒。螺纹接触间隙、盖内顶偏移与原螺纹开发组一致，内部静摩擦系数 0.26。一个 5 cm 位置在规划时无解，计入两组失败。':ready?'每轮预载结束时，若任一主动指垫未持续承力，则等待恢复，最多增加 1.50 秒。使用新瓶位和新工作区中心。两批结果分开看。':'本批使用固定时长的预载。';
+ return '<section class="card padded" id="'+(ready===3?'newTorque':ready===2?'limited':ready?'regulated':'prospective')+'"><div class="row"><h2>'+title+'</h2>'+download(ready===3?'newTorqueCSV':ready===2?'limitsExport':ready?'readyExport':'registered','开盖试次')+'</div><p class="blurb">已判定 '+paired.length+' / '+sample.length+' 对。'+extra+'两种方案使用相同的瓶位、腕部路径和总目标预载。三指使用拇指、中指、无名指。功能验收同时检查分离和持稳，五指另查指垫承力与角度。</p>'+
   table(['偏移','成对完成','五指功能','三指功能','五指严格通过','仅五指通过 / 仅三指通过'],summary)+
   '<details><summary>逐瓶位查阅接触、旋转与失败原因</summary>'+table(['试次','位置方位','腕部偏航变化','五指功能','三指功能','旋拧同载','移离同载','五指严格','五指瓶身自转','三指瓶身自转','轨迹求解'],rows)+'<p>同载按指垫法向接触力均达到 0.05 N 的物理步占比计算。旋拧和移离各需至少 95%，瓶盖相对瓶身倾角及旋拧时掌内转角上限均为 5°。未成对的试次只在明细展示。三指的独立优化抓姿另看回放。</p></details></section>';
 }
 function wireExperiments(f,ready=false){
- const key=ready===2?'limitsExport':ready?'readyExport':'registered';
+ const key=ready===3?'newTorqueCSV':ready===2?'limitsExport':ready?'readyExport':'registered';
  if(!$(key))return;
- const set=ready===2?db.calibratedSet:ready?db.readySet:db.lidSet;
+ const set=ready===3?db.retained:ready===2?db.calibratedSet:ready?db.readySet:db.lidSet;
  $(key).onclick=()=>{
   if(f.task==='pour')csv('ominilab-liquid.csv',[['id','volume_ml','B_dx_mm','B_dy_mm','state','accepted','end','issues','transfer_pct','A','B','outside','total','tip_deg','contact_pct','peak_N','slip_mm','landing_mm','static_ok','static_n','wall_s','physics_s','plan_sha256','native_sha256','registration_sha256'],...db.pourSet.cases.map(v=>{
    const x=v.trial;return [v.id,v.ml,v.dx,v.dy,x.state,x.state==='done'?x.ok:null,x.end,x.issues?.join('|'),x.received,x.a,x.b,x.outside,x.count,x.tip,x.duty,x.peak,x.slip,x.landing,x.com,x.samples,x.wall,x.sim_s,x.plan,x.native,db.pourSet.frozen];
   })]);
-  else csv(ready===2?'ominilab-cap-matched-original.csv':ready?'ominilab-cap-feedback.csv':'ominilab-cap-pairs.csv',[['id','offset_mm','azimuth_deg','wrist_delta_deg','x_mm','y_mm','arm_s','commanded_digits','state','functional','five_strict','end','issues','rotation_deg','rise_mm','offset_from_neck_mm','bottle_drift_mm','bottle_tilt_deg','bottle_yaw_deg','lid_tilt_deg','slip_deg','peak_N','active_spin_pct','active_leave_pct','round_pct','wall_s','physics_s','plan_sha256','native_sha256','registration_sha256'],...set.cases.flatMap(v=>[5,3].map(n=>{
+  else csv(ready===3?'ominilab-cap-load-shift.csv':ready===2?'ominilab-cap-matched-original.csv':ready?'ominilab-cap-feedback.csv':'ominilab-cap-pairs.csv',[['id','offset_mm','azimuth_deg','wrist_delta_deg','x_mm','y_mm','arm_s','commanded_digits','state','functional','five_strict','end','issues','rotation_deg','rise_mm','offset_from_neck_mm','bottle_drift_mm','bottle_tilt_deg','bottle_yaw_deg','lid_tilt_deg','slip_deg','peak_N','active_spin_pct','active_leave_pct','round_pct','wall_s','physics_s','plan_sha256','native_sha256','registration_sha256'],...set.cases.flatMap(v=>[5,3].map(n=>{
    const x=n===5?v.five:v.three;return [v.id,v.r,v.az,v.yaw,...v.xy,v.solve,n,x.state,x.ok,n===5?x.five:null,x.end,x.issues?.join('|'),x.turn,x.height,x.shift,x.drift,x.body,x.bodyYaw,x.tilt,x.slipDeg,x.peak,x.duty,x.leave,x.cycles?.join('|'),x.wall,x.sim_s,x.plan,x.native,set.frozen];
   }))]);
  };
@@ -328,10 +432,113 @@ function speedReview(){
  const rows=cases.map(r=>[r.model==='caps50'?'原螺纹':'重建螺纹',r.target.slice(4).replace('_',' mm · '),r.model.endsWith('tri')?'三指':'五指',fmt(r.baseline,2)+' → '+fmt(r.after,2),line(r.beforeTrial),line(r.afterTrial),r.model.endsWith('tri')?'—':exactPct(r.afterTrial?.spin)]);
  return '<section class="card padded" id="retiming"><h2>同一路径，调整各段速度</h2><p class="blurb">部分关节跟不上旋拧指令，腕部偏移，指力突然升高。这里按关节速度上限重新分配旋拧与换位时间，接触模型、抓姿和判据保持不变。仅用于复查失效机制，不并入独立验收。</p>'+table(['碰撞模型','偏移 · 编号','手指','指令峰值 rad/s','原动作与峰值','重新分配后','新五指同载'],rows)+'</section>';
 }
+function showUnload174(r){
+ if(r.interrupted){
+ const note=document.createElement('p');
+ note.className='blurb';
+ note.textContent='本次在下降阶段检测到单指峰值 '+fmt(r.peak,2)+' N，超过 9.5 N 限制，控制器提前停止。未执行放松和撤手，按失败计。';
+ document.getElementById('readback153').append(note);return;
+ }
+ if(!r.force)return;
+ const block=document.createElement('div');block.id='release174';
+ const trace=r.force,labels=['拇指','食指','中指','无名指','小指'];
+ const colors=['#00715e','#b05220','#5560bd','#a24272','#3773a5'];
+ const groups=[['接近对位',r.baseline],['增加落桌前纠偏',r.servo],['再加五指逐步卸载',r]].filter(v=>v[1]);
+ const rows=groups.map(([label,v])=>[label,mm(v.landing),v.obs==null?'—':v.obs+' / 120',v.speed==null?'—':fmt(v.speed,2),v.success?'通过':'未通过']);
+ block.innerHTML='<h3>松手时，哪根手指还在用力</h3>'+table(['本次摆位的三种控制','落点误差','松手后已观测步数','观测期峰速 (mm/s)','结论'],rows)+
+ '<p class="blurb">每种方式在同一摆位各运行一次。接近对位使用原始相机记录，末段纠偏和卸载分别在新试次重新观测。完整验收需连续 120 步无手指接触，量筒速度不超过 20 mm/s。中途停止的试次不补齐剩余观测。</p>'+
+ '<div class="row ctlActions"><strong>卸载 1 秒内的五指受力</strong><button id="save174" type="button">下载 480 步数据</button></div>'+
+ '<svg id="plot174" viewBox="0 0 673 239" role="img" aria-label="触桌后各指载荷随时间变化。实线是经过滤波的接触力，虚线是目标力。"></svg>'+
+ '<label class="row ctlRail"><span id="moment174"></span><input id="seek174" type="range" min="0" max="479" value="0" step="1" aria-label="查看每步五指受力"></label>'+
+ '<div class="tips174" id="tips174"></div><p class="blurb">实线为本步下发指令前的实测接触力经低通滤波后的值，虚线为逐步下降的目标力。每 4 步修正一次，逐指限制开指量，避免单指突然推动量筒。已复算 '+r.proof.count+' 步指令，最大差值 '+Number(r.proof.command).toExponential(1)+' rad。</p>';
+ document.getElementById('readback153').appendChild(block);
+ const peak=Math.max(2,Math.ceil(Math.max(...trace.flatMap(x=>x.slice(1,11)))/2)*2);
+ const x=t=>43+t*597/479,y=f=>198-180*f/peak;
+ let svg='';
+ for(let i=0;i<=4;i++){
+  const Y=y(i*peak/4),X=x(479*i/4);
+  svg+='<path d="M43 '+Y+' H640" stroke="#d5dfe4" stroke-width="1"/><text x="34" y="'+(Y+4)+'" text-anchor="end">'+fmt(peak*i/4,1)+'</text><text x="'+X+'" y="221" text-anchor="middle">'+(250*i)+'</text>';
+ }
+ svg+='<text x="48" y="14">N</text><text x="625" y="186">ms</text>';
+ for(const shift of [5,0])for(let d=0;d<5;d++){
+  const pts=trace.map((q,k)=>x(k).toFixed(2)+','+y(q[1+shift+d]).toFixed(2)).join(' ');
+  svg+='<polyline fill="none" stroke="'+colors[d]+'" stroke-width="'+(shift?1.5:2.2)+'" '+(shift?'stroke-dasharray="5 5" opacity=".63"':'')+' points="'+pts+'"/>';
+ }
+ document.getElementById('plot174').innerHTML=svg+'<g id="pin174"><path stroke="currentColor" stroke-width="1.2" d="M0 14 V199"/>'+colors.map(c=>'<circle r="4" fill="'+c+'" stroke="white"/>').join('')+'</g>';
+ function setIndex(i){
+  const q=trace[i],g=document.getElementById('pin174');
+  g.setAttribute('transform','translate('+x(i)+' 0)');
+  g.querySelectorAll('circle').forEach((el,k)=>el.setAttribute('cy',y(q[k+1])));
+  document.getElementById('moment174').textContent=fmt(i/480*1000,1)+' ms　·　第 '+q[0]+' 步';
+  document.getElementById('tips174').innerHTML=labels.map((f,k)=>'<div><span style="color:'+colors[k]+'">'+f+'</span><b>'+fmt(q[k+1],2)+' N</b><small>目标 '+fmt(q[k+6],2)+'</small></div>').join('');
+ }
+ document.getElementById('seek174').oninput=e=>setIndex(Number(e.target.value));setIndex(0);
+ document.getElementById('save174').onclick=()=>csv('ominilab-'+r.id+'-release-force.csv',[
+  ['tick',...['filtered_N','target_N'].flatMap(k=>['thumb','index','middle','ring','little'].map(f=>f+'_'+k)),...Array.from({length:6},(_,i)=>'cmd_'+i+'_rad'),'elapsed_ms','native_sha256'],
+  ...trace.map((q,k)=>[...q,k/480*1000,r.native])]);
+}
+
+function feedbackRows153(f){
+ const groups=db.feedback||{};
+ if(f.task==='pour')return groups.receiver||[];
+ return f.task==='move'?(groups.returnPose||[]):[];
+}
+function spatial153(v){return '('+v.map(x=>fmt(x,2)).join(', ')+')'}
+function replica153(r){return r.wet?'带液 · '+fmt(r.ml,2)+' mL':r.wet===false?'空杯':'量筒'}
+function selector153(r){
+ const d=fmt(Math.hypot(...r.setpoint)/10,0)+' cm';
+ return r.id.startsWith('view')?d+' · '+Number(r.id.split('_').pop())+' 号位'+(r.interrupted?' · 卸载前超压':r.force?' · 纠偏并卸载':' · 只纠偏'):replica153(r)+' · '+d+(r.camera?' · 视觉':' · 固定路径')+(r.id.endsWith('b')?' 反向':'');
+}
+function outcome153(r){return r.state==='runtime'?'运行异常':r.state==='waiting'?'待验收':r.success?'通过':'未通过'}
+function section153(f){
+ const rows=feedbackRows153(f);
+ if(!rows.length)return '';
+ const isB=f.task==='pour',verified=rows.filter(x=>x.frames?.length);
+ const label=isB?'移动 B 杯之后，手腕如何重新瞄准':'量筒落桌前，手腕如何修正倾角';
+ const intro=isB?'单独的移位测试。保持 A 杯起点不变，改变 B 杯的位置。初始阶段的 7 帧和悬停 3 帧分别用于定位杯口，两次规划都在物理运行中完成。空杯只验证动作，带液试次另验收流向。':'单独的 500 mL 量筒测试。接近时用 29 帧对位，搬运末段再测 3 帧口沿。中位偏差大于 4.6 mm 时，系统在下降途中逐步修正腕角。“纠偏并卸载”还会在量筒触桌后，用 480 步逐个降低五指受力。';
+ const cols=isB?['接收杯位置与控制','B 杯偏移量 x, y (mm)','结果','进入 B 杯','最大倾倒角','B 杯位移','仿真墙钟']:['起始摆位','未纠偏时落点误差','本次落点误差','腕角修正','五指峰值中的最大值','结果'];
+ const stats=rows.map(r=>isB?[selector153(r),spatial153(r.setpoint),outcome153(r),r.N==null?'—':r.toB+' / '+r.N,deg(r.tip),mm(r.receiver),r.wall_s?clock(r.wall_s):'—']:[selector153(r),mm(r.baseline?.landing),r.interrupted?'未放回':mm(r.landing),deg(r.rotation),fmt(r.peak,2)+' N',outcome153(r)]);
+ const summary=isB?rows.filter(r=>r.wet&&r.state==='done').length+' / '+rows.filter(r=>r.wet).length+' 组带液已复核':rows.length+' 组有原始图像';
+ return '<details class="card padded ctl153" id="live153"><summary><b>'+label+'</b><span>'+summary+'</span></summary><p class="blurb">'+intro+'</p>'+
+ (verified.length?'<div class="row ctlActions"><label>查看相机记录 <select id="choose153">'+verified.map((r,k)=>'<option value="'+k+'">'+txt(selector153(r))+'</option>').join('')+'</select></label>'+download('csv153','逐帧数据')+'</div><div id="readback153"></div>':'')+
+ '<h3>逐次验收</h3>'+table(cols,stats)+'<p class="blurb">'+(isB?'表中 5 cm 的同向对照使用相同的装液量和目标杯位置。先前固定落点的 10 次装液测试另计。':'每种控制在同一摆位各运行一次。相机观测与接触力会变化，单次改善不能证明总体成功率提升。')+'</p></details>';
+}
+function show153(f){
+ const choose=$('choose153');if(!choose)return;
+ const data=feedbackRows153(f).filter(v=>v.frames?.length),isB=f.task==='pour';
+ const msg=(label,value)=>'<div><small>'+txt(label)+'</small><strong>'+txt(value)+'</strong></div>';
+ const load=()=>{
+  const r=data[Number(choose.value)],rows=r.frames;
+  const parts=isB?r.solves.map((v,i)=>msg((i?'悬停后':'起抓前')+' · '+v.knots+' 个节点',fmt(v.ms,1)+' ms')).join('')+
+   msg('最大定位误差',mm(r.worst)):msg('口沿偏移中位数',mm(Math.hypot(...r.drift)))+msg('腕部修正量',deg(r.rotation))+msg(r.rotation?'33 点路径求解':'保持腕角的判断耗时',fmt(r.ik,1)+' ms');
+  $('readback153').innerHTML='<div class="sGrid">'+parts+msg('独立复算的关节指令',r.verified+' 步')+'</div>'+
+   '<div class="eyeMedia ctlRaw"><img id="image153" alt="物理运行时的俯视和侧视图像"><svg viewBox="0 0 1280 480" aria-hidden="true"><g id="circle153" fill="none" stroke-width="3"><circle stroke="#49ffe1"></circle><path stroke="#ffcb5c" d="M-10 0h20M0 -10v20"/></g></svg></div>'+
+   '<div class="ctlRail"><button type="button" id="prev153" aria-label="上一帧">上一帧</button><input type="range" min="0" max="'+(rows.length-1)+'" step="1" id="step153" aria-label="选择闭环图像"><button type="button" id="next153" aria-label="下一帧">下一帧</button><label><input id="lift153" type="checkbox" checked> 提亮显示</label></div>'+
+   '<p id="note153" aria-live="polite"></p><p class="blurb">左侧青色圆圈为计算出的口沿，十字标出圆心。右侧是同步侧视图。定位器只读左侧原始 RGB，显示提亮不影响识别。'+
+   (isB?'仿真位姿只在试后用于测量误差。悬停时用前后两个物理记录点插值，两个端点与识别值的最大距离为 '+mm(r.endpoints)+'。':'旋转补偿只用图像、初始对位和搬运指令。接触力达到阈值后保持手腕，再松手。')+
+   ' 全部图像采集用时 '+fmt(rows.reduce((a,x)=>a+x.sensor,0),2)+' 秒，图像处理时间中位数 '+fmt(median(rows.map(x=>x.ms)),2)+' 毫秒。独立复算的关节指令最大差值为 '+Number(r.residual).toExponential(1)+' rad。</p>';
+  showUnload174(r);
+  let index=0;
+  function paint(i){
+   index=Math.max(0,Math.min(rows.length-1,i));const x=rows[index];
+   $('step153').value=index;$('image153').src='data:image/jpeg;base64,'+x.img;
+   $('circle153').setAttribute('transform','translate('+x.uv.join(' ')+')');el('circle',$('circle153')).setAttribute('r',x.r);
+   $('note153').textContent=(index+1)+' / '+rows.length+'　'+({INITIALIZE:'起抓前',AIR_HOLD:'悬停',CARRY:'搬运末段'}[x.phase])+' · 第 '+x.tick+' 步　'+(isB?'B 杯位置相对标称值':'口沿相对预期位置')+' '+spatial153(x.xy)+' mm　'+(isB?'误差 '+mm(x.error)+'　':'')+'识别 '+fmt(x.ms,2)+' ms';
+   $('prev153').disabled=index===0;$('next153').disabled=index===rows.length-1;
+  }
+  $('prev153').onclick=()=>paint(index-1);$('next153').onclick=()=>paint(index+1);
+  $('step153').oninput=e=>paint(Number(e.target.value));
+  const lift=()=>{$('image153').style.filter=$('lift153').checked?'brightness(2.3)':'none'};
+  $('lift153').onchange=lift;paint(0);lift();
+  $('csv153').onclick=()=>csv('ominilab-'+r.id+'-RGB.csv',[['trial','tick','phase','u_px','v_px','radius_px','dx_mm','dy_mm','error_mm','capture_s','processing_ms','sha256_rgb','sha256_result'],...rows.map(q=>[r.id,q.tick,q.phase,...q.uv,q.r,...q.xy,q.error,q.sensor,q.ms,q.sha,r.native])]);
+ };
+ choose.onchange=load;load();
+}
+
 function runPanels(f){
  if(f.task!=='cap')return experiments(f);
- const choices=[['limited','原螺纹 · 三指与五指'],['sourceThreads','原螺纹 · 五指'],['regulated','重建螺纹 · 接触反馈'],['prospective','重建螺纹 · 固定节拍'],['retiming','速度对照']];
- return '<div class="panelMenu" role="group" aria-label="选择开盖评测批次">'+choices.map(([key,t])=>'<button type="button" data-batch="'+key+'" aria-controls="'+key+'">'+t+'</button>').join('')+'</div><div id="batches">'+experiments(f,2)+sphereTrial()+experiments(f,true)+experiments(f)+speedReview()+'</div>';
+ const choices=[['newTorque','新瓶位 · 分指调力'],['limited','原螺纹 · 三指与五指'],['sourceThreads','原螺纹 · 五指'],['regulated','重建螺纹 · 接触反馈'],['prospective','重建螺纹 · 固定节拍'],['retiming','速度对照']];
+ return '<div class="panelMenu" role="group" aria-label="选择开盖评测批次">'+choices.map(([key,t])=>'<button type="button" data-batch="'+key+'" aria-controls="'+key+'">'+t+'</button>').join('')+'</div><div id="batches">'+experiments(f,3)+experiments(f,2)+sphereTrial()+experiments(f,true)+experiments(f)+speedReview()+'</div>';
 }
 function wirePanels(f){
  if(!$('batches'))return;
@@ -340,7 +547,7 @@ function wirePanels(f){
   for(const b of all('[data-batch]'))b.setAttribute('aria-pressed',String(b.dataset.batch===k));
  };
  for(const b of all('[data-batch]'))b.onclick=()=>select(b.dataset.batch);
- select(f.metrics.thread==='seated'?'limited':f.metrics.recontact?.length?'regulated':'prospective');
+ select(['jammed','longer','shiftCap'].includes(f.id)?'newTorque':f.metrics.thread==='seated'?'limited':f.metrics.recontact?.length?'regulated':'prospective');
  $('sphereExport').onclick=()=>csv('ominilab-original-thread.csv',[['id','radius_mm','angle_deg','yaw_deg','x_mm','y_mm','solve_s','state','open','five','end','errors','turn_deg','rise_mm','duty_pct','leave_pct','lid_tilt_deg','slip_deg','peak_N','wall_s','plan_sha256','result_sha256'],...db.sphereSet.cases.map(v=>{
   const x=v.trial;return [v.id,v.r,v.az,v.yaw,...v.xy,v.solve,x.state,x.ok,x.five,x.end,x.issues?.join('|'),x.turn,x.height,x.duty,x.leave,x.tilt,x.slipDeg,x.peak,x.wall,x.plan,x.native];
  })]);
@@ -351,14 +558,14 @@ function sensorWidget(s,solo){
  const f=s.rows[s.rows.length-1],d=(k,v)=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>';
  const stem=s.method==='stem',target=stem?'漏斗':'量筒';
  const guard=s.method==='guard';
- const note=s.knots?'<p class="blurb"><b>前两帧生成新路径</b>　'+s.knots+' 个七轴关节路径点，用时 '+fmt(s.path_ms,1)+' 毫秒。'+(guard?'同步搜索避碰角度和接触高度，角度变化 '+s.angle+'°，抬高 '+s.height+' 毫米。计划中的工作台最小间隙 '+fmt(s.clearance,2)+' 毫米。':'腕部从同一处出发，根据后续的图像调整接触位置。')+'</p>':'';
+ const note=s.knots?'<p class="blurb"><b>前两帧生成新路径</b>　'+s.knots+' 个七轴关节路径点，用时 '+fmt(s.path_ms,1)+' 毫秒。'+(guard?'同步搜索避碰角度和接触高度，角度变化 '+s.angle+'°，抬高 '+s.height+' 毫米。计划中的工作台最小间隙 '+fmt(s.clearance,2)+' 毫米。':'腕部从同一处出发，根据后续的图像调整接触位置。')+(s.extra_open?' 右手拇指推迟内收，接近时多张开 '+fmt(s.extra_open*180/Math.PI,1)+'°。':'')+'</p>':'';
  const intro=stem?'无标记闭环　·　追踪漏斗管口':s.knots?'无标记闭环　·　在线重规划':s.markless?'无标记闭环　·　口沿定位与腕部纠偏':solo?'校准后的俯视 RGB 与机械臂反馈':'这个抓姿如何用 RGB 对准';
  const grid='<div class="sGrid">'+d('末段连续对位',s.locked+' / 19 帧')+d('最后对位差',fmt(f.relative,3)+' mm')+d('放回位置误差',mm(s.landing))+d('单指峰值力',fmt(s.peak,2)+' N')+'</div>';
  return '<section id="sensor65" class="card padded"><div class="row"><h2>'+intro+'</h2>'+download('eyeCSV','29 帧记录')+'</div>'+note+'<p class="blurb">'+(s.markless?'左侧俯视图用于识别'+(stem?'漏斗管口':'量筒口沿')+'，七个关节的编码器读数用于估计腕部位置。绿色圆圈是复核叠层，可切换查看原始画面。':'紫色是量筒标记，绿色是腕部标记。系统只用俯视图测量两者相对标定位的偏差。')+'右侧为同步侧视图，未输入控制器。每 80 个物理步采一帧，每步更新关节指令。</p>'+
  '<div class="eyeMedia"><img alt="闭环实际观测的双路相机画面" id="eyeRGB">'+(s.markless?'<svg id="rimOverlay" viewBox="0 0 1280 480" aria-hidden="true"><g id="rimOffset" fill="none"><circle id="rimLine" stroke="#4cf4a1" stroke-width="3.2"/><path d="M-12 0H12 M0 -12V12" stroke="black" stroke-width="5"/><path d="M-12 0H12 M0 -12V12" stroke="white" stroke-width="3"/></g></svg>':'')+'<div class="eyeTags"><span>俯视 · 控制输入</span><span>侧视 · 辅助观察</span></div></div>'+
  '<div class="eyeRail"><button type="button" id="eyePlay">播放</button><input id="eyeTime" aria-label="切换相机帧" type="range" min="0" max="'+(s.rows.length-1)+'" step="1" value="0"><span id="eyeCount"></span></div>'+
  '<div class="eyeStep" id="eyePhase"></div>'+(s.markless?'<div class="rimTools"><label><input id="rimSwitch" type="checkbox" checked>显示口沿</label><span id="rimFit"></span></div>':'')+ '<!-- sensor --><div class="eyeVals" id="eyeValues"></div><hr class="eyeRule">'+grid+
- '<p class="blurb">'+target+'初始偏移（'+s.fixture.map(t=>fmt(t,1)).join('，')+'）毫米，实测估计（'+s.est.map(t=>fmt(t,2)).join('，')+'）毫米。接近时的距离包含计划中的手腕运动，从张手对位开始统计误差。对位后，五指根据接触反馈抓放，承重检查通过 '+s.support+'/60，悬停与搬运时五指同时承力 '+fmt(s.hold*100,1)+'%，最大偏角 '+fmt(s.tilt,2)+'°。</p>'+
+ '<p class="blurb">'+target+'初始偏移（'+s.fixture.map(t=>fmt(t,1)).join('，')+'）毫米，实测估计（'+s.est.map(t=>fmt(t,2)).join('，')+'）毫米。接近时的距离包含计划中的手腕运动，从张手对位开始统计误差。对位后，手指根据接触反馈抓放，承重检查通过 '+s.support+'/60，悬停与搬运时'+(s.digits===3?'三指':'五指')+'同时承力 '+fmt(s.hold*100,1)+'%，最大偏角 '+fmt(s.tilt,2)+'°。</p>'+
  '<details><summary>输入、时序与复核</summary><p class="blurb">记录为 480 Hz 动力学试验中的前 4.67 仿真秒。相机频率为每仿真秒 6 帧，播放按仿真时钟。整次物理测试耗时 '+fmt(s.wall,1)+' 秒，其中前段相机请求合计 '+fmt(s.sensor,1)+' 秒。单帧图像处理的中位数为 '+fmt(s.cpu,2)+' 毫秒，第 95 百分位为 '+fmt(s.proc95,2)+' 毫秒。原始 RGB 逐帧校验，界面使用同帧压缩预览。用 RGB、标定'+(s.markless?'与原始编码器读数':'')+'独立重算 '+s.checks+' 个时刻的命令，最大误差小于 10⁻⁹ rad。物体初始偏移只用于设置和评分。'+(s.markless?'已知'+target+'的口径、高度和朝向，当前验证平面位置变化。闭合后改用接触力反馈。这个测试未覆盖未知器型识别和大角度倾斜。':'这项测试使用可见标记和已知高度，未验证通用物体识别。')+'</p><p class="hash">物理记录 SHA-256　'+s.native+'</p><p class="hash" id="eyeHash"></p></details></section>';
 }
 function activateSensor(s){
@@ -409,17 +616,18 @@ function stemPairs(){
  return '<section class="card padded" id="stemPairs"><h2>同一工况下，漏斗有多稳</h2><p class="blurb">每格先列五指，再列三指。两组用同一左手、腕部路线和总预载，分别读取各自的实时画面与接触力。三指使用拇指、食指和中指，同时检查另两指是否接触。配对结果仅包含两边都已复核的工况。</p>'+table(['工况','验收','最大倾角','手内滑移 mm','相对转角 °','单指峰值 N','落点误差 mm','指垫同载'],out)+'<p class="blurb">最大倾角相对物体初始姿态计算。手内滑移和转角相对手掌计算，覆盖悬停与搬运。每种工况各做一次配对试验，暂不能据此推断同类物体的成功率。</p></section>';
 }
 function eyeData(f){
- return f.id==='visionNew'?db.sensor:db.optic?.[f.id];
+ if(f.id==='visionNew')return db.sensor;const d=db.optic?.[f.id];return !d?null:f.metrics.contacts===3?{...d,digits:3,hold:f.metrics.activeDuty/100}:d;
 }
 function sideBySide(f){
- if(f.id==="stemHeavy")return stemPairs();
+ if(["stemHeavy","stemThree","heavyOff"].includes(f.id))return stemPairs();
  const filmBy=k=>db.films.find(x=>x.id===k);
  const groups=[
+  {files:['jammed','longer','shiftCap'],key:'同一瓶位的三次开盖',intro:'先保留失败。第二次调整腕部轨迹，取下瓶盖时五指共同承力的时间仍然不足。第三次在首轮将无名指与小指的部分目标力转给食指，总预载不变。这三次属于开发对照，只代表同一位置。'},
   {files:['pairFive','pairThree'],key:'同一瓶位，五指和三指的差别',intro:'瓶位偏移 3 cm。两种抓法共用腕部路线、指垫材料和总预载。三指只用拇指、中指与无名指。两组均有独立的力反馈，因而松开和再次接触的时刻可能不同。'},
   {files:['guarded','unsettled','opposite'],key:'同一瓶位，取下以后能否握稳',intro:'瓶位偏移 5 cm。两次五指试验在取盖前使用同一控制器。阻尼版在移离时限制手指继续收紧，静置 180 步逐步检查瓶盖速度，要求始终不超过 20 mm/s。另列同腕部路线的三指对照。'},
  ];
  const group=groups.find(q=>q.files.includes(f.id));if(!group)return '';
- const names={pairFive:'五指',pairThree:'三指',guarded:'五指 · 移离阻尼',unsettled:'五指 · 原控制',opposite:'三指 · 同位对照'};
+ const names={jammed:'首次试验',longer:'调整腕角',shiftCap:'重分配预载',pairFive:'五指',pairThree:'三指',guarded:'五指 · 移离阻尼',unsettled:'五指 · 原控制',opposite:'三指 · 同位对照'};
  const rows=group.files.map(filmBy).filter(Boolean).map(q=>{
   const m=q.metrics,k=q.id,link=q===f?'<b>'+names[k]+'　播放中</b>':'<button class="plainBtn" data-video="'+k+'">'+names[k]+' ↗</button>';
   return [link,tag(m.function?'通过':m.obsPeak>20&&m.lift>45?'末段超速':'未通过',m.function),deg(m.rotate),mm(m.lift),exactPct(m.spin),exactPct(m.endDuty),m.obsPeak==null?'—':fmt(m.obsPeak,2),m.contacts===3?'不适用':tag(m.strict?'通过':'未通过',m.strict)];
@@ -428,8 +636,8 @@ function sideBySide(f){
  return '<section class="card padded"><h2>'+group.key+'</h2><p class="blurb">'+group.intro+'</p>'+table(['点选回放','完整开盖','净转角','抬升','旋拧同载','移离同载','末段峰速 mm/s','五指验收'],rows)+'<p class="blurb">同载率按每组实际参与的手指统计。五指验收还检查旋拧和移离各至少 95% 的五指同载率。未进入移离阶段的记录显示为横线。单次对照无法证明一种抓法普遍更好。</p></section>';
 }
 function visionBoard(){
- const names={rim:'右手量筒 · 8 mm 内',wide:'右手量筒 · 3 与 5 cm',guard:'同位置重测 · 加入避碰',stem:'左手漏斗 · 物性变化'};
- const file={rim:'unmarked',wide:'wide',guard:'higher',stem:'stemHeavy'};
+ const names={thumb:'右手量筒 · 延后拇指闭合',novel:'右手量筒 · 20 个新摆位',rimV:'右手量筒 · 杯口定位复测',rim:'右手量筒 · 8 mm 内',wide:'右手量筒 · 3 与 5 cm',guard:'同位置重测 · 加入避碰',stem:'左手漏斗 · 物性变化'};
+ const file={thumb:'avoid',rim:'unmarked',wide:'wide',guard:'higher',stem:'stemHeavy'};
  const rows=db.sight||[];const terms=({nominal:'基准',heavy:'质量 +30%',light:'质量 −25%',low_mu:'器材摩擦系数 0.40',fast:'搬运用 800 步',very_fast:'搬运用 640 步',shift:'偏移 (+0.30, +0.72) mm',left:'偏移 (−0.65, +0.15) mm',right:'偏移 (+0.65, −0.15) mm',mixed:'增重、降摩擦、偏移和加速'});
  if(!rows.length)return '';
  const list=Object.keys(names).flatMap(kind=>[5,3].map(digits=>{
@@ -516,9 +724,9 @@ function labDetails(){
 
 function action(f,list,token){
  const m=f.metrics;
- const title=f.task==='cap'?(m.pull?'试剂瓶盖直拉对照':'旋开试剂瓶盖并移离瓶口'):f.task==='pour'?'从烧杯 A 倒入烧杯 B':f.name+' · '+(f.name.includes('试管')?'平躺':'直立')+'抓放';
+ const title=f.task==='cap'?(m.pull?'试剂瓶盖直拉对照':'旋开试剂瓶盖并移离瓶口'):f.task==='pour'?'从烧杯 A 倒入烧杯 B':f.name+' · '+(m.pose||'直立')+'抓放';
  const display=f.task==='pour'?'两只 250 mL 玻璃烧杯':f.task==='cap'?'分体式瓶身与螺纹盖':'真实工作台接触';
- $('out').innerHTML='<div class="titlebar"><div><h1>'+txt(title)+'</h1><p>'+txt(display)+'　/　'+f.side+'　/　'+txt(f.physics)+'　/　480&nbsp;Hz</p></div><label><span class="label">切换实测回放</span><select id="variant" aria-label="切换实测回放">'+list.map(t=>'<option value="'+txt(t.id)+'" '+(f.id===t.id?'selected':'')+'>'+txt(getName(t))+'</option>').join('')+'</select></label></div><div class="theater"><div class="card"><div id="screen" tabindex="0"><div class="movie"><video id="play" playsinline preload="metadata" aria-label="双视角仿真回放" poster="data:image/jpeg;base64,'+f.cover+'"></video><span id="loading" class="mediaLoading">正在校验实测视频…</span></div>'+controls(f)+'</div><div class="under"><div class="row wraprow"><div class="cropline" aria-label="切换镜头"><button data-crop="0" aria-pressed="true">双视角</button><button data-crop="1" aria-pressed="false">放大 01</button><button data-crop="2" aria-pressed="false">放大 02</button></div><small>'+m.speed+'× 回放　·　模拟时长 '+fmt(m.sim_s,2)+' 秒</small></div><div class="stepnav">'+chapters(f)+'</div></div></div>'+headline(f)+'</div>'+sideBySide(f)+chartBody(f)+pointsView(f)+trajectory(f)+compare(f)+capEvidence(f)+loadStudy(f)+holdProof(f)+(sensorWidget(eyeData(f),false))+runPanels(f)+proof(f);
+ $('out').innerHTML='<div class="titlebar"><div><h1>'+txt(title)+'</h1><p>'+txt(display)+'　/　'+f.side+'　/　'+txt(f.physics)+'　/　480&nbsp;Hz</p></div><label><span class="label">切换实测回放</span><select id="variant" aria-label="切换实测回放">'+list.map(t=>'<option value="'+txt(t.id)+'" '+(f.id===t.id?'selected':'')+'>'+txt(getName(t))+'</option>').join('')+'</select></label></div>'+measuredOverview(f)+'<div class="theater"><div class="card"><div id="screen" tabindex="0"><div class="movie"><video id="play" playsinline preload="metadata" aria-label="双视角仿真回放" poster="data:image/jpeg;base64,'+f.cover+'"></video><span id="loading" class="mediaLoading">正在校验实测视频…</span></div>'+controls(f)+'</div><div class="under"><div class="row wraprow"><div class="cropline" aria-label="切换镜头"><button data-crop="0" aria-pressed="true">双视角</button><button data-crop="1" aria-pressed="false">放大 01</button><button data-crop="2" aria-pressed="false">放大 02</button></div><small>'+m.speed+'× 回放　·　模拟时长 '+fmt(m.sim_s,2)+' 秒</small></div><div class="stepnav">'+chapters(f)+'</div></div></div>'+headline(f)+'</div>'+sideBySide(f)+section153(f)+capPressure202(f)+chartBody(f)+pointsView(f)+trajectory(f)+compare(f)+capEvidence(f)+loadStudy(f)+holdProof(f)+(sensorWidget(eyeData(f),false))+runPanels(f)+proof(f);
  const vid=$('play');let update=drawCurve(f,vid),request=0;
  function refresh(){update?.();if(!vid.paused&&!vid.ended)request=requestAnimationFrame(refresh)}
  vid.onplay=()=>{cancelAnimationFrame(request);refresh()};vid.onpause=()=>cancelAnimationFrame(request);vid.onseeked=()=>update?.();vid.ontimeupdate=()=>update?.();
@@ -532,7 +740,7 @@ function action(f,list,token){
  $('variant').onchange=e=>location.hash=f.task+'/'+e.target.value;
  for(const b of all('[data-video]'))b.onclick=()=>{location.hash=f.task+'/'+b.dataset.video;window.scrollTo(0,0)};
  $('signal').onclick=()=>csv(f.id+'-telemetry.csv',[['tick','phase','thumb_N','index_N','middle_N','ring_N','little_N','cumulative_digit_peak_N','A','B','outside'],...f.samples.map(([t,s,p,n,v])=>[t,s,...p,n,...(v||['','',''])])]);
- wireControls(f,vid,jump);wirePoints(f,jump);wireExperiments(f);wireExperiments(f,true);wireExperiments(f,2);wirePanels(f);wireLoads();activateSensor(eyeData(f));
+ activatePressure202(f);wireControls(f,vid,jump);wirePoints(f,jump);wireExperiments(f);wireExperiments(f,true);wireExperiments(f,2);wireExperiments(f,3);wirePanels(f);wireLoads();activateSensor(eyeData(f));show153(f);
  cancel=()=>{observer.disconnect();cancelAnimationFrame(request);vid.pause();vid.onplay=vid.onpause=vid.ontimeupdate=vid.onseeked=vid.onerror=null;vid.removeAttribute('src');vid.load();if(currentURL)URL.revokeObjectURL(currentURL);currentURL=''};
  vid.onerror=()=>{if(token===seq){$('loading').hidden=false;$('loading').textContent='当前浏览器无法解码这段 H.264 视频'}};
  video(f,token).catch(e=>{if(token===seq){$('loading').hidden=false;$('loading').textContent=e.message}});
@@ -549,6 +757,64 @@ function outcome(x){
  if(x.opened)return x.motions===5?'已开盖 · 稳定性未过':'已开盖 · 少指';
  return '未通过';
 }
+function inventoryView(){
+ const glass=db.cohort;
+ const reached=glass.filter(v=>v.records.some(r=>r.passed));
+ const horizontal=reached.filter(v=>v.records.some(r=>r.passed&&r.pose==='平躺'));
+ const failures=db.rings.flatMap(r=>r.items).filter(x=>x.originalInvalid);
+ const recovered=failures.filter(x=>x.retried);
+ return '<section class="card padded" id="assetCoverage"><div class="row"><h2>玻璃仪器逐件核对</h2>'+download('inventoryCSV','逐次证据')+'</div>'+
+ '<p class="blurb">按资产库里的 29 件玻璃仪器逐一统计。'+reached.length+' 件至少完成过一次五指抓放，其中 '+horizontal.length+' 件完成了平躺姿态的抓放。开发试次和新摆位可能来自同一器型，表中不合并计算成功率。</p>'+
+ '<div class="panelMenu" aria-label="筛选玻璃仪器" role="group">'+[['pending','尚未通过 '+(glass.length-reached.length)],['flat','平躺通过 '+horizontal.length],['passed','至少通过一次 '+reached.length],['all','全部 '+glass.length]].map(([key,name])=>'<button type="button" data-coverage="'+key+'">'+name+'</button>').join('')+'</div>'+
+ '<div id="assetRows"></div><div id="assetInfo" aria-live="polite"></div>'+
+ '<details><summary>单次通过与每档 8/10 的区别</summary><p>一次通过需要完整完成接近、闭合、提起、悬停、横移、放下、撤手和观察，五指在悬停与搬运期间同时有载的时间占比至少 95%，还需通过 60 次重力承载检查。位置评测固定同一手势，3 cm 和 5 cm 各 10 个目标，分别统计。左右手、不同策略和不同姿态互不补分。缺少记录代表尚无经过复核的动态试次。</p>'+
+ (failures.length?'<p>登记批次内 '+failures.length+' 个摆位首次运行出现仿真器错误，'+recovered.length+' 个已用原封不动的计划复跑并核对。每个位置只计一次，原始错误记录随下载保留。</p>':'')+'</details></section>';
+}
+function wireInventory(){
+ const items=db.cohort;
+ const describe=x=>x.records.some(v=>v.passed);
+ const link=m=>m&&db.films.some(t=>t.id===m)?'<a class="plainBtn" href="#move/'+txt(m)+'">看回放 ↗</a>':'—';
+ const unique=arr=>Array.from(new Set(arr)).join('、')||'—';
+ const groupStatus=(row,r)=>{
+  const buckets=db.rings.filter(t=>t.raw===row.asset&&t.radius===r);
+  return buckets.map(v=>{
+   const n=v.items.filter(t=>['done','IK'].includes(t.state)).length,p=v.items.filter(t=>t.ok).length;
+   return txt(v.side.charAt(0))+' · '+(v.soft?'柔性':'原垫')+' '+p+' / '+n+(n===10?' '+tag(p>=8?'达标':'未达标',p>=8):' <small>进行中</small>');
+  }).join('<br>')||'未登记';
+ };
+ function expand(i){
+  const item=items[i],trials=item.records;
+  $('assetInfo').innerHTML='<hr class="rule"><h3>'+txt(item.label)+' · '+trials.length+' 次已复核</h3>'+
+   (trials.length?table(['试次','手别','初始姿态','结果','同载','相对滑移','最大偏角','落点误差','单指峰值','仿真墙钟','回放'],trials.map(r=>[txt(r.id),r.hand,r.pose,tag(r.passed?'通过':'未通过',r.passed),exactPct(r.duty),mm(r.slip),deg(r.tilt),mm(r.landing),fmt(r.peak,2)+' N',clock(r.wall),link(r.movie)])):'<p>尚无通过数据完整性检查的五指动态试次。</p>');
+ }
+ function apply(mode){
+  for(const b of all('[data-coverage]'))b.setAttribute('aria-pressed',String(b.dataset.coverage===mode));
+  $('assetInfo').innerHTML='';
+  const rows=items.flatMap((a,i)=>{
+   if(mode==='passed'&&!describe(a)||mode==='pending'&&describe(a)||mode==='flat'&&!a.records.some(v=>v.passed&&v.pose==='平躺'))return [];
+   const ok=a.records.filter(v=>v.passed);
+   return [['<button type="button" class="plainBtn" data-asset="'+i+'">'+txt(a.label)+'</button>',ok.length?tag('有通过记录',true):a.records.length?tag('未通过',false):'待验证',unique(ok.map(v=>v.hand+'手')),unique(ok.map(v=>v.pose)),groupStatus(a,30),groupStatus(a,50),link(ok.find(v=>v.movie)?.movie)]];
+  });
+  $('assetRows').innerHTML=rows.length?table(['器材 · 查看试次','五指抓放','通过的手别','通过的摆姿','3 cm 通过 / 已判','5 cm 通过 / 已判','示例'],rows):'<p>这一筛选下没有记录。</p>';
+  for(const b of all('[data-asset]'))b.onclick=()=>{expand(Number(b.dataset.asset));$('assetInfo').scrollIntoView({block:'nearest'})};
+ }
+ for(const b of all('[data-coverage]'))b.onclick=()=>apply(b.dataset.coverage);
+ apply('pending');
+ $('inventoryCSV').onclick=()=>csv('ominilab-glass-verified.csv',[['asset','name','trial','side','pose','axis_angle_deg','passed','duty_pct','slip_mm','tilt_deg','landing_mm','peak_N','support_checks','wall_s','issues','native_sha256','asset_sha256','movie'],...items.flatMap(a=>a.records.length?a.records.map(v=>[a.asset,a.label,v.id,v.hand,v.pose,v.angle,v.passed,v.duty,v.slip,v.tilt,v.landing,v.peak,v.checks,v.wall,v.issues.join('|'),v.native,v.source,v.movie]):[[a.asset,a.label]])]);
+}
+function measuredOverview(f){
+ const m=f.metrics;
+ const ids=f.task==='pour'?['aim','wetB','wetTrial3','wetTrial4','pourFirst']:f.task==='cap'?['shiftCap','jammed','longer','pairFive','pairThree']:['gentle','conical','liter','avoid','coil','short50','stemHeavy','stemThree','straight','vol500'];
+ const available=ids.map(k=>db.films.find(t=>t.id===k)).filter(Boolean);
+ if(available.length<2)return '';
+ return '<div class="samples140" role="group" aria-label="相关实测">'+available.map(t=>'<button type="button" data-video="'+txt(t.id)+'" aria-pressed="'+(t.id===f.id)+'">'+txt(getName(t))+'</button>').join('')+'</div>';
+}
+function invalidWater(){
+ const entries=db.pourSet.cases.filter(r=>r.fault);
+ if(!entries.length)return '';
+ return '<p class="blurb">'+entries.map(r=>'第 '+Number(r.id.split('_')[1])+' 组的初次仿真出现 GPU 初始化错误，首次记录无效。'+(r.trial.state==='done'?'表中仅计入相同计划复跑后的记录。':'同计划复跑尚未完成复核。')).join(' ')+'</p>';
+}
+
 function scope(){
  const allCases=db.rings.flatMap(x=>x.items),graded=allCases.filter(x=>['IK','done'].includes(x.state)),valid=graded.filter(x=>x.state==='done'),success=graded.filter(x=>x.ok),size=allCases.length;
  const getCount=r=>r.items.filter(x=>x.state!=='waiting'&&x.state!=='runtime').length;
@@ -558,18 +824,19 @@ function scope(){
  const body=db.rings.map((r,k)=>{
   const n=getCount(r),ok=overview(r),t=r.items.filter(x=>x.state==='done');
   const flags=r.items.map((x,j)=>'<i class="'+(x.state==='waiting'?'':x.state==='runtime'?'norun':x.ok?'yes':'no')+'" title="'+(j+1)+' · '+outcome(x)+'"></i>').join('');
-  return ['<button data-group="'+k+'" class="plainBtn">'+txt(r.title)+'</button>',r.side,r.radius/10+' cm','<div class="chips">'+flags+'</div>',ok+' / '+n,n===r.items.length?'<span class="'+border(ok>=8)+'">'+(ok>=8?'达标':'未达标')+'</span>':'待复测',fmt(median(r.items.map(x=>x.solve_s))*1000,0)+' ms',t.length===10?clock(sum(t,'t')):'—'];
+  return ['<button data-group="'+k+'" class="plainBtn">'+txt(r.title)+'</button>',r.side+' · '+(r.soft?'柔性':'原垫'),r.radius/10+' cm','<div class="chips">'+flags+'</div>',ok+' / '+n,n===r.items.length?'<span class="'+border(ok>=8)+'">'+(ok>=8?'达标':'未达标')+'</span>':'待复测',fmt(median(r.items.map(x=>x.solve_s))*1000,0)+' ms',t.length===10?clock(sum(t,'t')):'—'];
  });
- const rows=allCases.length?table(['型号 · 点开明细','手别','偏移','独立摆位','通过 / 已判定','8/10','规划中位数','10 次累计'],body):'';
+ const rows=allCases.length?table(['型号 · 点开明细','手别与指垫','偏移','独立摆位','通过 / 已判定','8/10','规划中位数','10 次累计'],body):'';
  const history=table(['历史资产','3 cm 最佳批次','5 cm 最佳批次'],db.history.map(v=>[txt(v.name),...v.values.map(([s])=>s==null?'—':'<span class="'+border(s>=8)+'">'+s+' / 10</span>')]));
  const src=db.trials.filter(t=>t.state==='graded');
  const m=src.filter(x=>x.task==='cap'&&x.kind==='open'&&x.motions===5),pk=m.filter(x=>x.functional),rejected=src.filter(x=>!x.ok);
- $('out').innerHTML='<div class="titlebar"><div><h1>泛化复测</h1><p>已知位姿 · 同手重规划 · 3 cm 与 5 cm 分开评测</p></div>'+download('ringExport','下载全部摆位')+'</div><div class="trio"><article class="card padded"><h3>物理复核</h3><h2>'+valid.length+' / '+size+'</h2><p>预登记 '+new Set(db.rings.map(r=>r.asset)).size+' 个型号，每个半径 10 次。</p></article><article class="card padded"><h3>五指完整通过</h3><h2>'+success.length+' / '+graded.length+'</h2><p>仅列已判定条目，尚未完成的批次不报最终成功率。</p></article><article class="card padded"><h3>达到 8/10 的组</h3><h2>'+qualified.length+' / '+db.rings.length+'</h2><p>已完成 '+finished.length+' 组。每组独立统计完整抓放。</p></article></div><section class="card padded"><div class="row"><h2>不同摆位的结果</h2><span class="legend"><span><i></i>通过</span><span><i style="--clr:#de843f"></i>未过</span><span><i style="--clr:#dfe7e9"></i>待复核</span></span></div><p class="blurb">每圈等间隔 10 个方向，起始方位随机，物体额外偏航在 ±6° 内。先固定各工位的中心，随后冻结目标。仅重算同侧机械臂轨迹，不把位姿输入计作视觉识别或未知物体采样。</p>'+rows+'<div id="groupDetail"></div></section>'+
+ $('out').innerHTML='<div class="titlebar"><div><h1>泛化复测</h1><p>已知位姿 · 同手重规划 · 3 cm 与 5 cm 分开评测</p></div>'+download('ringExport','下载全部摆位')+'</div><div class="trio"><article class="card padded"><h3>物理复核</h3><h2>'+valid.length+' / '+size+'</h2><p>涉及 '+new Set(db.rings.map(r=>r.raw)).size+' 款资产，分 '+new Set(db.rings.map(r=>r.group+'/'+r.asset)).size+' 组。每个半径 10 次。</p></article><article class="card padded"><h3>五指完整通过</h3><h2>'+success.length+' / '+graded.length+'</h2><p>仅列已判定条目，尚未完成的批次不报最终成功率。</p></article><article class="card padded"><h3>达到 8/10 的组</h3><h2>'+qualified.length+' / '+db.rings.length+'</h2><p>已完成 '+finished.length+' 组。每组独立统计完整抓放。</p></article></div>'+inventoryView()+'<section class="card padded"><div class="row"><h2>不同摆位的结果</h2><span class="legend"><span><i></i>通过</span><span><i style="--clr:#de843f"></i>未过</span><span><i style="--clr:#dfe7e9"></i>待复核</span></span></div><p class="blurb">每圈等间隔 10 个方向，起始方位随机，物体额外偏航在 ±6° 内。先固定各工位的中心，随后冻结目标。仅重算同侧机械臂轨迹，不把位姿输入计作视觉识别或未知物体采样。</p>'+rows+'<div id="groupDetail"></div></section>'+
  '<section class="card padded"><h2>规划与仿真分别计时</h2>'+blocks([['同手重规划','包含机械臂逆解和工作台间隙检查。场景与模型已载入，起点是给定物体位姿。没有测量未知模型的冷启动。'],['仿真验收','每次从独立 Isaac Sim 进程启动到物理结果保存。10 次累计为逐次实际耗时相加，不含视频制作和等待其他任务的时间。'],['过关标准','每档达到 8/10 才列为达标。每项都检查 60 次静态承力、五垫同载、过载、偏角、悬空、落点与松手稳定。']])+'</section>'+
  visionBoard()+loadStudy(null)+labDetails()+'<details><summary>开发试验与失败原因 · '+db.trials.length+' 条</summary><p>这些实验中改变过抓姿、材料、螺纹碰撞模型或控制器，包含失败和对照。它们不进入上方的预登记复测。五指开盖开发试验在 '+m.length+' 条有效记录中功能通过 '+pk.length+' 条，同时达到五指标准 '+pk.filter(x=>x.ok).length+' 条。运行故障单列。</p><div class="row wraprow"><select id="type" aria-label="筛选开发试验"><option value="cap">旋盖</option><option value="pour">双烧杯</option><option value="move">抓放</option><option value="issues">未过及故障</option></select>'+download('devExport','开发记录')+'</div><div id="development"></div></details>'+
  '<details><summary>30 类仪器的历史覆盖</summary><p>历史表固定于 2026 年 12 月 11 日。这里按旧标准列出各档完整十次批次中的最高通过次数，未完成十次的档位标记为横线。旧记录不包含本轮五个指定指垫同时承力的要求，不能与本轮合并。</p>'+history+'</details>';
+ wireInventory();
  function show(k){
-  const r=db.rings[k];$('groupDetail').innerHTML='<hr class="rule"><div class="row"><h3>'+txt(r.title)+'　·　'+r.radius/10+' cm</h3><small>台面中心 ('+r.center.join(', ')+') mm　·　'+(r.soft?'柔性指垫':'原指垫')+'</small></div>'+table(['序号','方位角','附加偏航','同载','峰值力','偏角','落点误差','重规划','物理用时','结果'],r.items.map(x=>[x.index,deg(x.az),deg(x.yaw),pct(x.duty),x.peak==null?'—':fmt(x.peak,2)+' N',x.tilt==null?'—':deg(x.tilt),x.err==null?'—':mm(x.err),fmt(x.solve_s*1000,0)+' ms',x.t==null?'—':clock(x.t),outcome(x)]));
+  const r=db.rings[k];$('groupDetail').innerHTML='<hr class="rule"><div class="row"><h3>'+txt(r.title)+'　·　'+r.radius/10+' cm</h3><small>台面中心 ('+r.center.join(', ')+') mm　·　'+(r.soft?'柔性指垫':r.requestedPad?'原指垫，配置的柔性参数未加载':'原指垫')+'</small></div>'+table(['序号','方位角','附加偏航','同载','峰值力','偏角','落点误差','重规划','物理用时','结果'],r.items.map(x=>[x.index,deg(x.az),deg(x.yaw),pct(x.duty),x.peak==null?'—':fmt(x.peak,2)+' N',x.tilt==null?'—':deg(x.tilt),x.err==null?'—':mm(x.err),fmt(x.solve_s*1000,0)+' ms',x.t==null?'—':clock(x.t),outcome(x)]));
  }
  all('[data-group]').forEach(b=>b.onclick=()=>{show(+b.dataset.group);$('groupDetail').scrollIntoView({block:'nearest'})});
  function develop(){
@@ -577,7 +844,7 @@ function scope(){
   $('development').innerHTML=table(['记录','物体','手别','参与手指','类型','五垫同载','峰值力','实际用时','结果'],chosen.map(t=>[txt(t.id),txt(t.title),t.side,t.motions,({open:'开盖',pull:'直拉',turn:'单次旋拧',grasp:'抓放',wet:'带液',dry:'空杯'})[t.kind],pct(t.duty),fmt(t.peak,2)+' N',clock(t.time),outcome(t)]));
  }
  wireLoads();wireSight();activateSensor(db.sensor);$('type').onchange=develop;develop();
- $('ringExport').onclick=()=>csv('ominilab-placements.csv',[['asset','hand','radius_mm','center_x_mm','center_y_mm','trial','az_deg','yaw_deg','state','passed','duty_percent','peak_N','max_tilt_deg','landing_error_mm','plan_s','physics_s','status','plan_sha256','receipt_sha256'],...db.rings.flatMap(r=>r.items.map(x=>[r.title,r.side,r.radius,...r.center,x.index,x.az,x.yaw,x.state,x.ok,x.duty,x.peak,x.tilt,x.err,x.solve_s,x.t,outcome(x),x.plan,x.receipt]))]);
+ $('ringExport').onclick=()=>csv('ominilab-placements.csv',[['asset','hand','radius_mm','center_x_mm','center_y_mm','trial','az_deg','yaw_deg','state','passed','duty_percent','peak_N','max_tilt_deg','landing_error_mm','plan_s','physics_s','status','plan_sha256','receipt_sha256','original_runtime_failure','invalid_wall_s','recovered','batch','model','requested_soft','observed_soft','stiffness','damping'],...db.rings.flatMap(r=>r.items.map(x=>[r.title,r.side,r.radius,...r.center,x.index,x.az,x.yaw,x.state,x.ok,x.duty,x.peak,x.tilt,x.err,x.solve_s,x.t,outcome(x),x.plan,x.receipt,x.originalInvalid,x.originalTime,x.retried,r.group,r.raw,!!r.requestedPad,!!r.soft,r.soft?.[0],r.soft?.[1]]))]);
  $('devExport').onclick=()=>csv('ominilab-development.csv',[['id','asset','task','hand','commanded_digits','result','functional','strict_or_control','five_pad_percent','peak_N','tilt_deg','travel_mm','lift_mm','rotation_deg','wall_s','plan_sha256','native_sha256'],...db.trials.map(t=>[t.id,t.title,t.kind,t.side,t.motions,outcome(t),t.functional,t.ok,t.duty,t.peak,t.tilt,t.travel,t.rise,t.turn,t.time,t.plan,t.native])]);
 }
 function route(){
@@ -590,14 +857,14 @@ function route(){
  else{
   const options=db.films.filter(t=>t.task===q);
   if(!options.length){$('out').innerHTML='<div class="boot">本批次没有此类回放。</div>';return}
-  action(options.find(x=>x.id===id)||options[0],options,seq);
+  action(options.find(x=>x.id===id)||options.find(x=>x.id===({cap:"shiftCap",move:"coil",pour:"aim"})[q])||options[0],options,seq);
  }
  $('stamp').textContent='数据快照　'+db.generated.slice(0,10)+'　'+db.generated.slice(11,16)+' UTC';
 }
 async function init(){
  if(window.OL_DATA)db=window.OL_DATA;
  else{const resp=await fetch(root+'report.json',{cache:'no-store'});if(!resp.ok)throw new Error('数据未能解密，请刷新并确认访问权限。');db=await resp.json()}
- if(db.schema!==5||!db.films.length)throw new Error('数据格式与页面版本不一致。');
+ if(db.schema!==6||!db.films.length)throw new Error('数据格式与页面版本不一致。');
  window.addEventListener('hashchange',route);route();
 }
 init().catch(e=>{$('out').innerHTML='<div class="boot">'+txt(e.message)+'</div>'});
