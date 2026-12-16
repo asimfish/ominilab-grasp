@@ -207,6 +207,12 @@ body.ol-locked #dex{display:none!important}
 #dex #sensor65 .hash{overflow-wrap:anywhere}
 @media(max-width:740px){#dex .sGrid,#dex .eyeVals{grid-template-columns:repeat(2,1fr)}#dex #sensor65 small{font-size:11px}#dex .eyeRail{gap:7px}#dex .eyeStep{font-size:12px}#dex #sensor65 h2{font-size:18px}}
 
+#dex #rimOverlay{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+#dex .rimTools{display:flex;gap:4px 14px;flex-wrap:wrap;justify-content:space-between;font-size:14px;color:var(--sub);align-items:center;padding:8px 0}
+#dex .rimTools label{display:inline-flex;align-items:center;gap:7px;cursor:pointer;color:var(--brand)}
+#dex .rimTools input {width:auto;accent-color:var(--brand)}
+@media(max-width:500px){#dex .rimTools{font-size:12px}}
+
 /* The protected shell also loads the lab-wide sheet, which turns every main into a grid.
    Keep tabular overflow inside its own scroll area. */
 #dex main.wrap {display:block;min-width:0;padding:0}
