@@ -1141,6 +1141,24 @@ function invalidWater(){
  return '<p class="blurb">'+entries.map(r=>'第 '+Number(r.id.split('_')[1])+' 组的初次仿真出现 GPU 初始化错误，首次记录无效。'+(r.trial.state==='done'?'表中仅计入相同计划复跑后的记录。':'同计划复跑尚未完成复核。')).join(' ')+'</p>';
 }
 
+function actions348(){
+ const {water,caps,poses}=db.latest,slot=$('actions348');
+ const med=arr=>median(arr).toFixed(2);
+ const exportRows=(id,list)=>$(id).onclick=()=>{const keys=Object.keys(list[0]);csv(id+'.csv',[keys,...list.map(r=>keys.map(k=>r[k]??''))])};
+ const tests=[['小透明瓶 · 五指触觉','small','caps196'],['小透明瓶 · 五指固定','small','caps196static'],['小透明瓶 · 三指对照','small','caps196tri'],['大棕瓶 · 五指调力','amber','index'],['大棕瓶 · 五指原方案','amber','base'],['大透明瓶 · 五指调力','clear','index'],['大透明瓶 · 五指原方案','clear','base']];
+ const score=(q,k)=>q.filter(r=>r[k]).length+'/'+q.length;
+ const capRows=tests.map(([label,bottle,kind])=>{
+  const q=caps.filter(x=>x.bottle===bottle&&x.kind===kind);
+  return [label,...[30,50].flatMap(radius=>{const a=q.filter(x=>x.radius===radius);return [score(a,'opened'),kind==='caps196tri'?'不适用':'<span class="'+border(a.filter(x=>x.strict).length>=8)+'">'+score(a,'strict')+'</span>']})];
+ });
+ const wRows=[30,50].map(mm=>{const q=water.filter(r=>r.radius===mm);return [mm/10+' cm',score(q,'first'),score(q,'passed'),med(q.map(r=>r.solve)),med(q.map(r=>r.sim/60)),Math.max(...q.map(r=>r.optical)).toFixed(2)]});
+ slot.innerHTML='<h2>视觉倾倒　<a href="#pour/guided50">对照回放 ↗</a></h2>'+table(['接收杯偏移','首轮','补测后','规划 ms','仿真 min','最大定位误差 mm'],wRows)+'<p>左手抓 250 mL 烧杯，B 杯沿不同方向偏移，装液 22.4–44.9 mL。每次使用 7+3 帧 RGB，完成两次规划、倾倒和放回。5 cm 有一次显存故障，用同一计划补测。用时为完成试次的中位数。回放是独立对照。</p>'+download('pour348','下载倾倒记录')+
+ '<h2>试剂瓶开盖　<a href="#cap/pairFive">配力对照 ↗</a></h2>'+table(['同位对照','3 cm 开盖','3 cm 五指','5 cm 开盖','5 cm 五指'],capRows)+
+ '<p>左手旋开并持稳空瓶盖，未考核放盖。严格检查旋拧、提盖、移开与观察三个区间，每段五个指垫同时达到 0.05 N 的占比须 ≥95%，盖倾角和手内滑转均 ≤5°。同位对照不重复计入泛化范围。</p>'+download('cap348','下载开盖记录')+
+ '<details><summary>姿态覆盖 · 查看各仪器的历史开发试验</summary><p>按源资产局部 Z 轴与世界竖直方向的夹角分类。含控制器调优、重复摆位和失败。表中为成功数 / 已复核次数，不能用来替代上面的双档验收。倾斜和倒置还缺完整数据。</p>'+table(['仪器','直立','平躺'],poses.map(x=>[txt(db.labels327[x.asset]),x.up,x.flat]))+'</details>';
+ exportRows('pour348',water);exportRows('cap348',caps);
+}
+
 function acceptance(){
  const [assets,groups,rows]=db.acceptance,items=Object.keys(assets),passed=items.filter(k=>groups.some(g=>g.asset===k&&g.passed));
  const tag=x=>'<span class="'+border(x)+'">'+(x?'达标':'未达标')+'</span>';
@@ -1156,8 +1174,8 @@ function acceptance(){
  '<p>选择一款查看所有批次。每款至少一只手在同批次完成双档才计入达标。未测的另一只手不推定通过。已知位姿的路径规划耗时不代表新物体从零采样耗时。</p>'+
  '<div class="buttons"><label>显示范围　<select id="filter327"><option>全部资产</option><option>只看缺口</option><option>只看达标</option></select></label></div><div id="list327"></div><div id="detail327"></div>'+
  '<details><summary>验收规则与统计范围</summary><p>仅统计预先登记的五指抓起、悬停、搬运和放回。规划失败计为失败。运行环境故障只接受原动作计划原位补测，保留原始哈希。等待复核的批次不计入达标。支架抓放单列，首批为本表中首次登记的双档批次。原位调优不能证明陌生器型泛化。</p></details>'+
- '<h2>复杂动作专项</h2><p>'+txt(db.latest.pour)+'　<a href="#pour/guided50">查看视觉倾倒</a></p><p>'+txt(db.latest.cap)+'　<a href="#cap/pairFive">查看开盖配力对照</a></p><p>下方为前一版实验快照，保留其回放与原始批次。当前覆盖率以上表为准。</p>';
- $('out').prepend(box);
+ '<div id="actions348"></div><p id="old348">下方为早期实验快照，保留回放与原始批次。当前覆盖率以上表为准。</p>';
+ $('out').prepend(box);actions348();
  function renderList(){
  const mode=$('filter327').selectedIndex;
  $('list327').innerHTML=table(['资产 · 查看详情','左手 3 / 5 cm','右手 3 / 5 cm','验收'],items.flatMap((k,i)=>{
