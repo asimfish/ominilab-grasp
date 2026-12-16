@@ -180,3 +180,39 @@ body.ol-locked #dex{display:none!important}
 #dex .controls button{height:31px;width:27px;flex-shrink:0}
 #dex .controls input{margin:0 3px}
 }
+
+#dex .panelMenu {display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:4px 0 0}
+#dex .panelMenu button{border-radius:10px;border:1px solid var(--edge);background:#fff;color:var(--sub);font-size:14px;padding:11px 15px;cursor:pointer;font-weight:600}
+#dex .panelMenu button[aria-pressed=true]{background:var(--brand);color:white;border-color:var(--brand)}
+#dex .panelMenu button:focus-visible{outline:3px solid #c47e36;outline-offset:3px}
+#dex #batches [hidden]{display:none!important}
+#dex .pairProof>.tablebox{margin:12px auto}
+@media(max-width:630px){#dex .panelMenu{display:grid;grid-template-columns:1fr 1fr}#dex .panelMenu button{font-size:12px;line-height:1.4;padding:8px 2px;min-height:44px}}
+
+#dex #sensor65 {max-width:100%;min-width:0}
+#dex .eyeMedia {position:relative;overflow:hidden;display:block;background:#142738;border-radius:11px;aspect-ratio:8/3;margin-top:14px}
+#dex #eyeRGB {display:block;width:100%;height:auto}
+#dex .eyeTags {position:absolute;inset:auto 0 0;display:grid;grid-template-columns:1fr 1fr;padding:6px 10px;background:linear-gradient(0deg,rgba(10,20,30,.96),transparent);color:white;font-size:clamp(10px,1.2vw,14px);font-weight:600}
+#dex .eyeRail{align-items:center;display:grid;grid-template-columns:auto 1fr auto;gap:12px;margin-block:12px}
+#dex .eyeRail input{width:100%;min-width:0;accent-color:var(--brand);margin:0}
+#dex .eyeRail button{background:var(--brand);color:white;border:0;padding:10px 17px;border-radius:9px;font-size:14px;cursor:pointer}
+#dex #eyeCount{color:var(--sub);font-size:14px;min-width:53px;text-align:right;font-variant-numeric:tabular-nums}
+#dex .eyeStep{font-size:14px;color:var(--brand);font-weight:650;padding:3px 0}
+#dex .eyeRule{height:1px;background:var(--edge);border:0;margin:15px auto}
+#dex .sGrid,#dex .eyeVals{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+#dex .eyeVals>div,#dex .sGrid>div{min-width:0}
+#dex #sensor65 small{display:block;color:var(--sub);font-size:13px;line-height:1.6}
+#dex #sensor65 strong{display:block;font-size:clamp(14px,1.55vw,19px);font-variant-numeric:tabular-nums;margin-top:3px;line-height:1.3;overflow-wrap:anywhere}
+#dex #sensor65 summary{cursor:pointer;color:var(--brand);font-size:14px;font-weight:600}
+#dex #sensor65 .hash{overflow-wrap:anywhere}
+@media(max-width:740px){#dex .sGrid,#dex .eyeVals{grid-template-columns:repeat(2,1fr)}#dex #sensor65 small{font-size:11px}#dex .eyeRail{gap:7px}#dex .eyeStep{font-size:12px}#dex #sensor65 h2{font-size:18px}}
+
+/* The protected shell also loads the lab-wide sheet, which turns every main into a grid.
+   Keep tabular overflow inside its own scroll area. */
+#dex main.wrap {display:block;min-width:0;padding:0}
+#dex .wrap {padding-inline:0}
+#dex main.wrap > *,#dex details,#dex .tablebox,#dex .theater > *,#dex #batches {min-width:0;max-width:100%}
+#dex details {box-sizing:border-box}
+#dex .tablebox {overflow-x:auto;overscroll-behavior-inline:contain}
+#dex .panelMenu {margin-top:16px}
+@media(max-width:630px){#dex .panelMenu {grid-template-columns:repeat(2,minmax(0,1fr))}#dex .panelMenu button:last-child:nth-child(odd){grid-column:1/-1}}
