@@ -1170,6 +1170,36 @@ function progress426(){
  table(['方法','候选数','纯采样秒','规划秒'],[['全量',sum('full_draws'),t('full_sample_s'),t('full_plan_s')],['按需',sum('lazy_draws'),t('lazy_sample_s'),t('lazy_plan_s')]])+'</details></section>';
 }
 
+function placement551(el){
+ const x=db.latest?.placement551;if(!x)return;
+ const panel=document.createElement('section'),token=seq;
+ panel.id='placement551';
+ panel.innerHTML='<p>100 mL 两档均达标。500 mL 提高净空后仍在复测，两批分开统计。</p>'+
+ '<h3>100 mL 量筒 · 放回误差对照</h3><p>3 cm 偏移，第 1 次。左侧为原轨迹，右侧为腕部补偿后。黄圈标出计划接触点，青色标出实测接触。放回误差从 5.06 mm 降至 2.21 mm，门槛为 5 mm。</p>'+
+ '<button id="front551">正面回放</button> <button id="side551">侧面回放</button> <span id="state551" role="status"></span>'+
+ '<video hidden controls playsinline style="width:100%;max-width:100%" id="film551"></video>'+
+ '<details><summary>查看 3 组同摆位开发复测与五指接触数据</summary><p>两次运行在搬运前的轨迹一致。复测仅用于评估补偿效果，不计入上表。接触记录对应录像中的第一组。</p>'+
+ table(['摆位','原误差','补偿后'],x.pairs.map(r=>[r.trial.split('_')[1]+' mm · '+r.trial.split('_')[2],(+r.baseline_mm).toFixed(2)+' mm',(+r.retest_mm).toFixed(2)+' mm']))+
+ download('points551','下载五指接触数据')+'</details>';
+ el.querySelector('details').before(panel);
+ $('points551').onclick=()=>csv('contacts551.csv',[Object.keys(x.contacts[0]),...x.contacts.map(r=>Object.values(r))]);
+ const v=$('film551'),buttons=[$('front551'),$('side551')],status=$('state551'),before=cancel;
+ let url;
+ cancel=()=>{before();if(url){v.pause();v.removeAttribute('src');v.load();URL.revokeObjectURL(url)}};
+ buttons.forEach((b,i)=>b.onclick=async()=>{
+  buttons.forEach(a=>a.disabled=true);status.textContent='正在校验录像…';
+  const play=!url||!v.paused;v.pause();
+  try{
+   const data=await mediaBytes(x.clips[i],token);if(token!==seq)return;
+   const t=v.currentTime;
+   if(url)URL.revokeObjectURL(url);
+   url=URL.createObjectURL(new Blob([data],{type:'video/mp4'}));
+   v.src=url;v.hidden=false;v.currentTime=t;
+   status.textContent=i?'侧面':'正面';if(play)await v.play().catch(()=>{});
+  }catch(e){status.textContent='加载失败，请重试'}
+  finally{buttons.forEach(a=>a.disabled=false)}
+ });
+}
 function contact511(box){
  const exp=db.latest?.contact511;if(!exp)return;
  const el=document.createElement('section');el.id='contact511';
@@ -1178,14 +1208,14 @@ function contact511(box){
   return rows.filter(r=>r.success).length+' / '+rows.length;
  }
  el.innerHTML='<h2>左手量筒 · 独立新摆位</h2><p>每档计划 10 次，分母仅含已复核的完整结论，包括接近时碰撞中止。快照日期 '+txt(db.generated.slice(0,10))+' UTC。</p>'+
- table(['已知器型','3 cm','5 cm'],[['100 mL','ring484'],['500 mL','ring487']].map(([v,g])=>[v,score(g,30),score(g,50)]))+
+ table(['已知器型','3 cm','5 cm'],[['100 mL','ring484'],['500 mL','ring487'],['500 mL · 提高净空','ring504']].map(([v,g])=>[v,score(g,30),score(g,50)]))+
  '<details><summary>路径筛查耗时 · 同一批 20 条路径</summary><p>逐条检查 205 个关节配置，预热后耗时中位数从 '+exp.old+' ms 降到 '+exp.fast+' ms。最小间距、连杆和路径点逐条复核。此处仅计机械臂与桌面的间距计算。</p></details>'+
  '<h2>右手酒精灯 · 接触高度对照</h2><p>5 cm 偏移，三个已知失败摆位。原试验都在抬升前终止，调整后都完成抓放。这三次开发复测不计入独立验收。</p>'+
  '<label>选择摆位 <select id="choice511"><option value="0">01</option><option value="1">04</option><option value="2">10</option></select></label><p id="stats511"></p>'+
  '<svg viewBox="0 0 800 180" style="width:100%;background:#102632;border-radius:10px" role="img" aria-label="五指接触力随时间变化，纵轴从零到八牛顿"></svg>'+
  '<input id="range511" style="width:100%" aria-label="选择仿真时间" type="range"><p id="at511"></p><div id="digits511" style="display:flex;flex-wrap:wrap;gap:12px;background:#102632;padding:12px;border-radius:8px"></div>'+
  '<p>拖动滑块查看调整后的动作。每秒从 480 个物理步中抽取 60 帧，保留末帧。图中横轴为仿真时间，纵轴为接触力。</p>'+download('export511','下载当前摆位曲线');
- box.querySelector('.trio').after(el);
+ box.querySelector('.trio').after(el);placement551(el);
  const svg=el.querySelector('svg'),slider=$('range511'),colors=['#7af1bf','#ffae62','#88a7ff','#e383ef','#f3ee76'];
  function render(){
   const a=exp.items[+$('choice511').value],v=a.x;
