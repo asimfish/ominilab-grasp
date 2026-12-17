@@ -1170,11 +1170,68 @@ function progress426(){
  table(['方法','候选数','纯采样秒','规划秒'],[['全量',sum('full_draws'),t('full_sample_s'),t('full_plan_s')],['按需',sum('lazy_draws'),t('lazy_sample_s'),t('lazy_plan_s')]])+'</details></section>';
 }
 
+
+function pipette584(el){
+ const exp=db.latest?.pipette584;if(!exp)return;
+ const box=document.createElement('details');box.id='pipette584';
+ box.innerHTML='<summary>平躺移液管 · 对照五指受力、倾角与滑移</summary><p>先选摆位与目标力，再拖动时间轴。点击「首次承力不足」定位低于 0.05 N 的手指。</p><div></div>';
+ el.querySelector('#placement551').after(box);
+ const root=box.querySelector('div').attachShadow({mode:'open'}),prior=cancel;
+ let clean=()=>{};
+ cancel=()=>{box.ontoggle=null;clean();prior()};
+ box.ontoggle=()=>{
+  clean();if(!box.open)return;
+  root.innerHTML="<style>\n*{box-sizing:border-box}:host{display:block;margin:auto;max-width:1050px;padding:10px;color:#153649;background:#f1f6f8;font:16px/1.55 system-ui,sans-serif}\nh1{font-size:clamp(22px,4vw,34px);margin:6px 0}h2{font-size:19px}small{color:#435d70}section{padding:10px;margin-top:16px;background:white;border-radius:14px}\nselect,button{font:inherit;padding:6px 9px;border:1px solid #9ab7c5;color:#12485c;background:white;border-radius:7px;margin:4px;cursor:pointer}\nbutton[aria-pressed=true]{background:#12576a;color:white}table{width:100%;text-align:right;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}td,th{padding:7px;border-bottom:1px solid #dfebed}td:first-child,th:first-child{text-align:left}\ntr.active{background:#e4f4f3}.bad{color:#a83222}.good{color:#007465}canvas{width:100%;height:215px;cursor:crosshair;display:block}input{width:100%;accent-color:#007465}.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.box{flex:1;min-width:88px;background:#eaf5f4;border-radius:8px;padding:10px}.box.bad{background:#ffebe5}summary{cursor:pointer}details{overflow-wrap:anywhere;margin-top:16px}#v{min-height:52px}\n@media(max-width:550px){:host{padding:0}section{padding:6px}thead{display:none}tr{display:grid;grid-template-columns:1fr 1fr;padding:6px 0}td,td:first-child{text-align:left;padding:3px;font-size:13px;border:0;white-space:normal}td:before{display:block;color:#455e6d;font-size:11px}td:nth-child(1):before{content:\"目标力\"}td:nth-child(2):before{content:\"最大倾角\"}td:nth-child(3):before{content:\"五指承力\"}td:nth-child(4):before{content:\"滑移\"}td:nth-child(5):before{content:\"放回误差\"}td:nth-child(6):before{content:\"结论\"}td[colspan]:before{content:\"状态\"}tr{border-bottom:1px solid #ccdbe2}}</style>\n<small>OMINILAB　 /　 ISAAC SIM　 /　 480 Hz</small>\n<h1>平躺移液管 · 五指力控实测</h1>\n左手抓放，40° V 形支架。以下为同摆位开发对照，未计入独立验收。仅完整记录可切换回放。\n<section><div class=\"row\"><label>摆位 <select id=\"pose\"></select></label><span id=\"pick\"></span></div>\n<div style=\"overflow:auto\"><table><thead><tr><th>目标力</th><th>最大倾角</th><th>五指承力</th><th>滑移</th><th>放回误差</th><th>结论</th></tr></thead><tbody></tbody></table></div>\n<small>100% 为原目标力。最大倾角须 ≤ 5°，五指同时承力须 ≥ 95%。结论来自完整抓放验收。</small></section>\n<section><div class=\"row\"><strong id=\"label\"></strong><select aria-label=\"曲线指标\" id=\"metric\"><option value=\"0\">倾角 °</option><option value=\"5\">小指 N</option><option value=\"4\">无名指 N</option><option value=\"3\">中指 N</option><option value=\"2\">食指 N</option><option value=\"1\">拇指 N</option><option value=\"6\">手内滑移 mm</option><option value=\"7\">手内转角 °</option></select></div>\n<canvas aria-label=\"当前试验的原生逐步曲线\"></canvas>\n<input id=\"tick\" type=\"range\" min=\"0\" max=\"3279\" aria-label=\"时间轴\">\n<div class=\"row\"><button id=\"play\">播放</button><button id=\"peak\">最大倾角</button><button id=\"weak\">首次承力不足</button></div>\n<p id=\"v\"></p><div class=\"row\" id=\"digits\"></div>\n<p id=\"info\"></p>\n<small>时间轴从抬升开始计时。红线段标出五指未同时承力的采样步。悬停和搬运合计 2,000 步，每指指垫受力均 ≥ 0.05 N 才计作同时承力。滑移和相对转角以悬停首帧为基准。</small>\n<details><summary>核对原生记录与手势计划</summary><p id=\"proof\"></p><button id=\"save\">导出当前曲线 CSV</button></details></section>\n";
+  const records=exp.records,partial=exp.partial;
+const $=id=>root.getElementById(id),pose=$('pose'),tick=$('tick'),metric=$('metric'),canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d');
+let r,run=0;const f=(x,n=2)=>x.toFixed(n),names=['拇指','食指','中指','无名指','小指'];
+for(const name of [...new Set(records.map(x=>x.name))]){let [,mm,id]=name.split('_');pose.add(new Option(mm+' mm · '+id,name))}
+function stop(){cancelAnimationFrame(run);run=0;$('play').textContent='播放'}
+function show(scale,keep=false){
+ stop();let a=records.filter(x=>x.name===pose.value);r=a.find(x=>x.scale===scale)||a[0];
+ $('pick').innerHTML=a.map(x=>'<button aria-pressed="'+(r===x)+'" data-scale="'+x.scale+'">'+x.scale+'%</button>').join('');
+ root.querySelectorAll('[data-scale]').forEach(b=>b.onclick=()=>show(+b.dataset.scale,true));
+ root.querySelector('tbody').innerHTML=a.map(x=>'<tr class="'+(x===r?'active':'')+'"><td>'+x.scale+'%</td><td>'+f(x.tilt)+'°</td><td>'+f(x.duty*100,2)+'%</td><td>'+f(x.slip,3)+' mm</td><td>'+f(x.landing,3)+' mm</td><td class="'+(x.passed?'good':'bad')+'">'+(x.passed?'通过':x.issues.map(v=>({upright:'倾角超限',five_loaded:'承力不足'}[v]||v)).join('、'))+'</td></tr>').join('');
+ for(const item of partial.filter(x=>x.name===pose.value)){
+ const row=root.querySelector('tbody').insertRow();row.insertCell().textContent=item.scale+'%';let msg=row.insertCell();msg.colSpan=5;msg.textContent=item.reason;
+ }
+ $('label').textContent='目标力 '+r.scale+'%';$('weak').disabled=!r.failed;
+ $('proof').textContent='原生结果 SHA-256　'+r.native+'　计划 SHA-256　'+r.plan+'　运行耗时 '+r.sim+' 秒';
+ $('info').textContent='悬停及搬运中共 '+r.failed+' 步承力不足，累计 '+f(r.failed/480,3)+' 秒。最大手内转角 '+f(r.turn)+'°。';
+ if(!keep)tick.value=r.failed?r.rows.findIndex((v,i)=>i>=1280&&!v[8]):peak();draw()
+}
+function peak(){const y=Math.max(...r.rows.map(z=>z[0]));return r.rows.findIndex(v=>v[0]===y)}
+function draw(){
+ if(!canvas.isConnected)return;
+ let k=+tick.value,m=+metric.value,z=r.rows[k],w=canvas.clientWidth,h=215,D=devicePixelRatio||1;
+ canvas.width=w*D;canvas.height=h*D;ctx.scale(D,D);ctx.font='13px system-ui';let X=i=>40+(w-48)*i/3279;
+ let gate=m===0?5:m<=5?.05:null,start=m>=6?1280:0,top=Math.max(gate||0,...r.rows.map(v=>v[m]))*1.12||1,Y=y=>183-y*149/top;
+ for(const [a,b,n]of [[0,1280,'抬升'],[1280,1760,'悬停'],[1760,3280,'搬运']]){ctx.fillStyle=a===1280?'#dfefee':'#f4f7fa';ctx.fillRect(X(a),26,X(b)-X(a),158);ctx.fillStyle='#234759';ctx.fillText(n,X(a)+3,18)}
+ ctx.fillText(f(top),0,38);ctx.fillText('0',10,183);
+ if(gate!==null){ctx.fillStyle='#bd4e31';ctx.fillRect(X(m?1280:0),Y(gate),X(3279)-X(m?1280:0),1);ctx.fillText(String(gate),0,Y(gate))}
+ ctx.beginPath();ctx.strokeStyle='#00716d';for(let i=start;i<3280;i++){ctx.lineTo(X(i),Y(r.rows[i][m]))}ctx.stroke();
+ ctx.fillStyle='#bf4028';for(let i=1280;i<3280;i++)if(!r.rows[i][8])ctx.fillRect(X(i),188,Math.max(1,w/3279),6);
+ ctx.fillStyle='#142b43';ctx.fillRect(X(k),23,1.5,175);
+ $('v').textContent=(k<1280?'抬升':k<1760?'悬停':'搬运')+' · '+f(k/480,3)+' s · 原生步 '+(r.start+k)+' · 倾角 '+f(z[0])+'°'+(k>=1280?' · 滑移 '+f(z[6],3)+' mm · 相对转角 '+f(z[7])+'°':'');
+ $('digits').innerHTML=names.map((n,i)=>'<div class="box '+(k>=1280&&z[i+1]<.05?'bad':'')+'">'+n+'<br><b>'+f(z[i+1],4)+' N</b></div>').join('')
+}
+function seek(i){stop();tick.value=i;draw()}
+pose.onchange=()=>show(r.scale);tick.oninput=()=>seek(+tick.value);metric.onchange=draw;const observer=new ResizeObserver(draw);observer.observe(canvas);
+canvas.onclick=e=>seek(Math.round((e.offsetX-40)*3279/(canvas.clientWidth-48)));
+$('peak').onclick=()=>{metric.value=0;seek(peak())};
+$('weak').onclick=()=>{let i=r.rows.findIndex((v,k)=>k>=1280&&!v[8]);metric.value=1+r.rows[i].slice(1,6).findIndex(v=>v<.05);seek(i)};
+$('play').onclick=()=>{if(run)return stop();let i=+tick.value===3279?0:+tick.value,t=performance.now();function step(){tick.value=i+Math.floor((performance.now()-t)*.48);draw();if(+tick.value<3279)run=requestAnimationFrame(step);else stop()}step()};
+$('save').onclick=()=>{let lines=['tick,tilt_deg,thumb_N,index_N,middle_N,ring_N,little_N,slip_mm,relative_deg,all_loaded'];r.rows.forEach((v,i)=>lines.push([r.start+i,...v.slice(0,6),...(i>=1280?v.slice(6):['','',''])].join(',')));let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));a.download=r.name+'_'+r.scale+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+pose.value='pipe_30_04_v40';show(85);$('weak').click()
+
+  clean=()=>{clean=()=>{};stop();observer.disconnect();root.replaceChildren()};
+ };
+}
 function placement551(el){
  const x=db.latest?.placement551;if(!x)return;
  const panel=document.createElement('section'),token=seq;
  panel.id='placement551';
- panel.innerHTML='<p>100 mL 两档均达标。500 mL 提高净空后仍在复测，两批分开统计。</p>'+
+ panel.innerHTML='<p>每档测满后，至少 8 次通过才达标。500 mL 提高净空前后分开统计。下方同摆位对照不计入独立验收。</p>'+
  '<h3>100 mL 量筒 · 放回误差对照</h3><p>3 cm 偏移，第 1 次。左侧为原轨迹，右侧为腕部补偿后。黄圈标出计划接触点，青色标出实测接触。放回误差从 5.06 mm 降至 2.21 mm，门槛为 5 mm。</p>'+
  '<button id="front551">正面回放</button> <button id="side551">侧面回放</button> <span id="state551" role="status"></span>'+
  '<video hidden controls playsinline style="width:100%;max-width:100%" id="film551"></video>'+
@@ -1207,15 +1264,15 @@ function contact511(box){
   const rows=db.acceptance[2].filter(r=>r.group===group&&r.mm===mm&&['通过','失败'].includes(r.status));
   return rows.filter(r=>r.success).length+' / '+rows.length;
  }
- el.innerHTML='<h2>左手量筒 · 独立新摆位</h2><p>每档计划 10 次，分母仅含已复核的完整结论，包括接近时碰撞中止。快照日期 '+txt(db.generated.slice(0,10))+' UTC。</p>'+
- table(['已知器型','3 cm','5 cm'],[['100 mL','ring484'],['500 mL','ring487'],['500 mL · 提高净空','ring504']].map(([v,g])=>[v,score(g,30),score(g,50)]))+
+ el.innerHTML='<h2>左右手 · 独立新摆位</h2><p>每档计划 10 次，分母仅含已复核的完整结论，包括接近时碰撞中止。快照日期 '+txt(db.generated.slice(0,10))+' UTC。</p>'+
+ table(['已知器型','3 cm','5 cm'],[['左手 · 100 mL 量筒','ring484'],['左手 · 500 mL 量筒','ring487'],['左手 · 500 mL 提高净空','ring504'],['右手 · 酒精灯','ring507']].map(([v,g])=>[v,score(g,30),score(g,50)]))+
  '<details><summary>路径筛查耗时 · 同一批 20 条路径</summary><p>逐条检查 205 个关节配置，预热后耗时中位数从 '+exp.old+' ms 降到 '+exp.fast+' ms。最小间距、连杆和路径点逐条复核。此处仅计机械臂与桌面的间距计算。</p></details>'+
  '<h2>右手酒精灯 · 接触高度对照</h2><p>5 cm 偏移，三个已知失败摆位。原试验都在抬升前终止，调整后都完成抓放。这三次开发复测不计入独立验收。</p>'+
  '<label>选择摆位 <select id="choice511"><option value="0">01</option><option value="1">04</option><option value="2">10</option></select></label><p id="stats511"></p>'+
  '<svg viewBox="0 0 800 180" style="width:100%;background:#102632;border-radius:10px" role="img" aria-label="五指接触力随时间变化，纵轴从零到八牛顿"></svg>'+
  '<input id="range511" style="width:100%" aria-label="选择仿真时间" type="range"><p id="at511"></p><div id="digits511" style="display:flex;flex-wrap:wrap;gap:12px;background:#102632;padding:12px;border-radius:8px"></div>'+
  '<p>拖动滑块查看调整后的动作。每秒从 480 个物理步中抽取 60 帧，保留末帧。图中横轴为仿真时间，纵轴为接触力。</p>'+download('export511','下载当前摆位曲线');
- box.querySelector('.trio').after(el);placement551(el);
+ box.querySelector('.trio').after(el);placement551(el);pipette584(el);
  const svg=el.querySelector('svg'),slider=$('range511'),colors=['#7af1bf','#ffae62','#88a7ff','#e383ef','#f3ee76'];
  function render(){
   const a=exp.items[+$('choice511').value],v=a.x;
