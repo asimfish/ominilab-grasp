@@ -1183,10 +1183,11 @@ function feedback446(box){
  '<button id="load446" type="button">观看 Isaac Sim 同机位对照 · 17 秒</button><video hidden id="film446" controls playsinline aria-label="左侧为原计划，右侧为修正后轨迹"></video>'+
  '<details><summary>4 个已知失败摆位的开发复测</summary><p>录像按 480 Hz 物理记录每 80 步取一帧，2 倍速播放。失败侧末帧定格，数值取各自最后一步。</p>'+table(['摆位','原误差','修正后','手腕修正 Δx, Δy (mm)'],x.flask.map(r=>[txt(r.id),mm(+r.prior_mm),mm(+r.new_mm),txt(r.correction_mm)]))+download('left446')+'</details>'+
  '<h3>独立新摆位 · 仅统计已复核试次</h3>'+table(['容量瓶','3 cm','5 cm','批次'],[['500 mL','ring429'],['1 L','ring434']].map(([v,g])=>[v,scores(g,30),scores(g,50),g]))+
- '<p>已知器型，接触前给定位姿。两档各测满 10 次后判定。下方总表可查每次结果。</p>'+
+ '<p>已知器型，接触前给定位姿。两款均已独立完成 20 次复测。下方总表可查每次结果。</p>'+download('landing479','下载 40 次分阶段落点')+'<p>松手前有 4 次误差在 5 mm 以内，松手后超限。</p>'+
  '<details><summary>右手烧杯 · 首次 2/10，最多两次累计 8/10</summary><p>5 个已知摆位各施加两个方向的 1 mm 偏移。用首次抓取中最早的三个指垫接触点，与同位成功记录比对，估计平移并修正腕部路径。复位重试通过 6/8，合计 18 次仿真。这组开发实验未计入独立验收。</p>'+
  table(['摆位','偏移 x, y (mm)','首次','重试','估计误差','合计仿真秒'],x.right.map(r=>[txt(r.pose),fmt(+r.dx_mm,2)+', '+fmt(+r.dy_mm,2),r.first_pass==='True'?'通过':'失败',r.attempts==='1'?'无需重试':r.final_pass==='True'?'通过':'失败',mm(+r.error_mm),fmt(+r.physics_s,1)]))+download('right446')+'</details>';
  box.querySelector('.trio').after(root);
+ if(x.landing)$('landing479').onclick=()=>csv('landing479.csv',[Object.keys(x.landing[0]),...x.landing.map(r=>Object.values(r))]);
  for(const [id,data]of [['left446',x.flask],['right446',x.right]])$(id).onclick=()=>csv(id+'.csv',[Object.keys(data[0]),...data.map(r=>Object.values(r))]);
  const button=$('load446'),v=$('film446'),before=cancel;
  let url;
