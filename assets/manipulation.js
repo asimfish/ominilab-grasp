@@ -1170,6 +1170,37 @@ function progress426(){
  table(['方法','候选数','纯采样秒','规划秒'],[['全量',sum('full_draws'),t('full_sample_s'),t('full_plan_s')],['按需',sum('lazy_draws'),t('lazy_sample_s'),t('lazy_plan_s')]])+'</details></section>';
 }
 
+function feedback446(box){
+ const x=db.latest?.feedback446;if(!x)return;
+ const root=document.createElement('section'),token=seq;
+ root.id='feedback446';
+ const scores=(group,mm)=>{
+  const rows=db.acceptance[2].filter(r=>r.group===group&&r.mm===mm&&!['待验','运行故障'].includes(r.status));
+  return rows.length?rows.filter(r=>r.success).length+' / '+rows.length:'待复核';
+ };
+ const pair=x.flask[0];
+ root.innerHTML='<h2>左手容量瓶 · 放置修正</h2><p>500 mL，5 cm 摆位。相同规划在放置前的 10,698 步完全一致。根据搬运末段的指垫接触法线微调手腕，落点误差从 <b>'+mm(+pair.prior_mm)+'</b> 降至 <b>'+mm(+pair.new_mm)+'</b>，限值 5 mm。</p>'+
+ '<button id="load446" type="button">观看 Isaac Sim 同机位对照 · 17 秒</button><video hidden id="film446" controls playsinline aria-label="左侧为原计划，右侧为修正后轨迹"></video>'+
+ '<details><summary>4 个已知失败摆位的开发复测</summary><p>录像按 480 Hz 物理记录每 80 步取一帧，2 倍速播放。失败侧末帧定格，数值取各自最后一步。</p>'+table(['摆位','原误差','修正后','手腕修正 Δx, Δy (mm)'],x.flask.map(r=>[txt(r.id),mm(+r.prior_mm),mm(+r.new_mm),txt(r.correction_mm)]))+download('left446')+'</details>'+
+ '<h3>独立新摆位 · 仅统计已复核试次</h3>'+table(['容量瓶','3 cm','5 cm','批次'],[['500 mL','ring429'],['1 L','ring434']].map(([v,g])=>[v,scores(g,30),scores(g,50),g]))+
+ '<p>已知器型，接触前给定位姿。两档各测满 10 次后判定。下方总表可查每次结果。</p>'+
+ '<details><summary>右手烧杯 · 首次 2/10，最多两次累计 8/10</summary><p>5 个已知摆位各施加两个方向的 1 mm 偏移。用首次抓取中最早的三个指垫接触点，与同位成功记录比对，估计平移并修正腕部路径。复位重试通过 6/8，合计 18 次仿真。这组开发实验未计入独立验收。</p>'+
+ table(['摆位','偏移 x, y (mm)','首次','重试','估计误差','合计仿真秒'],x.right.map(r=>[txt(r.pose),fmt(+r.dx_mm,2)+', '+fmt(+r.dy_mm,2),r.first_pass==='True'?'通过':'失败',r.attempts==='1'?'无需重试':r.final_pass==='True'?'通过':'失败',mm(+r.error_mm),fmt(+r.physics_s,1)]))+download('right446')+'</details>';
+ box.querySelector('.trio').after(root);
+ for(const [id,data]of [['left446',x.flask],['right446',x.right]])$(id).onclick=()=>csv(id+'.csv',[Object.keys(data[0]),...data.map(r=>Object.values(r))]);
+ const button=$('load446'),v=$('film446'),before=cancel;
+ let url;
+ cancel=()=>{before();if(url){v.pause();v.removeAttribute('src');v.load();URL.revokeObjectURL(url)}};
+ button.onclick=async()=>{
+  button.disabled=true;button.textContent='正在校验录像…';
+  try{
+   const data=await mediaBytes(x.movie,token);if(token!==seq)return;
+   url=URL.createObjectURL(new Blob([data],{type:'video/mp4'}));v.src=url;v.hidden=false;button.hidden=true;
+   await v.play().catch(()=>{});
+  }catch(e){button.textContent='加载失败，点击重试';button.disabled=false}
+ };
+}
+
 function acceptance(){
  const [assets,groups,rows]=db.acceptance,items=Object.keys(assets),passed=items.filter(k=>groups.some(g=>g.asset===k&&g.passed));
  const tag=x=>'<span class="'+border(x)+'">'+(x?'达标':'未达标')+'</span>';
@@ -1186,7 +1217,7 @@ function acceptance(){
  '<div class="buttons"><label>显示范围　<select id="filter327"><option>全部资产</option><option>只看缺口</option><option>只看达标</option></select></label></div><div id="list327"></div><div id="detail327"></div>'+
  '<details><summary>验收规则与统计范围</summary><p>仅统计预先登记的五指抓起、悬停、搬运和放回。规划失败计为失败。运行环境故障只接受原动作计划原位补测，保留原始哈希。等待复核的批次不计入达标。支架抓放单列，首批为本表中首次登记的双档批次。原位调优不能证明陌生器型泛化。</p></details>'+
  progress426()+'<div id="actions348"></div><p id="old348">下方为早期实验快照，保留回放与原始批次。当前覆盖率以上表为准。</p>';
- $('out').prepend(box);actions348();
+ $('out').prepend(box);actions348();feedback446(box);
  function renderList(){
  const mode=$('filter327').selectedIndex;
  $('list327').innerHTML=table(['资产 · 查看详情','左手 3 / 5 cm','右手 3 / 5 cm','验收'],items.flatMap((k,i)=>{
