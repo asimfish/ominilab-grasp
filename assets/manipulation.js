@@ -1170,6 +1170,38 @@ function progress426(){
  table(['方法','候选数','纯采样秒','规划秒'],[['全量',sum('full_draws'),t('full_sample_s'),t('full_plan_s')],['按需',sum('lazy_draws'),t('lazy_sample_s'),t('lazy_plan_s')]])+'</details></section>';
 }
 
+function contact511(box){
+ const exp=db.latest?.contact511;if(!exp)return;
+ const el=document.createElement('section');el.id='contact511';
+ function score(group,mm){
+  const rows=db.acceptance[2].filter(r=>r.group===group&&r.mm===mm&&['通过','失败'].includes(r.status));
+  return rows.filter(r=>r.success).length+' / '+rows.length;
+ }
+ el.innerHTML='<h2>左手量筒 · 独立新摆位</h2><p>每档计划 10 次，分母仅含已复核的完整结论，包括接近时碰撞中止。快照日期 '+txt(db.generated.slice(0,10))+' UTC。</p>'+
+ table(['已知器型','3 cm','5 cm'],[['100 mL','ring484'],['500 mL','ring487']].map(([v,g])=>[v,score(g,30),score(g,50)]))+
+ '<details><summary>路径筛查耗时 · 同一批 20 条路径</summary><p>逐条检查 205 个关节配置，预热后耗时中位数从 '+exp.old+' ms 降到 '+exp.fast+' ms。最小间距、连杆和路径点逐条复核。此处仅计机械臂与桌面的间距计算。</p></details>'+
+ '<h2>右手酒精灯 · 接触高度对照</h2><p>5 cm 偏移，三个已知失败摆位。原试验都在抬升前终止，调整后都完成抓放。这三次开发复测不计入独立验收。</p>'+
+ '<label>选择摆位 <select id="choice511"><option value="0">01</option><option value="1">04</option><option value="2">10</option></select></label><p id="stats511"></p>'+
+ '<svg viewBox="0 0 800 180" style="width:100%;background:#102632;border-radius:10px" role="img" aria-label="五指接触力随时间变化，纵轴从零到八牛顿"></svg>'+
+ '<input id="range511" style="width:100%" aria-label="选择仿真时间" type="range"><p id="at511"></p><div id="digits511" style="display:flex;flex-wrap:wrap;gap:12px;background:#102632;padding:12px;border-radius:8px"></div>'+
+ '<p>拖动滑块查看调整后的动作。每秒从 480 个物理步中抽取 60 帧，保留末帧。图中横轴为仿真时间，纵轴为接触力。</p>'+download('export511','下载当前摆位曲线');
+ box.querySelector('.trio').after(el);
+ const svg=el.querySelector('svg'),slider=$('range511'),colors=['#7af1bf','#ffae62','#88a7ff','#e383ef','#f3ee76'];
+ function render(){
+  const a=exp.items[+$('choice511').value],v=a.x;
+  $('stats511').textContent='抓取高度上调 '+a.dz+' mm · 放回误差 '+a.err+' mm · 仿真运行耗时 '+a.s+' 秒';
+  svg.innerHTML='<g fill="white" font-size="16"><text x="6" y="19">8 N</text><text x="6" y="166">0 N</text></g>'+colors.map((color,j)=>'<polyline fill="none" stroke="'+color+'" stroke-width="1.8" points="'+v.map((r,k)=>[46+k*750/(v.length-1),164-r[4+j]*19].join(',')).join(' ')+'"/>').join('')+'<path stroke="white" d="M0 10V164"/>';
+  slider.max=v.length-1;slider.value=v.findIndex(r=>r[1]==='AIR_HOLD');
+  slider.oninput=()=>{
+   const r=v[+slider.value];svg.querySelector('path').setAttribute('transform','translate('+(46+slider.value*750/slider.max)+' 0)');
+   $('at511').textContent=r[0]+' 秒 · '+r[1]+' · 高度变化 '+r[2]+' mm · 倾角 '+r[3]+'°';
+   $('digits511').innerHTML=colors.map((c,i)=>'<span style="color:'+c+'">指 '+(i+1)+'　'+r[i+4]+' N</span>').join('');
+  };slider.oninput();
+  $('export511').onclick=()=>csv(a.id+'.csv',[['time_s','phase','height_mm','tilt_deg','f1_N','f2_N','f3_N','f4_N','f5_N'],...v]);
+ }
+ $('choice511').onchange=render;render();
+}
+
 function feedback446(box){
  const x=db.latest?.feedback446;if(!x)return;
  const root=document.createElement('section'),token=seq;
@@ -1218,7 +1250,7 @@ function acceptance(){
  '<div class="buttons"><label>显示范围　<select id="filter327"><option>全部资产</option><option>只看缺口</option><option>只看达标</option></select></label></div><div id="list327"></div><div id="detail327"></div>'+
  '<details><summary>验收规则与统计范围</summary><p>仅统计预先登记的五指抓起、悬停、搬运和放回。规划失败计为失败。运行环境故障只接受原动作计划原位补测，保留原始哈希。等待复核的批次不计入达标。支架抓放单列，首批为本表中首次登记的双档批次。原位调优不能证明陌生器型泛化。</p></details>'+
  progress426()+'<div id="actions348"></div><p id="old348">下方为早期实验快照，保留回放与原始批次。当前覆盖率以上表为准。</p>';
- $('out').prepend(box);actions348();feedback446(box);
+ $('out').prepend(box);actions348();feedback446(box);contact511(box);
  function renderList(){
  const mode=$('filter327').selectedIndex;
  $('list327').innerHTML=table(['资产 · 查看详情','左手 3 / 5 cm','右手 3 / 5 cm','验收'],items.flatMap((k,i)=>{
