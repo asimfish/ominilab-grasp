@@ -1159,6 +1159,17 @@ function actions348(){
  exportRows('pour348',water);exportRows('cap348',caps);
 }
 
+function progress426(){
+ const x=db.latest.progress426;if(!x)return '';
+ const sum=k=>x.plans.reduce((s,r)=>s+r[k],0), t=k=>sum(k).toFixed(3);
+ const score=i=>{const a=x.right.filter(r=>r.round===i);return a.filter(r=>r.passed).length+' / '+a.length};
+ return '<section id="progress426"><h2>五指抓取优化 · 开发组</h2><p>右手烧杯首轮通过 <b>'+score(1)+'</b>，未通过的摆位按中指和无名指承重调整腕部 0.5 mm，重试通过 <b>'+score(2)+'</b>。这组数据单独统计，不计入上方分档验收。</p>'+
+ '<details><summary>查看右手重试与规划耗时</summary><p>悬停及搬运共 2,000 帧，要求五指同时承重至少 95%。累计 101 帧不达标后提前结束。</p>'+
+ table(['摆位','轮次','切向偏移 mm','峰值 N','物理步','仿真秒','结果'],x.right.map(r=>[r.n,r.round,r.shift,r.peak.toFixed(2),r.steps,r.time.toFixed(1),r.passed?'通过':'指垫承重不足']))+
+ '<p>另取左手烧杯 13 条已能规划的任务，用相同随机种子对照。按需采样跳过评分下界已超过当前最优可行解的方向。两组最终路径一致。下表按组累计，规划包含纯采样，不含物理仿真。</p>'+
+ table(['方法','候选数','纯采样秒','规划秒'],[['全量',sum('full_draws'),t('full_sample_s'),t('full_plan_s')],['按需',sum('lazy_draws'),t('lazy_sample_s'),t('lazy_plan_s')]])+'</details></section>';
+}
+
 function acceptance(){
  const [assets,groups,rows]=db.acceptance,items=Object.keys(assets),passed=items.filter(k=>groups.some(g=>g.asset===k&&g.passed));
  const tag=x=>'<span class="'+border(x)+'">'+(x?'达标':'未达标')+'</span>';
@@ -1174,7 +1185,7 @@ function acceptance(){
  '<p>选择一款查看所有批次。每款至少一只手在同批次完成双档才计入达标。未测的另一只手不推定通过。已知位姿的路径规划耗时不代表新物体从零采样耗时。</p>'+
  '<div class="buttons"><label>显示范围　<select id="filter327"><option>全部资产</option><option>只看缺口</option><option>只看达标</option></select></label></div><div id="list327"></div><div id="detail327"></div>'+
  '<details><summary>验收规则与统计范围</summary><p>仅统计预先登记的五指抓起、悬停、搬运和放回。规划失败计为失败。运行环境故障只接受原动作计划原位补测，保留原始哈希。等待复核的批次不计入达标。支架抓放单列，首批为本表中首次登记的双档批次。原位调优不能证明陌生器型泛化。</p></details>'+
- '<div id="actions348"></div><p id="old348">下方为早期实验快照，保留回放与原始批次。当前覆盖率以上表为准。</p>';
+ progress426()+'<div id="actions348"></div><p id="old348">下方为早期实验快照，保留回放与原始批次。当前覆盖率以上表为准。</p>';
  $('out').prepend(box);actions348();
  function renderList(){
  const mode=$('filter327').selectedIndex;
