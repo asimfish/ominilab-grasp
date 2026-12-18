@@ -1495,6 +1495,29 @@ function angle699(box){
  }
 }
 
+function independent1612(parent,x){
+ if(!x)return;
+ const p=document.createElement('section');p.id='independent1612';
+ const ok=b=>b?'通过':'未通过', num=n=>n==null?'—':n.toFixed(2);
+ const keys=Object.keys(x.files);
+ const stages=x.groups.map(g=>[g.cm+' cm',g.before+'/10',g.hold+'/10',g.placed+'/10','<b>'+g.passed+'/10</b> · '+ok(g.passed>=8)]);
+ p.innerHTML='<h2>增重漏斗 · 独立扰动复测</h2><p>左手五指，质量和惯量增加 30%。已知漏斗，沿用原抓姿计划，另加随机方向的 5 mm 初始偏移。两档分别要求至少 8/10。</p>'+
+ table(['偏移','接触前纠偏','完成承重检查','放回双误差达标','完整通过'],stages)+
+ '<p>各列单独计数。完整通过还要求五指同时承载、姿态稳定和安全撤离。下方录像来自开发集。</p>'+
+ '<details><summary>逐次结果与失败原因</summary><p>放回误差按计划目标和实际起点加搬运距离分别计算，均须 ≤ 5 mm。用时从启动原生仿真算起，含观测与记录，不含抓姿搜索。</p>'+
+ table(['偏移 · 序号','验收','计划 / 实际起点 · mm','五指同载','仿真 · 秒'],x.rows.map(r=>[r.cm+' cm · '+r.i,txt(r.reason),num(r.nominal)+' / '+num(r.actual),num(r.duty*100)+'%',num(r.wall)]))+
+ download(keys[0],'独立复测明细')+'</details>'+
+ '<details><summary>开发集 · 视觉复查与解码速度</summary><p>同一组 10 个条件下，起升前增加三帧观测。只有 '+x.adjust+' 例实际调整了搬运终点。两版结果分别为 '+x.old+'/10 和 '+x.now+'/10。</p>'+
+ download(keys[1],'视觉复查明细')+
+ '<p>另取两个标称负载计划，按相反顺序各跑两种解码器。总耗时含物理推进、解码、相机与记录，受机器负载影响。</p>'+
+ table(['偏移','解码器','总计 / 解码 · 秒','计划误差 · mm','验收'],x.speed.map(r=>[r.cm+' cm',r.fast?'向量化':'原版',num(r.wall)+' / '+num(r.decode),num(r.nominal),txt(r.reason)]))+
+ '<p>同一计划的首帧图像也可能有差异。单次提速不能证明通过率保持不变。</p>'+download(keys[2],'耗时分解')+download(keys[3],'完整验收明细')+'</details>'+
+ '<details><summary>双刚体套管 · 小指承载</summary><p>温度计套管与盖子各自自由运动。改变小指尚未承载时的闭合步长，记录搬运时指力达到 0.05 N 的时间占比。</p>'+
+ table(['步长 · rad','小指承载','最大相对转角','验收'],x.sleeve.map(r=>[r.step,num(r.duty*100)+'%',num(r.angle)+'°',ok(r.passed)]))+download(keys[4],'套管复核记录')+'</details>';
+ parent.before(p);
+ for(const key of keys)$(key).onclick=()=>{const a=document.createElement('a');a.download=key+'.csv';a.href=URL.createObjectURL(new Blob(['\ufeff',x.files[key]],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+}
+
 function current1590(parent,x){
  if(!x)return;
  const p=document.createElement('section');p.id='current1590';
@@ -1581,7 +1604,7 @@ function current1524(parent,x){
  '<video id="film1524" style="width:100%;height:auto;max-width:1100px" playsinline hidden controls></video><p id="status1524" role="status">点击阶段播放。俯视图取自当次相机，双视角由同一条 Isaac Sim 轨迹重渲染。</p>'+
  '<div id="trace1524" hidden><canvas style="width:100%;height:145px;cursor:crosshair" aria-label="五指力曲线，点击定位"></canvas><input id="step1524" style="width:100%;margin:0;box-sizing:border-box" aria-label="仿真步" type="range" min="0" max="13807" value="0"><p id="forces1524"></p></div>'+
  '<p>悬停和搬运的 2000 步中，五个指垫每步均达到 0.05 N。手内最大位移 0.016 mm，最大相对转角 0.034°。视频每帧对应 16 个仿真步。</p>'+dl(0)+dl(1)+dl(2)+'<p>原生记录 '+txt(x.source.native.slice(0,16))+'</p>';
- parent.before(p);pairs1540(p,x.pairs);current1590($('pairs1540'),x.heavy);
+ parent.before(p);pairs1540(p,x.pairs);current1590($('pairs1540'),x.heavy);independent1612($('current1590'),x.independent);
  for(const k of keys)$(k).onclick=()=>{const a=document.createElement('a');a.download=k+'.csv';a.href=URL.createObjectURL(new Blob(['\ufeff',x.files[k]],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
  const token=seq,old=cancel,v=$('film1524'),state=$('status1524'),slider=$('step1524'),plot=p.querySelector('canvas'),colors=['#00765c','#2163ad','#bd441b','#8649ac','#96510b'];
  let url=null,version=0,data=null,back=null,idx=0;
