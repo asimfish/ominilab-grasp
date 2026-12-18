@@ -409,3 +409,8 @@ body.ol-locked #dex{display:none!important}
  #dex :is(#study1238,#edge1275) table{table-layout:fixed;white-space:normal;font-size:12px}
  #dex :is(#study1238,#edge1275) :is(td,th){padding:6px 2px;white-space:normal}
 }
+#loop1342 .sensors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:8px}
+#loop1342 figure{margin:0}
+#loop1342 figure div{position:relative}
+#loop1342 figure img{display:block;width:100%}
+#loop1342 figure i{position:absolute;width:8%;aspect-ratio:1;border:2px solid #ff526b;border-radius:50%;transform:translate(-50%,-50%)}

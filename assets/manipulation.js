@@ -1495,6 +1495,30 @@ function angle699(box){
  }
 }
 
+function loop1342(box,x){
+ const l=x?.loop;if(!l)return;
+ const r=l.rows,p=document.createElement('section');p.id='loop1342';
+ const rate=(rows,key='status')=>rows.filter(a=>a[key]==='passed').length+' / '+rows.length;
+ const get=(key,name)=>download(key+'1342',name);
+ const summary=rows=>rate(rows.filter(v=>['passed','failed','no_path'].includes(v.status)))+'，待验 '+rows.filter(v=>!['passed','failed','no_path'].includes(v.status)).length;
+ const sec=k=>fmt(r.reuse.reduce((a,v)=>a+Number(v[k]),0),3);
+ p.innerHTML='<h2>五指抓放 · 最新复测</h2><p>漏斗额外偏移 3 mm 后，首次放回失败。末两帧位置一致时执行纠偏，同一摆位复测通过。以下为开发对照。</p>'+
+ table(['漏斗视觉策略','估计误差','目标落点误差','完整抓放'],r.offset.map((v,i)=>[i?'末两帧一致':'三帧不一致，未修正',mm(+v.error_mm),mm(+v.nominal_landing_mm),tag(i?'通过':'失败',!!i)]))+
+ '<details><summary>查看相机输入与纠偏时刻</summary><div class="sensors"></div><p>红圈标出检测中心。第 512 步修正 (+1.08, −4.11) mm。落点按名义搬运目标计算。另有三个已知摆位经过在线视觉修正，完整抓放通过 '+rate(r.rgb)+'，其中两个原先失败。</p>'+get('offset','偏移对照')+get('rgb','原摆位')+'</details>'+
+ '<details><summary>移液器 · 三种松手策略</summary>'+table(['偏移','原策略','退指并同步松夹','只提前退指'],[30,50].map(n=>[n/10+' cm',...['original','paired','clear'].map(k=>rate(r.pipe.filter(v=>+v.mm===n),k))]))+'<p>同一批摆位配对。5 cm 第 07 组恢复，第 09 组松手后倾角增至 5.79°，仍需优化。</p>'+get('pipe','逐组对照')+'</details>'+
+ '<details><summary>泛化 · 新摆位与未解决器型</summary><p>按已判定次数计算，含无路径。右手棕色试剂瓶新摆位通过 '+summary(r.hold)+'。此前六个失败摆位已在开发复测恢复，未并入新摆位。左手横放蛇形冷凝管 +14° 至 +23° 通过 '+summary(r.coil)+'。</p><p>小烧杯左右手共 12 组修正后仍未通过几何门槛，未进入动态验证。</p>'+get('hold','试剂瓶新摆位')+get('amber','旧失败组')+get('coil','冷凝管')+get('cup','小烧杯拟合')+'</details>'+
+ '<details><summary>效率 · 已知试剂瓶的候选复用</summary><p>5 个摆位的候选生成与网格拟合累计从 '+sec('fresh_s')+' 秒降至 '+sec('cache_including_build_s')+' 秒，包含首次建库。每组 2048 个候选，复用前后选中方案一致。该计时不含路径求解与仿真，不能代表陌生器型首次采样速度。</p>'+get('reuse','配对计时')+'</details>';
+ box.querySelector('.trio').after(p);
+ for(const a of l.pics){
+  const fig=document.createElement('figure'),img=new Image(),mark=document.createElement('i'),cap=document.createElement('figcaption');
+  img.src='data:image/jpeg;base64,'+a.jpg;img.alt='漏斗原生相机第 '+a.step+' 步';cap.textContent='第 '+a.step+' 步';
+  mark.style.left=a.center[0]/6.4+'%';mark.style.top=a.center[1]/4.8+'%';
+  const wrap=document.createElement('div');wrap.append(img,mark);fig.append(wrap,cap);p.querySelector('.sensors').append(fig);
+ }
+ for(const [k,a] of Object.entries(r)){
+  const keys=Object.keys(a[0]);$(k+'1342').onclick=()=>csv(k+'1342.csv',[keys,...a.map(v=>keys.map(f=>v[f]))]);
+ }
+}
 function edge1275(box,x){
  const e=x?.edge;if(!e)return;
  const panel=document.createElement('section');panel.id='edge1275';
@@ -1684,7 +1708,7 @@ function acceptance(){
  '<div class="buttons"><label>显示范围　<select id="filter327"><option>全部资产</option><option>只看缺口</option><option>只看达标</option></select></label></div><div id="list327"></div><div id="detail327"></div>'+
  '<details><summary>验收规则与统计范围</summary><p>仅统计预先登记的五指抓起、悬停、搬运和放回。规划失败计为失败。运行环境故障只接受原动作计划原位补测，保留原始哈希。等待复核的批次不计入达标。支架抓放单列，首批为本表中首次登记的双档批次。原位调优不能证明陌生器型泛化。</p>'+download('history1114','下载各批重复摆位数')+'</details>'+
  progress426()+'<div id="actions348"></div><p id="old348">下方为早期实验快照，保留回放与原始批次。当前覆盖率以上表为准。</p>';
- $('out').prepend(box);actions348();feedback446(box);contact511(box);angle699(box);results819(box);review1114(box,review);pilot1150(box,review?.pilot);bench1206(box,review);study1238(box,review);edge1275(box,review);
+ $('out').prepend(box);actions348();feedback446(box);contact511(box);angle699(box);results819(box);review1114(box,review);pilot1150(box,review?.pilot);bench1206(box,review);study1238(box,review);edge1275(box,review);loop1342(box,review);
  function renderList(){
  const mode=$('filter327').selectedIndex;
  $('list327').innerHTML=table(['资产 · 查看详情','左手 3 / 5 cm','右手 3 / 5 cm','验收'],items.flatMap((k,i)=>{
@@ -1754,6 +1778,17 @@ function route(){
 async function init(){
  if(window.OL_DATA)db=window.OL_DATA;
  else{const resp=await fetch(root+'report.json',{cache:'no-store'});if(!resp.ok)throw new Error('数据未能解密，请刷新并确认访问权限。');db=await resp.json()}
+ if(db.base1275){
+  const key=db.base1275;
+  if(!/^[a-f0-9]{64}$/.test(key))throw Error('复测版本无效');
+  const r=await fetch(root+'../dex-'+key.slice(0,14)+'/report.json',{cache:'no-store'});
+  if(!r.ok)throw Error('请登录以查看配对记录');
+  const body=await r.arrayBuffer();
+  if(await digest(body)!==key)throw Error('复测数据校验失败');
+  const prior=JSON.parse(new TextDecoder().decode(body));
+  if(prior.base1206!==db.base1206)throw Error('基准版本不一致');
+  prior.loop=db.loop;prior.generated=db.generated;db=prior;
+ }
  if(db.base1206){
   const key=db.base1206;
   if(!/^[a-f0-9]{64}$/.test(key))throw Error('数据版本无效');
@@ -1772,7 +1807,7 @@ async function init(){
    return updated;
   });
   if(changes.size)throw Error('摆位编号不匹配');
-  review.bench.movie.folder=folder;review.study=db.study;review.edge=db.edge;prior.generated=db.generated;db=prior;
+  review.bench.movie.folder=folder;review.study=db.study;review.edge=db.edge;review.loop=db.loop;prior.generated=db.generated;db=prior;
  }
  if(db.base1150){
   const token=db.base1150;
