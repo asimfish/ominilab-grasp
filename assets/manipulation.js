@@ -1321,6 +1321,42 @@ function feedback446(box){
  };
 }
 
+function results819(box){
+ const a=db.latest?.results819;if(!a)return;
+ const p=document.createElement('details');p.id='results819';
+ const done=a.drops.filter(x=>x.native),num=(n,d=2)=>Number(n).toFixed(d);
+ const ratio=rows=>rows.filter(r=>r.passed==='True'||r.status==='passed').length+'/'+rows.length;
+ const med=k=>{const v=a.bench.map(r=>Number(r[k])).sort((x,y)=>x-y),i=v.length/2;return num((v[i-1]+v[i])/2,3)};
+ const pipe=(yaw,r)=>a.pipes.filter(x=>+x.yaw===yaw&&+x.radius===r);
+ const fit=(rows,k)=>{const good=rows.filter(x=>x[k]==='True');return ratioFit(good,rows)+' · '+new Set(good.map(r=>r.pose)).size+' 姿态'};
+ const ratioFit=(good,rows)=>good.length+'/'+rows.length;
+ p.innerHTML='<summary>最新验收 · 横放移液管 '+a.pipes.length+' 次，柔性滴管已复核 '+done.length+'/'+a.drops.length+'</summary>'+
+ '<p>快照时间 '+txt(db.generated.slice(0,16).replace('T',' '))+' UTC。这里只比较指定姿态，不重复计入资产总数。</p>'+
+ '<h3>左手横放移液管 · Isaac Sim 完整抓放</h3>'+
+ table(['中心朝向','偏移 3 cm','偏移 5 cm'],[20,32].map(y=>[y+'°',ratio(pipe(y,30)),ratio(pipe(y,50))]))+
+ '<p>每格须独立达到 8/10。两个朝向都未通过双档验收。</p>'+download('pipes819','逐次抓放记录')+
+ '<h3>柔性滴管 · 独立测试</h3><p>已复核样本通过 '+ratio(done)+'，另有 '+(a.drops.length-done.length)+' 次待复核。松手后的终态偏角上限为 5°。</p>'+
+ table(['偏移 / 编号','规划 / 仿真（秒）','终态偏角','结果'],done.map(r=>[r.radius_mm/10+' cm / '+txt(r.trial.slice(-2)),num(r.total_plan_s,3)+' / '+num(r.sim_s),num(r.end_deg)+'°',r.status==='passed'?'通过':'失败']))+
+ download('drops819','下载计划、计时与接触数据')+
+ '<details><summary>开发对照 · 组合资产、搜索速度和拇指控制</summary>'+
+ '<h3>组合资产 · 完整抓放通过 '+ratio(a.assemblies)+'</h3>'+
+ table(['资产 / 角度','预载帧','峰值力 N','末阶段'],a.assemblies.map(r=>[(r.trial.startsWith('sample')?'样品管':'套筒')+' '+Number(r.trial.split('_')[1])+'°',txt(r.preload)+'/10',num(r.peak_N,3),txt(r.last)]))+
+ '<p>预载完成后仍可能在起抬时超力。样品管出现塞体分离和求解器警告，保留失败记录。</p>'+download('assemblies819','组合资产原生记录')+
+ '<h3>规划效率 · 静态检查</h3><p>同一批 '+a.bench.length+' 个候选，预热后复查耗时中位数从 '+med('baseline_s')+' 秒降到 '+med('optimized_s')+' 秒。检查结果逐项一致。该计时不含启动、采样、逆运动学及动态仿真。</p>'+
+ download('bench819','复查耗时对照')+
+ '<p>每个姿态从同一参考抓姿生成五个候选。下表显示静态合格候选数和至少有一个合格候选的姿态数。</p>'+
+ table(['资产','修正前','修正后'],['sleeve','sample'].map((id,i)=>{const rows=a.fit.filter(r=>r.asset===id);return [i?'样品管':'套筒',fit(rows,'after'),fit(rows,'corrected_pass')]}))+
+ download('fit819','候选拟合记录')+
+ '<h3>拇指控制 · 同偏移配对</h3>'+
+ table(['偏移 mm','闭合','峰值 N','落点误差 mm'],a.thumb.map(r=>[r.trial.includes('adj1')?'0.85':'1.25',r.trial.endsWith('fast')?'加速':'对照',num(r.peak_N,4),num(r.landing_mm,3)]))+
+ '<p>两组加速后的峰值力略降，但落点误差都增加了。还不能据此认定抓放更稳定。</p>'+download('thumb819','拇指控制对照')+'</details>';
+ box.querySelector('.trio').after(p);
+ for(const [key,rows] of Object.entries(a)){
+  const keys=Object.keys(rows[0]);
+  $(key+'819').onclick=()=>csv(key+'819.csv',[keys,...rows.map(x=>keys.map(k=>x[k]))]);
+ }
+}
+
 function angle699(box){
  const a=db.latest?.angle699;if(!a)return;
  const panels=document.createElement('details');panels.id='angles699';
@@ -1335,7 +1371,7 @@ function angle699(box){
  const wins=r=>r.filter(x=>x.status==='passed').length;
  const rate=(100*(1-sums(b,'new_s')/old)).toFixed(1);
  const tests=[f,...t];
- panels.innerHTML='<summary>横放移液管 · 3 cm 通过 '+wins(rows[0])+'/10，5 cm 通过 '+wins(rows[1])+'/10　查看逐次结果与柔性滴管对照</summary>'+
+ panels.innerHTML='<summary>早期对照 · 横放移液管 20° · 3 cm 通过 '+wins(rows[0])+'/10，5 cm 通过 '+wins(rows[1])+'/10　查看逐次结果与柔性滴管对照</summary>'+
  '<h3>左手抓放 · 20° 中心朝向</h3><p>Isaac Sim 完整抓放。两档都需要至少 8/10，当前 5 cm 还差两次。用时为逐次累加，规划含拟合和避碰，仿真单独计时。</p>'+
  table(['偏移','通过','规划','仿真'],rows.map((r,i)=>[(3+i*2)+' cm',wins(r)+'/10',sums(r,'plan_s').toFixed(2)+' 秒',sums(r,'sim_s').toFixed(1)+' 秒']))+
  rows.map((r,i)=>'<p>'+(3+i*2)+' cm 失败项 · '+r.filter(x=>x.status==='failed').map(x=>'第 '+Number(x.n)+' 次 '+[['upright','倾角超限'],['five_loaded','五指承力不足'],['release','松手失败']].filter(([k])=>x.reason.includes(k)).map(x=>x[1]).join('、')).join('，')+'</p>').join('')+
@@ -1371,7 +1407,7 @@ function acceptance(){
  '<div class="buttons"><label>显示范围　<select id="filter327"><option>全部资产</option><option>只看缺口</option><option>只看达标</option></select></label></div><div id="list327"></div><div id="detail327"></div>'+
  '<details><summary>验收规则与统计范围</summary><p>仅统计预先登记的五指抓起、悬停、搬运和放回。规划失败计为失败。运行环境故障只接受原动作计划原位补测，保留原始哈希。等待复核的批次不计入达标。支架抓放单列，首批为本表中首次登记的双档批次。原位调优不能证明陌生器型泛化。</p></details>'+
  progress426()+'<div id="actions348"></div><p id="old348">下方为早期实验快照，保留回放与原始批次。当前覆盖率以上表为准。</p>';
- $('out').prepend(box);actions348();feedback446(box);contact511(box);angle699(box);
+ $('out').prepend(box);actions348();feedback446(box);contact511(box);angle699(box);results819(box);
  function renderList(){
  const mode=$('filter327').selectedIndex;
  $('list327').innerHTML=table(['资产 · 查看详情','左手 3 / 5 cm','右手 3 / 5 cm','验收'],items.flatMap((k,i)=>{
@@ -1441,6 +1477,18 @@ function route(){
 async function init(){
  if(window.OL_DATA)db=window.OL_DATA;
  else{const resp=await fetch(root+'report.json',{cache:'no-store'});if(!resp.ok)throw new Error('数据未能解密，请刷新并确认访问权限。');db=await resp.json()}
+ if(db.base819){
+  const token=db.base819;
+  if(!/^[a-f0-9]{64}$/.test(token))throw new Error('无效的数据版本');
+  const response=await fetch(root+'../dex-'+token.slice(0,14)+'/report.json',{cache:'no-store'});
+  if(!response.ok)throw new Error('请重新登录以查看历史回放');
+  const buf=await response.arrayBuffer();
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),x=>x.toString(16).padStart(2,'0')).join('');
+  if(digest!==token)throw new Error('回放清单校验失败');
+  const data=JSON.parse(new TextDecoder().decode(buf));
+  if(data.base819||data.parent327!==db.parent327||JSON.stringify(data.films)!==JSON.stringify(db.films))throw new Error('验收报告版本不匹配');
+  data.generated=db.generated;data.latest.results819=db.latest.results819;db=data;
+ }
  if(db.parent327){
   const token=db.parent327;
   if(!/^[a-f0-9]{64}$/.test(token))throw new Error('无效的数据版本');
