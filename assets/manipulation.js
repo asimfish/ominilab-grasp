@@ -1321,6 +1321,36 @@ function feedback446(box){
  };
 }
 
+function angle699(box){
+ const a=db.latest?.angle699;if(!a)return;
+ const panels=document.createElement('details');panels.id='angles699';
+ const sums=(rows,k)=>rows.reduce((s,x)=>s+Number(x[k]),0);
+ const batches=['previous','replay','new36'].map(g=>a.search.filter(r=>r.group===g));
+ const old=sums(batches[0],'wall_s'),now=sums(batches[1],'wall_s');
+ const group=['32° · 三轮搜索','32° · 先换角度','36° · 新摆位'];
+ const done=a.native.filter(x=>x.native);
+ const f=a.flex.find(x=>x.trial==='drop3_b125_base');
+ const rate=(100*(1-now/old)).toFixed(1);
+ panels.innerHTML='<summary>横放移液管 · 改变接近角后，规划耗时减少 '+rate+'%　查看五指实测</summary>'+
+ '<h3>规划效率 · 左手绕管轴换角度</h3><p>每组 3 cm 和 5 cm 各 10 次。前两组复用相同摆位，第三组改变中心朝向并使用新的随机偏移。三组都使用同一器型。</p>'+
+ table(['中心朝向与策略','有路径','求解次数','累计规划时间'],batches.map((b,i)=>[group[i],b.filter(x=>x.path==='True').length+' / '+b.length,sums(b,'attempts'),sums(b,'wall_s').toFixed(2)+' 秒']))+
+ '<p>首轮无解时，原流程先扩大轴向搜索，再改变接近角。新流程优先尝试不同角度。计时含接触拟合与避碰，不含启动和物理仿真。两次 32° 规划有 '+batches[1].filter(x=>x.same_seed_plan==='False').length+' 条机械臂轨迹不同，需重新验收。</p>'+
+ download('angleData699','逐次规划记录')+
+ '<h3>Isaac Sim 抓放 · 独立的 20° 组</h3><p>以下结果来自另一组摆位。每档需通过至少 8 次，未完成的批次暂不计入总验收。</p>'+
+ table(['偏移','已通过','已失败','待复核','已复核仿真用时'],[30,50].map(mm=>{
+ const rows=done.filter(x=>Number(x.radius_mm)===mm);
+ return [mm/10+' cm',rows.filter(x=>x.status==='passed').length,rows.filter(x=>x.status==='failed').length,10-rows.length,sums(rows,'sim_s').toFixed(1)+' 秒'];
+ }))+
+ download('nativeData699','抓放与受力记录')+
+ '<h3>失败分析 · GPU 柔性滴管</h3><p>在一次完整抓放中，五指在悬停和搬运时同时承力的帧占 '+(100*Number(f.five)).toFixed(1)+'%，落点误差 '+Number(f.landing_mm).toFixed(2)+' mm。预载结束时已倾斜 '+Number(f.preload_deg).toFixed(2)+'°，运输阶段最大倾角 '+Number(f.max_tilt).toFixed(2)+'°，超过 5°，判定失败。</p>'+
+ download('flexData699','滴管逐次结果')+'<p>数据快照 · '+txt(db.generated.slice(0,16).replace('T',' '))+' UTC</p>';
+ box.querySelector('.trio').after(panels);
+ for(const [id,rows] of [['angle',a.search],['native',a.native],['flex',a.flex]]){
+  const keys=Object.keys(rows[0]);
+  $(id+'Data699').onclick=()=>csv(id+'699.csv',[keys,...rows.map(x=>keys.map(k=>x[k]))]);
+ }
+}
+
 function acceptance(){
  const [assets,groups,rows]=db.acceptance,items=Object.keys(assets),passed=items.filter(k=>groups.some(g=>g.asset===k&&g.passed));
  const tag=x=>'<span class="'+border(x)+'">'+(x?'达标':'未达标')+'</span>';
@@ -1337,7 +1367,7 @@ function acceptance(){
  '<div class="buttons"><label>显示范围　<select id="filter327"><option>全部资产</option><option>只看缺口</option><option>只看达标</option></select></label></div><div id="list327"></div><div id="detail327"></div>'+
  '<details><summary>验收规则与统计范围</summary><p>仅统计预先登记的五指抓起、悬停、搬运和放回。规划失败计为失败。运行环境故障只接受原动作计划原位补测，保留原始哈希。等待复核的批次不计入达标。支架抓放单列，首批为本表中首次登记的双档批次。原位调优不能证明陌生器型泛化。</p></details>'+
  progress426()+'<div id="actions348"></div><p id="old348">下方为早期实验快照，保留回放与原始批次。当前覆盖率以上表为准。</p>';
- $('out').prepend(box);actions348();feedback446(box);contact511(box);
+ $('out').prepend(box);actions348();feedback446(box);contact511(box);angle699(box);
  function renderList(){
  const mode=$('filter327').selectedIndex;
  $('list327').innerHTML=table(['资产 · 查看详情','左手 3 / 5 cm','右手 3 / 5 cm','验收'],items.flatMap((k,i)=>{

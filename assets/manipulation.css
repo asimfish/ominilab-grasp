@@ -371,3 +371,11 @@ body.ol-locked #dex{display:none!important}
 #feedback446 [hidden]{display:none}
 #feedback446 button{white-space:normal;height:auto;max-width:100%}
 #feedback446 details{margin:12px 0}
+#dex #angles699{margin:16px 0}
+#dex #angles699 h3{margin:20px 0 10px}
+@media(max-width:540px){
+ #dex #angles699 table{table-layout:fixed;white-space:normal;min-width:0}
+ #dex #angles699 :is(td,th){padding:9px 2px;font-size:12px;overflow-wrap:anywhere;white-space:normal}
+ #dex #angles699 :is(td,th):last-child{width:27%}
+ #dex #angles699 .tablebox:first-of-type :is(td,th):first-child{width:31%}
+}
