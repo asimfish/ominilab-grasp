@@ -385,3 +385,11 @@ body.ol-locked #dex{display:none!important}
 #therm878 select{max-width:100%;padding:7px;border-radius:6px;font:inherit}
 #therm878 svg{width:100%;max-width:720px;display:block;fill:#29465a;font:16px sans-serif}
 #therm878 figure span{white-space:nowrap}
+#dex #pilot1150{margin:18px 0;min-width:0;overflow-wrap:anywhere}
+#dex #pilot1150 details{border:1px solid var(--edge);border-radius:12px;padding:14px;margin:12px 0;min-width:0}
+#dex #pilot1150 summary{font-weight:650;cursor:pointer;color:var(--brand)}
+#dex #pilot1150 h3{margin-top:24px}
+#dex #pilot1150 p{line-height:1.65;font-size:14px;color:var(--sub);margin:10px 0}
+#dex #pilot1150 .buttons{display:flex;gap:7px;flex-wrap:wrap}
+#dex #film1150{height:auto;aspect-ratio:1664/976;border-radius:9px}
+@media(max-width:480px){#dex #pilot1150 details{padding:9px}}

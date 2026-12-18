@@ -1495,6 +1495,66 @@ function angle699(box){
  }
 }
 
+function pilot1150(box,z){
+ if(!z)return;
+ const panel=document.createElement('section');panel.id='pilot1150';
+ const num=(v,d=2)=>v===''||v==null?'—':Number(v).toFixed(d);
+ const labels=['HARIO B30','横放旋光管','pH 电极'];
+ const first=[...new Set(z.first.map(r=>r.asset))].map((key,i)=>{
+  const a=z.first.filter(r=>r.asset===key),mc=a.filter(r=>r.pure_mc_s!=='');
+  return [labels[i],mc.length,a.filter(r=>r.status==='route_ready').length,a.filter(r=>r.passed==='True').length+' / '+a.length,num(median(mc.map(r=>+r.pure_mc_s))),num(median(a.map(r=>+r.attempt_s))),num(median(a.filter(r=>r.wall_s).map(r=>+r.wall_s)),1)]
+ });
+ const dev=['first','top_A','top_B'].map((k,i)=>{
+  const a=z.tube.filter(r=>r.condition===k);
+  return [['侧向初始化','上方接近','换侧并调整指垫分布'][i],a.filter(r=>r.status!=='no_material_fit').length,a.filter(r=>r.status==='route_ready').length,a.filter(r=>r.physics==='passed').length+' / '+a.length,num(median(a.map(r=>+r.planning_s)))];
+ });
+ const codes={LIFT:'抬升',AIR_HOLD:'悬停',CARRY:'搬运',PLACE:'下降',SETTLE:'落台',OPEN:'松指',RETREAT:'撤手'};
+ const steps=z.phases.filter(r=>codes[r.stage]);
+ const pairs=z.paired.map((r,i)=>[['原控制','减力 20%','提前松指','减力并提前松指'][i],num(r.max_tilt)+'°',num(+r.five*100)+'%',num(r.SETTLE_end_deg)+'°',num(r.RETREAT_end_deg)+'°',r.passed==='True'?'通过':'失败']);
+ const force=z.forces.filter(r=>r.status!=='runtime_invalid');
+ const bench=k=>num(median(z.speed.slice(2).map(r=>+r[k])));
+ const peaks=[2,3,4].map(k=>{const a=force.filter(r=>+r.id.split('_')[3]===k);return [k,a[0].hand==='left'?'左':'右',...a.map(r=>num(r.peak_N)),a.filter(r=>r.status==='passed').length+' / '+a.length]});
+ panel.innerHTML='<details open><summary>新器型首轮 · 采样到抓放</summary>'+
+ '<p>每件 10 个摆位，左右手交替，3 cm 和 5 cm 各 5 次。首轮均未达到 6 / 10，达标用时尚不可得。</p>'+
+ table(['器型','进入随机搜索','有路径','完整通过','纯搜索 / 秒','单次规划 / 秒','单次仿真 / 秒'],first)+
+ '<p>耗时为各阶段有记录样本的中位数。规划包含拟合与随机搜索，仿真为独立进程实际用时。横线表示未进入该阶段。</p>'+
+ '<details><summary>参考库隔离与计时范围</summary><p>按来源、资产标识与历史记录筛查。左手只用三颈烧瓶，右手只用容量瓶作初值，分别拟合五指。已知物体位姿，尚未排除几何近重复。该组只做新来源探索，未完成每档 10 次的独立复测。</p><p>单次规划不含首次场景修复与排队。逐次记录另列从资产读取开始的累计时间，含修复。随机搜索只有在拟合通过后才执行。</p></details>'+
+ download('first1150','首轮逐次记录')+
+ '<h3>电极第 6 号摆位 · 搬运后倒下</h3><p>右手，3 cm 偏移。双机位按 Isaac Sim 原生轨迹重渲染。黄圈为五指目标，青点为从实测接触中保留的承重点。画面含背面投影。</p>'+
+ '<div class="buttons">'+steps.map(r=>'<button type="button" data-step="'+r.start+'">'+codes[r.stage]+'</button>').join('')+'</div>'+
+ '<p id="state1150" role="status">选择阶段播放并查看力与倾角。</p><video id="film1150" controls playsinline hidden></video>'+
+ '<details><summary>对照实验与关键点</summary>'+
+ table(['控制方式','悬停搬运最大倾角','五指共同承力','松手前','撤手后','抓放'],pairs)+
+ '<p>同一摆位。减力从抬升开始，四指提前松开时拇指保持原时序。各组在控制改变前的记录逐帧一致。共同承力要求至少 95%，倾角上限 5°。</p>'+
+ table(['阶段','承重检查','示例时刻','原始点','保留点'],Object.keys(z.cert).map(k=>[codes[k]||'预载',z.cert[k].passed+' / '+z.cert[k].tested,num(z.keys[k].tick/480)+' 秒',z.keys[k].raw,z.keys[k].retained]))+
+ '<p>关键点仅用于检查承重，未将物体附着到手指。表中接触点数取各阶段最后一次通过检查的时刻。</p><div class="buttons">'+download('paired1150','控制对照')+download('key1150','关键点坐标与法向')+'</div></details>'+
+ '<details><summary>横放旋光管 · 同摆位重采</summary>'+
+ table(['开发轮次','拟合通过','有路径','抓放通过','规划中位秒数'],dev)+
+ '<p>同一资产按手别复用初始手形，拟合失败时从头求解。去掉左右手各一次建库，余下 8 个摆位的规划中位耗时从 '+bench('cold_total')+' 秒变为 '+bench('reuse_total')+' 秒。所有摆位的规划状态一致。机器负载不同，未验证全新资产提速。</p>'+download('speed1150','同资产计时对照')+
+ '<p>上方接近从碰撞网格两侧沿射线选点，检查开合与桌面间隙。换侧时同时调整指垫沿管轴的分布。下表比较同一路径的单指峰值力，单位 N。</p>'+
+ table(['摆位','手','原控制','降低目标力','减力并改用柔顺指垫','通过'],peaks)+
+ '<p>柔顺指垫改变接触材料，仅用于开发。第 4 号原控制因运行环境出错而重跑，保留原始记录，表中仅计复核后的结果。</p><div class="buttons">'+download('tube1150','规划过程')+download('forces1150','动态复测')+'</div></details></details>';
+ box.querySelector('.trio').after(panel);
+ const points=Object.entries(z.keys).flatMap(([phase,r])=>r.points.map(([link,p,n,f])=>({phase,tick:r.tick,link,x_m:p[0],y_m:p[1],z_m:p[2],nx:n[0],ny:n[1],nz:n[2],normal_N:f})));
+ for(const [k,a]of Object.entries({speed:z.speed,first:z.first,tube:z.tube,forces:z.forces,paired:z.paired,key:points})){
+  const keys=Object.keys(a[0]);$(k+'1150').onclick=()=>csv(k+'1150.csv',[keys,...a.map(r=>keys.map(h=>r[h]??''))]);
+ }
+ const token=seq,previous=cancel,v=$('film1150'),state=$('state1150');let url=null,version=0;
+ cancel=()=>{version++;v.pause();v.removeAttribute('src');v.load();if(url)URL.revokeObjectURL(url);previous()};
+ panel.querySelector('details').ontoggle=e=>{if(!e.target.open)v.pause()};
+ for(const b of all('[data-step]',panel))b.onclick=async()=>{
+  const i=++version;
+  try{
+   if(!url){
+    state.textContent='正在校验回放…';
+    const body=await movieBytes(z.movie,token);if(token!==seq||i!==version||!body)return;
+    url=URL.createObjectURL(new Blob([body],{type:'video/mp4'}));v.src=url;v.hidden=false;
+   }
+   v.currentTime=Number(b.dataset.step)/480;state.textContent='从'+b.textContent+'开始播放 · 第 6 号摆位';await v.play();
+  }catch(e){if(token===seq&&i===version)state.textContent='播放未启动，请重试或使用播放器控件。'}
+ };
+}
+
 function review1114(box,x){
  if(!x)return;
  const p=document.createElement('section');p.id='review1114';
@@ -1540,7 +1600,7 @@ function acceptance(){
  '<div class="buttons"><label>显示范围　<select id="filter327"><option>全部资产</option><option>只看缺口</option><option>只看达标</option></select></label></div><div id="list327"></div><div id="detail327"></div>'+
  '<details><summary>验收规则与统计范围</summary><p>仅统计预先登记的五指抓起、悬停、搬运和放回。规划失败计为失败。运行环境故障只接受原动作计划原位补测，保留原始哈希。等待复核的批次不计入达标。支架抓放单列，首批为本表中首次登记的双档批次。原位调优不能证明陌生器型泛化。</p>'+download('history1114','下载各批重复摆位数')+'</details>'+
  progress426()+'<div id="actions348"></div><p id="old348">下方为早期实验快照，保留回放与原始批次。当前覆盖率以上表为准。</p>';
- $('out').prepend(box);actions348();feedback446(box);contact511(box);angle699(box);results819(box);review1114(box,review);
+ $('out').prepend(box);actions348();feedback446(box);contact511(box);angle699(box);results819(box);review1114(box,review);pilot1150(box,review?.pilot);
  function renderList(){
  const mode=$('filter327').selectedIndex;
  $('list327').innerHTML=table(['资产 · 查看详情','左手 3 / 5 cm','右手 3 / 5 cm','验收'],items.flatMap((k,i)=>{
