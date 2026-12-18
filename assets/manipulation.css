@@ -379,3 +379,9 @@ body.ol-locked #dex{display:none!important}
  #dex :is(#angles699,#results819) :is(td,th):last-child{width:27%}
  #dex :is(#angles699,#results819) .tablebox:first-of-type :is(td,th):first-child{width:31%}
 }
+
+#therm878{padding:12px 0 18px;border-bottom:1px solid #d5e0e4}
+#therm878 figure{margin:14px 0;line-height:1.6}
+#therm878 select{max-width:100%;padding:7px;border-radius:6px;font:inherit}
+#therm878 svg{width:100%;max-width:720px;display:block;fill:#29465a;font:16px sans-serif}
+#therm878 figure span{white-space:nowrap}

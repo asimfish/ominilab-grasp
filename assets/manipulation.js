@@ -1321,6 +1321,29 @@ function feedback446(box){
  };
 }
 
+function therm878(p,a){
+ const modes={control:'原控制',window:'放宽闭合窗口',preload:'加快拇指预进',both:'同时调整两项',up16:'向上支撑 · 保持 16 帧',up48:'向上支撑 · 保持 48 帧'};
+ const labels=['拇指','食指','中指','无名指','小指'],colors=['#126ab1','#ca4b17','#00806a','#9043ad','#986904'];
+ const section=p.querySelector('#therm878'),pick=section.querySelector('select'),view=section.querySelector('figure');
+ const rows=a.therm;
+ for(const r of rows)pick.add(new Option(r.pose+' · '+modes[r.mode]+' · '+(r.passed?'通过':'失败'),r.id));
+ pick.value=rows.find(r=>r.passed)?.id||rows[0].id;
+ function render(){
+  const r=rows.find(x=>x.id===pick.value),seq=a.forces.filter(x=>x.id===r.id);
+  const last=seq.at(-1).sec,peak=Math.max(1,Math.ceil(r.peak_N));
+  const plot=(key,base,factor,color)=>'<polyline fill="none" stroke="'+color+'" stroke-width="2" points="'+seq.map(x=>(46+x.sec*540/last).toFixed(1)+','+(base-x[key]*factor).toFixed(1)).join(' ')+'"/>';
+  const span=5*Math.max(1,Math.ceil(Math.max(...seq.map(x=>x.tilt_deg))/5)); const axis=[[22,peak+' N'],[126,'0 N'],[151,span+'°'],[227,'0°']].map(([y,t])=>'<path d="M46 '+y+'h540" stroke="#acbbc4"/><text x="1" y="'+(y+4)+'">'+t+'</text>').join('');
+  const times=[0,1,2,3].map(i=>'<text x="'+(46+i*180)+'" text-anchor="middle" y="250">'+fmt(last*i/3,1)+'s</text>').join('');
+  const stages={PRELOAD:'预载',LIFT:'抬起',AIR_HOLD:'悬停',CARRY:'搬运',PLACE:'放回',SETTLE:'落座',OPEN:'松手',CLEAR_FINGERS:'撤指',RETREAT:'撤手',OBSERVE:'终态观察'};
+  view.innerHTML='<figcaption>'+tag(r.passed?'完整通过':'未通过',r.passed)+'　末阶段 '+txt(stages[r.last]||r.last)+'　预载承重 '+r.preload+'/10 帧　仿真 '+fmt(r.sim_s,1)+' 秒</figcaption>'+
+  '<p>单指峰值 '+fmt(r.peak_N,3)+' N　搬运最大倾角 '+deg(r.transport_deg)+(r.last==='OBSERVE'?'　终态偏角 '+deg(r.end_deg):'')+'</p>'+
+  labels.map((t,i)=>'<span style="color:'+colors[i]+'">━ '+t+'</span>').join('　')+
+  '<svg viewBox="0 0 610 260" role="img" aria-label="上图为五指力，下图为相对初始姿态的倾角。横轴从预载开始计时。">'+axis+times+colors.map((c,i)=>plot('finger'+(i+1)+'_N',126,104/peak,c)).join('')+plot('tilt_deg',227,76/span,'#13344d')+'</svg>'+
+  '<small>上图为五指力，下图为倾角。横轴为预载开始后的仿真内时间，每 25 毫秒取均值。峰值按原始帧计算。记录 '+txt(r.native.slice(0,12))+'</small>';
+ }
+ pick.onchange=render;render();
+}
+
 function results819(box){
  const a=db.latest?.results819;if(!a)return;
  const p=document.createElement('details');p.id='results819';
@@ -1330,8 +1353,9 @@ function results819(box){
  const pipe=(yaw,r)=>a.pipes.filter(x=>+x.yaw===yaw&&+x.radius===r);
  const fit=(rows,k)=>{const good=rows.filter(x=>x[k]==='True');return ratioFit(good,rows)+' · '+new Set(good.map(r=>r.pose)).size+' 姿态'};
  const ratioFit=(good,rows)=>good.length+'/'+rows.length;
- p.innerHTML='<summary>最新验收 · 横放移液管 '+a.pipes.length+' 次，柔性滴管已复核 '+done.length+'/'+a.drops.length+'</summary>'+
+ p.innerHTML='<summary>最新验收 · 温度计五指力、横放移液管 '+a.pipes.length+' 次，柔性滴管已复核 '+done.length+'/'+a.drops.length+'</summary>'+
  '<p>快照时间 '+txt(db.generated.slice(0,16).replace('T',' '))+' UTC。这里只比较指定姿态，不重复计入资产总数。</p>'+
+ (a.therm?'<section id="therm878"><h3>双刚体温度计 · 开发对照</h3><p>每个字母代表一个抓姿。切换同一字母下的控制设置，比较预载、搬运与松手。每项只测一次，未计入独立验收。</p><label>选择试验　<select aria-label="选择温度计试验"></select></label><figure aria-live="polite"></figure>'+download('therm819','下载全部试验')+download('forces819','下载曲线数据')+'</section>':'')+
  '<h3>左手横放移液管 · Isaac Sim 完整抓放</h3>'+
  table(['中心朝向','偏移 3 cm','偏移 5 cm'],[20,32].map(y=>[y+'°',ratio(pipe(y,30)),ratio(pipe(y,50))]))+
  '<p>每格须独立达到 8/10。两个朝向都未通过双档验收。</p>'+download('pipes819','逐次抓放记录')+
@@ -1351,6 +1375,7 @@ function results819(box){
  table(['偏移 mm','闭合','峰值 N','落点误差 mm'],a.thumb.map(r=>[r.trial.includes('adj1')?'0.85':'1.25',r.trial.endsWith('fast')?'加速':'对照',num(r.peak_N,4),num(r.landing_mm,3)]))+
  '<p>两组加速后的峰值力略降，但落点误差都增加了。还不能据此认定抓放更稳定。</p>'+download('thumb819','拇指控制对照')+'</details>';
  box.querySelector('.trio').after(p);
+ if(a.therm)therm878(p,a);
  for(const [key,rows] of Object.entries(a)){
   const keys=Object.keys(rows[0]);
   $(key+'819').onclick=()=>csv(key+'819.csv',[keys,...rows.map(x=>keys.map(k=>x[k]))]);
