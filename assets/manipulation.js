@@ -1495,36 +1495,65 @@ function angle699(box){
  }
 }
 
+function review1114(box,x){
+ if(!x)return;
+ const p=document.createElement('section');p.id='review1114';
+ const v=x.fresh.filter(r=>r.native),ok=v.filter(r=>r.status==='pass').length;
+ const score=(a,k)=>a.filter(r=>r[k]==='True').length+' / '+a.length;
+ const groups=[...new Set(x.fresh.map(r=>r.group))];
+ const vals=groups.map(g=>{
+  const all=x.fresh.filter(r=>r.group===g),a=all[0];
+  const col=mm=>{const t=all.filter(r=>+r.radius_mm===mm&&r.native);return t.length?t.filter(r=>r.status==='pass').length+' / '+t.length:'待测'};
+  return [txt(db.labels327[a.asset]||a.asset),txt(a.hand),col(30),col(50)];
+ });
+ const b=x.balance[0],duty=k=>(100*Number(b[k+'_duty'])).toFixed(2)+'%';
+ p.innerHTML='<details><summary>新摆位补测 · 已核验 '+v.length+' / '+x.fresh.length+'，通过 '+ok+'，失败 '+(v.length-ok)+'</summary>'+
+ '<p>'+txt(db.generated.slice(0,16).replace('T',' '))+' UTC 快照。表内为通过数 / 已核验数。每档须测满 10 次，未完成批次不计入上方总数。</p>'+
+ table(['仪器','手','3 cm','5 cm'],vals)+
+ '<p>首次使用这些相对摆位组合。已知器型，位姿由规划器直接读取。</p>'+download('fresh1114','下载全部摆位与分项计时')+
+ '<h3>漏斗 · 同一批路径重算</h3><p>20 条路径的单次规划中位耗时从 '+x.timing[0]+' 秒降至 '+x.timing[1]+' 秒。快速筛选无法确认间距时调用原算法。除计时外，规划字段全部一致。计时不含模型加载、首次采样和仿真。</p>'+download('plan1114','下载逐条规划对照')+
+ '<h3>开发复测 · 相同摆位</h3><p>温度计协调卸力前后通过 '+score(x.unload,'preload1073_passed')+' → '+score(x.unload,'unload1091_passed')+'。移液器搬运补偿前后通过 '+score(x.blend,'curve_passed')+' → '+score(x.blend,'upright_passed')+'。</p>'+
+ '<p>移液器 3 cm 第 9 组，向小指转移 0.06 N 后，五指共同承力占比从 '+duty('before')+' 降至 '+duty('after')+'。两次均未达到 95%。</p>'+
+ '<div class="buttons">'+download('unload1114','温度计卸力')+download('blend1114','移液器补偿')+download('balance1114','五指受力')+'</div></details>';
+ box.querySelector('.trio').after(p);
+ for(const k of ['history','fresh','plan','unload','blend','balance']){
+  const rows=x[k],keys=Object.keys(rows[0]);
+  $(k+'1114').onclick=()=>csv(k+'1114.csv',[keys,...rows.map(r=>keys.map(f=>r[f]??''))]);
+ }
+}
+
 function acceptance(){
  const [assets,groups,rows]=db.acceptance,items=Object.keys(assets),passed=items.filter(k=>groups.some(g=>g.asset===k&&g.passed));
  const tag=x=>'<span class="'+border(x)+'">'+(x?'达标':'未达标')+'</span>';
  const pool=g=>rows.filter(r=>r.group===g.group&&r.asset===g.asset&&r.side===g.side);
  const first=k=>groups.filter(g=>g.asset===k)[0];
- const initial=items.filter(k=>first(k)?.passed);
+ const initial=items.filter(k=>first(k)?.passed),review=db.latest.review1114;
+ const repeated=g=>Number(review?.history.find(r=>r.asset===g.asset&&r.group===g.group&&r.side===g.side)?.prior_poses||0);
+ const fresh=items.filter(k=>groups.some(g=>g.asset===k&&g.passed&&!repeated(g)));
  const chips=(g,i)=>{const x=pool(g).filter(r=>r.mm===[30,50][i]),n=x.filter(r=>['待验','运行故障'].includes(r.status)).length;return n?'待判 '+n+' 次':g.score[i]+' / 10'};
  const format=(x,d=2)=>x==null?'—':Number(x).toFixed(d);
  const status=g=>g.wait?'待复核':tag(g.passed);
  const box=document.createElement('section');box.id='acceptance';box.className='card padded';
  box.innerHTML='<div class="titlebar"><div><h1>玻璃仪器总验收</h1><p>按资产、手别与批次独立核算 · 两档各 10 个摆位，均需至少 8 次通过</p></div>'+download('export327','下载逐次结果')+'</div>'+
- '<div class="trio"><article><h3>首批双档达标</h3><h2>'+initial.length+' / '+items.length+'</h2></article><article><h3>含同位调优后达标</h3><h2>'+passed.length+' / '+items.length+'</h2></article><article><h3>仍需验收</h3><h2>'+(items.length-passed.length)+' 款</h2></article></div>'+
- '<p>选择一款查看所有批次。每款至少一只手在同批次完成双档才计入达标。未测的另一只手不推定通过。已知位姿的路径规划耗时不代表新物体从零采样耗时。</p>'+
+ '<div class="trio"><article><h3>首批双档达标</h3><h2>'+initial.length+' / '+items.length+'</h2></article><article><h3>排除重复摆位后达标</h3><h2>'+fresh.length+' / '+items.length+'</h2></article><article><h3>含同位调优达标</h3><h2>'+passed.length+' / '+items.length+'</h2></article></div>'+
+ '<p>筛选按不重复摆位统计。同一器型若复用此前的偏移半径、方位角和朝向组合，该批仅计入调优结果。选择一款查看所有批次。每款至少一只手在同批次完成双档才计入达标。未测的另一只手不推定通过。已知位姿的路径规划耗时不代表新物体从零采样耗时。</p>'+
  '<div class="buttons"><label>显示范围　<select id="filter327"><option>全部资产</option><option>只看缺口</option><option>只看达标</option></select></label></div><div id="list327"></div><div id="detail327"></div>'+
- '<details><summary>验收规则与统计范围</summary><p>仅统计预先登记的五指抓起、悬停、搬运和放回。规划失败计为失败。运行环境故障只接受原动作计划原位补测，保留原始哈希。等待复核的批次不计入达标。支架抓放单列，首批为本表中首次登记的双档批次。原位调优不能证明陌生器型泛化。</p></details>'+
+ '<details><summary>验收规则与统计范围</summary><p>仅统计预先登记的五指抓起、悬停、搬运和放回。规划失败计为失败。运行环境故障只接受原动作计划原位补测，保留原始哈希。等待复核的批次不计入达标。支架抓放单列，首批为本表中首次登记的双档批次。原位调优不能证明陌生器型泛化。</p>'+download('history1114','下载各批重复摆位数')+'</details>'+
  progress426()+'<div id="actions348"></div><p id="old348">下方为早期实验快照，保留回放与原始批次。当前覆盖率以上表为准。</p>';
- $('out').prepend(box);actions348();feedback446(box);contact511(box);angle699(box);results819(box);
+ $('out').prepend(box);actions348();feedback446(box);contact511(box);angle699(box);results819(box);review1114(box,review);
  function renderList(){
  const mode=$('filter327').selectedIndex;
  $('list327').innerHTML=table(['资产 · 查看详情','左手 3 / 5 cm','右手 3 / 5 cm','验收'],items.flatMap((k,i)=>{
-  const good=passed.includes(k);if(mode===1&&good||mode===2&&!good)return [];
+  const good=fresh.includes(k);if(mode===1&&good||mode===2&&!good)return [];
   const cells=['左','右'].map(side=>{let all=groups.filter(g=>g.asset===k&&g.side===side);if(!all.length)return '未测';return all.map((g,j)=>'<div>'+txt(g.group)+'　'+(g.wait?'待复核':g.score.join(' · '))+'</div>').join('')});
-  return [['<button class="plainBtn" data-asset327="'+i+'">'+txt(db.labels327[k]||k)+'</button>',...cells,good?tag(true):!first(k)?'缺批次':groups.some(g=>g.asset===k&&g.wait)?'待复核':tag(false)]]
+  return [['<button class="plainBtn" data-asset327="'+i+'">'+txt(db.labels327[k]||k)+'</button>',...cells,good?tag(true):passed.includes(k)?'需新摆位':!first(k)?'缺批次':groups.some(g=>g.asset===k&&g.wait)?'待复核':tag(false)]]
  }));
  $('detail327').innerHTML='';
  all('[data-asset327]').forEach(b=>b.onclick=()=>detail(items[+b.dataset.asset327]));
  }
  function detail(k){
  const list=groups.filter(g=>g.asset===k),slot=$('detail327');
- slot.innerHTML='<h2>'+txt(db.labels327[k]||k)+'</h2>'+(list.length?table(['批次','类别','手','3 cm','5 cm','结果'],list.map((g,i)=>['<button class="plainBtn" data-round327="'+i+'">'+txt(g.group)+'</button>',g.group==='ring319'?'支架':i?'复测':'首批',g.side,chips(g,0),chips(g,1),status(g)]))+'<div id="case327"></div>':'<p>尚无登记的双档测试。</p>');
+ slot.innerHTML='<h2>'+txt(db.labels327[k]||k)+'</h2>'+(list.length?table(['批次','类别','手','3 cm','5 cm','结果'],list.map((g,i)=>['<button class="plainBtn" data-round327="'+i+'">'+txt(g.group)+'</button>',repeated(g)?'重复 '+repeated(g)+' 次':i?'新摆位':'首批',g.side,chips(g,0),chips(g,1),status(g)]))+'<div id="case327"></div>':'<p>尚无登记的双档测试。</p>');
  function show(g){$('case327').innerHTML='<h3>'+txt(g.group)+' · '+g.side+'手</h3>'+table(['摆位','结果','规划 s','仿真 min','峰值 N','倾角 °','落点 mm','阶段 / 失败原因'],pool(g).map(x=>[txt(x.trial),x.status+(x.retry?'（补测）':''),format(x.planning_s,3),format(x.sim_s==null?null:x.sim_s/60,1),format(x.peak_N),format(x.tilt_deg),format(x.landing_mm),txt(x.cause||x.phase||'—')]))}
  all('[data-round327]').forEach(b=>b.onclick=()=>show(list[+b.dataset.round327]));if(list.length)show(list.at(-1));slot.scrollIntoView({block:'start'});
  }
@@ -1591,7 +1620,7 @@ async function init(){
   if(digest!==token)throw new Error('回放清单校验失败');
   const data=JSON.parse(new TextDecoder().decode(buf));
   if(data.base819||data.parent327!==db.parent327||JSON.stringify(data.films)!==JSON.stringify(db.films))throw new Error('验收报告版本不匹配');
-  data.generated=db.generated;data.latest.results819=db.latest.results819;data.latest.thermClips=db.latest.thermClips;db=data;
+  data.generated=db.generated;data.latest.review1114=db.latest.review1114;data.latest.results819=db.latest.results819;data.latest.thermClips=db.latest.thermClips;db=data;
  }
  if(db.parent327){
   const token=db.parent327;
