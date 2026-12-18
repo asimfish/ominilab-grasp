@@ -1495,6 +1495,48 @@ function angle699(box){
  }
 }
 
+function opening1695(parent,x){
+ if(!x?.capReplay)return;
+ const p=document.createElement('section'),clips=x.capReplay,token=seq,old=cancel;
+ p.id='opening1695';
+ p.innerHTML='<h2>左手五指开盖 · 开发回放</h2><p>两瓶均已打开。棕瓶第二段旋拧时中指失载，五指同时承载率未达 95%。每瓶仅测一次，已调整螺纹接触参数，原资产和独立复测仍待通过。</p>'+
+ table(['瓶型与偏移','旋转','提盖','旋拧五指承载','单指峰值','仿真耗时'],clips.map(c=>[c.name+' '+c.cm+' cm',Number(c.angle).toFixed(2)+'°',Number(c.rise).toFixed(2)+' mm',tag((100*c.full).toFixed(2)+'%',c.passed),c.peak.toFixed(2)+' N',c.time.toFixed(1)+' s']))+
+ '<div class="buttons">'+clips.map((c,i)=>'<button type="button" data-bottle="'+i+'">'+c.name+' '+c.cm+' cm</button>').join('')+'</div>'+
+ '<p id="which1695" role="status"></p><video id="film1695" playsinline controls hidden style="width:100%;height:auto;max-width:1100px"></video>'+
+ '<div class="buttons"><button type="button" data-phase="start">从头播放</button><button type="button" data-phase="second">第二段旋拧</button><button type="button" data-phase="lift">提盖</button></div>'+
+ '<p>双视角以灰色显示瓶身，按 Isaac Sim 位姿记录以 2 倍速回放。承载率按 480 Hz 全部旋拧步统计，每指至少 0.05 N。视频每 40 步取一帧。</p>'+download('frames1695','当前瓶逐帧指力')+download('stages1695','两瓶分阶段统计');
+ parent.before(p);
+ const v=$('film1695'),state=$('which1695');
+ let clip,url,version=0;
+ function reset(){version++;v.pause();v.removeAttribute('src');v.load();v.hidden=true;if(url)URL.revokeObjectURL(url);url=null}
+ cancel=()=>{reset();old()};
+ function select(i){
+  reset();clip=clips[i];
+  for(const b of p.querySelectorAll('[data-bottle]'))b.setAttribute('aria-pressed',String(+b.dataset.bottle===i));
+  state.textContent=clip.name+' · '+(clip.passed?'五指达标':'五指未达标')+'，请选择播放阶段。';
+  p.querySelector('[data-phase="second"]').textContent=clip.passed?'第二段旋拧':'第二段中指失载';
+ }
+ for(const b of p.querySelectorAll('[data-bottle]'))b.onclick=()=>select(+b.dataset.bottle);
+ for(const b of p.querySelectorAll('[data-phase]'))b.onclick=async()=>{
+  const id=++version,key=b.dataset.phase;
+  try{
+   if(!url){
+    state.textContent='正在校验录像…';
+    const body=await movieBytes(clip,token);if(!body||id!==version||token!==seq)return;
+    url=URL.createObjectURL(new Blob([body],{type:'video/mp4'}));v.src=url;v.hidden=false;
+   }
+   v.pause();v.currentTime=(clip[key]||0)+.001;
+   state.textContent=clip.name+' · '+b.textContent+(key==='start'?'':'，已暂停，点击播放可继续。');
+   if(key==='start')await v.play();
+  }catch(e){if(id===version)state.textContent='播放失败，请确认登录状态后重试。'}
+ };
+ for(const key of ['frames1695','stages1695'])$(key).onclick=()=>{
+  const a=document.createElement('a');a.download=(key==='frames1695'?clip.id:key)+'.csv';
+  a.href=URL.createObjectURL(new Blob(['\ufeff',key==='frames1695'?clip.csv:x.contact],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ };
+ select(0);
+}
+
 function rotation1671(parent,x){
  if(!x)return;
  const box=document.createElement('section');box.id='rotation1671';
@@ -1631,7 +1673,7 @@ function current1524(parent,x){
  '<video id="film1524" style="width:100%;height:auto;max-width:1100px" playsinline hidden controls></video><p id="status1524" role="status">点击阶段播放。俯视图取自当次相机，双视角由同一条 Isaac Sim 轨迹重渲染。</p>'+
  '<div id="trace1524" hidden><canvas style="width:100%;height:145px;cursor:crosshair" aria-label="五指力曲线，点击定位"></canvas><input id="step1524" style="width:100%;margin:0;box-sizing:border-box" aria-label="仿真步" type="range" min="0" max="13807" value="0"><p id="forces1524"></p></div>'+
  '<p>悬停和搬运的 2000 步中，五个指垫每步均达到 0.05 N。手内最大位移 0.016 mm，最大相对转角 0.034°。视频每帧对应 16 个仿真步。</p>'+dl(0)+dl(1)+dl(2)+'<p>原生记录 '+txt(x.source.native.slice(0,16))+'</p>';
- parent.before(p);pairs1540(p,x.pairs);current1590($('pairs1540'),x.heavy);independent1612($('current1590'),x.independent);if(x.independent?.rotation)rotation1671($('independent1612'),x.independent.rotation);
+ parent.before(p);pairs1540(p,x.pairs);current1590($('pairs1540'),x.heavy);independent1612($('current1590'),x.independent);if(x.independent?.rotation)rotation1671($('independent1612'),x.independent.rotation);if(x.independent?.rotation?.capReplay)opening1695($('rotation1671'),x.independent.rotation);
  for(const k of keys)$(k).onclick=()=>{const a=document.createElement('a');a.download=k+'.csv';a.href=URL.createObjectURL(new Blob(['\ufeff',x.files[k]],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
  const token=seq,old=cancel,v=$('film1524'),state=$('status1524'),slider=$('step1524'),plot=p.querySelector('canvas'),colors=['#00765c','#2163ad','#bd441b','#8649ac','#96510b'];
  let url=null,version=0,data=null,back=null,idx=0;
