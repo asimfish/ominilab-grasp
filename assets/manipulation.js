@@ -1495,6 +1495,44 @@ function angle699(box){
  }
 }
 
+function replay1470(box,x){
+ if(!x)return;
+ const p=document.createElement('section');p.id='replay1470';
+ const last=x.cross.at(-1),actions=['完整回放','预载','抬升','搬运','放回','松手'];
+ const dl=(k,s)=>download(k+'1470',s);
+ p.innerHTML='<h2>带塞锥形瓶 · 左手五指</h2><p>第二组独立摆位，已知器型与起始位姿。两组摆位不同，不能直接用分数差衡量算法改进。</p>'+
+ table(['偏移','第一组','第二组','放回失败','第二组验收'],x.summary.slice(2).map((r,i)=>[r.offset_cm+' cm',x.summary[i].passed+'/10',r.passed+'/10',r.placement_failed,tag(+r.passed>=8?'达标':'未达标',+r.passed>=8)]))+
+ '<h3>5 cm 第 1 例 · 交叉校正后通过</h3><p>取另一摆位的放回偏差修正搬运路径。此例为开发复测，落点误差 '+mm(+last.landing_mm)+'，空中最大倾角 '+fmt(+last.max_tilt_deg,2)+'°。独立成绩保留原判。</p>'+
+ '<div class="buttons">'+actions.map((s,i)=>'<button type="button" data-flask="'+x.steps[i]+'">'+s+'</button>').join('')+'</div>'+
+ '<video hidden controls playsinline id="flask1470" style="width:100%;max-width:1100px"></video><p id="state1470" role="status">Isaac Sim 原生轨迹双视角重渲染 · 黄圈为五指目标，青点为简化接触点，含背面投影。</p>'+
+ dl('frames','逐帧指力与像素坐标')+dl('second','第二组 20 例')+
+ '<details><summary>开发复测 · 交叉校正与减半补偿</summary>'+
+ table(['偏移','独立首试','换腕姿','交叉校正'],[0,3].map(i=>[(i?5:3)+' cm',...x.cross.slice(i,i+3).map(r=>mm(+r.landing_mm))]))+
+ '<p>以上为两档第 1 例的落点误差。另选 2 例失败和 2 例成功对照，将欠载时的关节路径补偿减半，结果如下。</p>'+
+ table(['摆位','调整前','调整后','完整抓放'],x.half.map(r=>[Number(r.id.slice(-5,-3))/10+' cm · '+r.id.slice(-2),mm(+r.before_mm),mm(+r.landing_mm),tag(r.status==='passed'?'通过':'失败',r.status==='passed')]))+
+ dl('cross','交叉校正')+dl('half','减半补偿')+dl('summary','计时与稳定性')+'<p>原生记录 '+txt(x.hash.slice(0,16))+' · 规划 '+txt(x.plan.slice(0,16))+'</p></details>';
+ box.querySelector('.trio').after(p);
+ for(const k of ['second','cross','half','summary']){
+  const a=x[k],keys=Object.keys(a[0]);$(k+'1470').onclick=()=>csv(k+'1470.csv',[keys,...a.map(v=>keys.map(f=>v[f]))]);
+ }
+ $('frames1470').onclick=()=>{
+  const a=document.createElement('a');a.download='Flask1466.csv';
+  a.href=URL.createObjectURL(new Blob(['\ufeff',x.frames],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ };
+ const token=seq,previous=cancel,v=$('flask1470'),state=$('state1470');let url=null,version=0;
+ cancel=()=>{version++;v.pause();v.removeAttribute('src');v.load();if(url)URL.revokeObjectURL(url);previous()};
+ for(const b of all('[data-flask]',p))b.onclick=async()=>{
+  const i=++version;
+  try{
+   if(!url){
+    state.textContent='正在校验录像…';
+    const body=await movieBytes(x.movie,token);if(token!==seq||i!==version||!body)return;
+    url=URL.createObjectURL(new Blob([body],{type:'video/mp4'}));v.src=url;v.hidden=false;
+   }
+   v.currentTime=Number(b.dataset.flask)/30;state.textContent='开发复测 · '+b.textContent+' · 黄圈为采样目标，青点为简化接触点，含背面投影。';await v.play();
+  }catch(e){if(token===seq&&i===version)state.textContent='录像未能播放，请确认登录状态后重试。'}
+ };
+}
 function fit1451(box,x){
  if(!x)return;
  const p=document.createElement('section');p.id='fit1451';
@@ -1505,7 +1543,7 @@ function fit1451(box,x){
  });
  const med=i=>{const a=x.timing.map(v=>v[i]).sort((a,b)=>a-b);return fmt((a[a.length/2-1]+a[a.length/2])/2,2)};
  const get=(k,t)=>download(k+'1451',t);
- p.innerHTML='<h2>左手五指 · 带塞锥形瓶</h2><p>已知器型的新摆位，提供起始位姿。每档独立测试 10 次，至少通过 8 次达标。未找到路径也计失败。</p>'+
+ p.innerHTML='<h2>第一组 · 锥形瓶采样与重试</h2><p>已知器型的新摆位，提供起始位姿。每档独立测试 10 次，至少通过 8 次达标。未找到路径也计失败。</p>'+
  table(['偏移','完整抓放','无路径','放回失败','验收'],summary)+
  '<details><summary>失败后重采 · 同一摆位比较五种方案</summary><p>5 cm 组第 2 例。落点误差须 ≤ 5 mm，空中倾角须 ≤ 5°，同时检查承重、五指接触与释放。开发复测单独记录。</p>'+
  table(['调整','落点误差','空中倾角','单指峰值','验收'],x.pair.map((v,i)=>[['首次重采','加快补力','改搬运路线','补力与路线','重拟腕姿和指垫'][i],mm(v[5]),fmt(v[6],2)+'°',fmt(v[7],2)+' N',tag(v[2]==='passed'?'通过':'失败',v[2]==='passed')]))+
@@ -1752,7 +1790,7 @@ function acceptance(){
  '<div class="buttons"><label>显示范围　<select id="filter327"><option>全部资产</option><option>只看缺口</option><option>只看达标</option></select></label></div><div id="list327"></div><div id="detail327"></div>'+
  '<details><summary>验收规则与统计范围</summary><p>仅统计预先登记的五指抓起、悬停、搬运和放回。规划失败计为失败。运行环境故障只接受原动作计划原位补测，保留原始哈希。等待复核的批次不计入达标。支架抓放单列，首批为本表中首次登记的双档批次。原位调优不能证明陌生器型泛化。</p>'+download('history1114','下载各批重复摆位数')+'</details>'+
  progress426()+'<div id="actions348"></div><p id="old348">下方为早期实验快照，保留回放与原始批次。当前覆盖率以上表为准。</p>';
- $('out').prepend(box);actions348();feedback446(box);contact511(box);angle699(box);results819(box);review1114(box,review);pilot1150(box,review?.pilot);bench1206(box,review);study1238(box,review);edge1275(box,review);loop1342(box,review);paired1398(box,review.loop?.paired);fit1451(box,review.loop?.fit);
+ $('out').prepend(box);actions348();feedback446(box);contact511(box);angle699(box);results819(box);review1114(box,review);pilot1150(box,review?.pilot);bench1206(box,review);study1238(box,review);edge1275(box,review);loop1342(box,review);paired1398(box,review.loop?.paired);fit1451(box,review.loop?.fit);replay1470(box,review.loop?.replay);
  function renderList(){
  const mode=$('filter327').selectedIndex;
  $('list327').innerHTML=table(['资产 · 查看详情','左手 3 / 5 cm','右手 3 / 5 cm','验收'],items.flatMap((k,i)=>{
@@ -1831,7 +1869,7 @@ async function init(){
   if(await digest(body)!==key)throw Error('复测数据校验失败');
   const prior=JSON.parse(new TextDecoder().decode(body));
   if(prior.base1206!==db.base1206)throw Error('基准版本不一致');
-  if(prior.base1275!==db.base1275)throw Error("数据来源不一致");if(prior.base1342!==db.base1342)throw Error("版本不一致");prior.fit=db.fit;prior.generated=db.generated;db=prior;
+  if(prior.base1275!==db.base1275)throw Error("数据来源不一致");if(prior.base1342!==db.base1342)throw Error("版本不一致");prior.fit=db.fit;prior.replay=db.replay;prior.generated=db.generated;db=prior;
  }
  if(db.base1342){
   const key=db.base1342;
@@ -1842,7 +1880,7 @@ async function init(){
   if(await digest(body)!==key)throw Error('复测数据校验失败');
   const prior=JSON.parse(new TextDecoder().decode(body));
   if(prior.base1206!==db.base1206)throw Error('基准版本不一致');
-  if(prior.base1275!==db.base1275)throw Error("数据来源不一致");prior.loop.paired=db.paired;prior.loop.fit=db.fit;prior.generated=db.generated;db=prior;
+  if(prior.base1275!==db.base1275)throw Error("数据来源不一致");prior.loop.paired=db.paired;prior.loop.fit=db.fit;prior.loop.replay=db.replay;prior.generated=db.generated;db=prior;
  }
  if(db.base1275){
   const key=db.base1275;
