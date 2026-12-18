@@ -1372,6 +1372,23 @@ function therm878(p,a){
 
 }
 
+function progress936(a,done){
+ if(!a.profile)return '';
+ const count=(rows,k='passed')=>rows.filter(x=>x[k]==='True').length+'/'+rows.length;
+ const timing=(method,key)=>a.profile.filter(x=>x.method===method).reduce((sum,r)=>sum+Number(r[key]),0).toFixed(2);
+ const band=mm=>{const rows=done.filter(r=>Number(r.radius_mm)===mm);const n=rows.filter(x=>x.status==='passed').length;return [mm/10+' cm',n+'/'+rows.length,(10-rows.length)+' 次',(10-rows.length+n)+'/10']};
+ return '<section id="progress936"><h3>独立抓放 · 柔性滴管</h3>'+
+ table(['偏移','已通过 / 已测','待测','本轮最高可达'],[band(30),band(50)])+
+ '<p>每档目标 8/10。最高可达假设剩余试次全部通过，开发复测单独统计。</p>'+
+ '<h3>关键点简化 · 两组配对合计</h3>'+
+ table(['用时（秒）','原方法','复用可行解'],[['简化计算','keypoint_s'],['物理步进','advance_s'],['整轮仿真','wall_s']].map(([name,k])=>[name,timing('old',k),timing('fast',k)]))+
+ '<p>'+txt(a.profile[0].note)+'</p>'+download('profile819','下载分项计时')+
+ '<h3>开发复测 · 完整抓放</h3>'+
+ table(['调整','原方案','调整后'],[['提前松指 · 滴管',count(a.early,'before'),count(a.early,'after')],['更换支架 · 温度计',...[27,60].map(angle=>count(a.stands.filter(x=>Number(x.angle)===angle))) ]])+
+ '<p>'+txt(a.stands[0].note)+'</p>'+
+ download('early819','滴管配对记录')+download('stands819','支架配对记录')+'</section>';
+}
+
 function results819(box){
  const a=db.latest?.results819;if(!a)return;
  const p=document.createElement('details');p.id='results819';
@@ -1383,6 +1400,7 @@ function results819(box){
  const ratioFit=(good,rows)=>good.length+'/'+rows.length;
  p.innerHTML='<summary>最新验收 · 温度计五指力、横放移液管 '+a.pipes.length+' 次，柔性滴管已复核 '+done.length+'/'+a.drops.length+'</summary>'+
  '<p>快照时间 '+txt(db.generated.slice(0,16).replace('T',' '))+' UTC。这里只比较指定姿态，不重复计入资产总数。</p>'+
+ progress936(a,done)+
  (a.therm?'<section id="therm878"><h3>双刚体温度计 · 开发对照</h3><p>每个字母代表一个抓姿。切换同一字母下的控制设置，比较预载、搬运与松手。每项只测一次，未计入独立验收。</p><label>选择试验　<select aria-label="选择温度计试验"></select></label><figure aria-live="polite"></figure>'+download('therm819','下载全部试验')+download('forces819','下载曲线数据')+'</section>':'')+
  '<h3>左手横放移液管 · Isaac Sim 完整抓放</h3>'+
  table(['中心朝向','偏移 3 cm','偏移 5 cm'],[20,32].map(y=>[y+'°',ratio(pipe(y,30)),ratio(pipe(y,50))]))+
