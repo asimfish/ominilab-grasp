@@ -1495,6 +1495,35 @@ function angle699(box){
  }
 }
 
+function paired1863(parent,x){
+ if(!x)return;
+ const box=document.createElement('section');box.id='paired1863';
+ box.innerHTML='<h2>五指控制 · 同路径复测</h2><p>左手开盖，3 cm 第 1 个摆位。每项一次，原组保留独立成绩。开发复测保持总预载不变，从食指和小指分别转给中指和无名指，末段沿用原设定。</p>'+
+ '<label>选择瓶型 <select id="b1863"><option value="clear">透明瓶</option><option value="amber">棕瓶</option></select></label><div id="read1863"></div>'+
+ '<p>旋拧共 5,280 步，任一指垫低于 0.05 N 即计为失载。旋拧与提盖的五指承载率均须达到 95%，并通过完整开盖验收。使用调整过的螺纹接触参数。</p>'+download('cap1863','开盖逐段数据')+
+ '<h3>右手小烧杯 · 为什么没有抓起？</h3><p>HARIO 30 mL，两个候选各测两个摆位。三种控制均未形成持续对握。原控制提前终止，不能直接比较终点偏移。</p>'+
+ table(['控制','自碰撞','抓放通过','预加载结束时平均水平偏移'],['cup1839','cup1843','cup1846'].map((g,i)=>{
+ const r=x.cups.filter(v=>v.group===g);
+ return [['原控制','防碰撞','防碰撞与分指时序'][i],r.filter(v=>v.pair).length+'/4',r.filter(v=>v.passed==='True').length+'/4',i?mm(r.reduce((s,v)=>s+Number(v.pre_shift_mm),0)/4):'提前停止']
+ }))+'<p>候选 1、摆位 1 的小指在三次预加载中全程没有接触力。下表根据记录的指节和杯身位姿估算间隙，正值表示两者分离。滑块使用三次都有记录的仿真步。</p>'+
+ '<label>采样时刻 <input type="range" id="time1863" min="0" value="0" style="width:95%"></label><div id="gap1863"></div>'+download('data1863','抓放逐次记录')+download('trace1863','小指间隙与力');
+ parent.before(box);
+ function caps(){
+ const a=x.caps.filter(v=>v.bottle===$('b1863').value);
+ $('read1863').innerHTML=table(['转移量 / N','承载率','失载步数','单指峰值','相对滑转','仿真耗时'],a.map(v=>[({'1830':'原组','1850':'0.02、0.03','1841':'0.04、0.06'})[v.group],tag(fmt(100*v.twist,2)+'%',v.passed==='True'),v.loss,fmt(v.peak,2)+' N',deg(v.slip),clock(Number(v.seconds))]))+
+ '<details><summary>查看四段旋拧的失载步数</summary>'+table(['组别','第一段','第二段','第三段','第四段'],a.map(v=>[({'1830':'原组','1850':'小幅','1841':'大幅'})[v.group],...JSON.parse(v.cycles)]))+'</details>';
+ }
+ const slider=$('time1863'),ts=x.frames.filter(v=>v[0]===1839&&v[1]>=4768).map(v=>v[1]);
+ slider.max=ts.length-1;slider.value=ts.length-1;
+ function gaps(){
+ const k=ts[+slider.value];
+ $('gap1863').innerHTML='<p>第 '+k+' 步 · '+fmt(k/480,2)+' 秒</p>'+table(['控制','估算小指间隙','实测小指力'],x.frames.filter(v=>v[1]===k).map(v=>[({1839:'原控制',1843:'防碰撞',1846:'防碰撞与分指时序'})[v[0]],mm(v[2]),fmt(v[4],3)+' N']));
+ }
+ $('b1863').onchange=caps;slider.oninput=gaps;caps();gaps();
+ for(const [id,items] of [['cap1863',x.caps],['data1863',x.cups]])$(id).onclick=()=>csv(id+'.csv',[Object.keys(items[0]),...items.map(v=>Object.values(v))]);
+ $('trace1863').onclick=()=>csv('trace1863.csv',[['group','tick','gap_mm','fixed_reference_mm','force_N'],...x.frames]);
+}
+
 function study1827(parent,x){
  if(!x)return;
  const box=document.createElement('section');box.id='study1827';
@@ -1504,7 +1533,7 @@ function study1827(parent,x){
  return [r/10+' cm',a.filter(t=>t.status==='passed').length+'/10',Math.max(...a.map(t=>t.tilt_deg)).toFixed(2)+'°',Math.max(...a.map(t=>t.slip_mm)).toFixed(3)+' mm',(a.reduce((s,t)=>s+t.sim_s,0)/60).toFixed(1)+' 分钟']
  }))+download('right1827','抓放逐次结果')+
  '<h3>左手开盖 · 同一批 40 个位置</h3><p>参考小瓶求解得到 38 条路径。直接按大瓶盖高求解得到 40 条，单项中位 '+x.median.toFixed(3)+' 秒。计时复用已有抓姿，未计入几何准备和仿真。原两项失败仍计入独立组。</p><p>5 cm 第 1 号位置开发补测，已核验 '+x.fix.length+'/2 项。</p>'+
- table(['瓶型','严格验收','旋拧五指承载','提盖五指承载','仿真耗时'],x.fix.map(v=>[v.trial.includes('amber')?'棕瓶':'透明瓶',tag(v.strict?'通过':'未通过',v.strict),(100*v.twist).toFixed(2)+'%',(100*v.extract).toFixed(2)+'%',v.wall_s.toFixed(1)+' 秒']))+download('plans1827','40 项路径明细')+
+ table(['瓶型','严格验收','旋拧五指承载','提盖五指承载','仿真耗时'],x.fix.map(v=>[v.trial.includes('amber')?'棕瓶':'透明瓶',tag(v.strict?'通过':'未通过',v.strict),(100*v.twist).toFixed(2)+'%',(100*v.extract).toFixed(2)+'%',Number(v.wall_s).toFixed(1)+' 秒']))+download('plans1827','40 项路径明细')+
  '<p>下方「透明瓶 · 调腕复测」为另一开发摆位（5 cm 第 4 号），浅蓝色瓶身用于观察遮挡。</p>';
  parent.before(box);
  for(const [id,key] of [['right1827','csv'],['plans1827','plan']])$(id).onclick=()=>{const a=document.createElement('a');a.download=id+'.csv';a.href=URL.createObjectURL(new Blob(['\ufeff',x[key].replace(/\n/g,'\r\n')],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
@@ -1605,7 +1634,7 @@ function opening1695(parent,x){
   const a=document.createElement('a');a.download=(key==='frames1695'?clip.id:key)+'.csv';
   a.href=URL.createObjectURL(new Blob(['\ufeff',key==='frames1695'?clip.csv:x.contact],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
  };
- select(0);paired1720(p,x.paired1720);audit1791(p,x.audit1791);study1827(p,x.study1827);
+ select(0);paired1720(p,x.paired1720);audit1791(p,x.audit1791);study1827(p,x.study1827);paired1863(p,x.paired1863);
 }
 function rotation1671(parent,x){
  if(!x)return;
@@ -2179,7 +2208,7 @@ async function init(){
   for(const k of ['base1398','base1342','base1275','base1206'])if(prior[k]!==db[k])throw Error('数据版本不一致');
   const rot=prior.replay.results.current.independent.rotation;
   rot.capReplay.find(v=>v.id==='turn1698').folder=folder;
-  if(db.study1827){rot.study1827=db.study1827;rot.capReplay.push(db.clip1827)}rot.audit1791=db.audit1791;prior.generated=db.generated;db=prior;
+  if(db.paired1863)rot.paired1863=db.paired1863;if(db.study1827){rot.study1827=db.study1827;rot.capReplay.push(db.clip1827)}rot.audit1791=db.audit1791;prior.generated=db.generated;db=prior;
  }
  if(db.base1398){
   const key=db.base1398;
