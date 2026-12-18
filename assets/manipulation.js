@@ -1495,6 +1495,48 @@ function angle699(box){
  }
 }
 
+function bench1206(box,x){
+ if(!x?.bench)return;
+ const z=x.bench, panel=document.createElement('section');panel.id='bench1206';
+ const trials=x.fresh.filter(r=>r.native), labels=['棕色大试剂瓶','大烧杯','带塞锥形瓶','漏斗','直形冷凝管','蛇形冷凝管'];
+ const times=labels.map((name,i)=>{
+  const g='ring'+(1100+i),a=z.pair.filter(t=>t.group===g),b=trials.filter(t=>t.group===g);
+  const mid=(v,k)=>median(v.map(r=>Number(r[k]))),base=mid(a,'baseline_s'),fast=mid(a,'optimized_s');
+  return [name+' · '+txt(b[0].hand),fmt(base,3),fmt(fast,3),fmt(base/fast,2)+' ×',fmt(mid(b,'sim_s')),b.filter(t=>t.status==='pass').length+' / '+b.length];
+ });
+ const coil=z.coil.filter(r=>r.batch==='settle1186');
+ const total=k=>z.pair.reduce((a,r)=>a+Number(r[k]),0);
+ const actions=['完整回放','预载','抬升','搬运','放回','松手'];
+ panel.innerHTML='<h2>换位规划与五指抓放</h2><p>同一批 120 个已知摆位，合计规划耗时从 <b>'+fmt(total('baseline_s'))+' 秒</b> 降至 <b>'+fmt(total('optimized_s'))+' 秒</b>。除计时外，120 份计划逐项一致。</p>'+
+ '<div class="buttons">'+z.steps.map((v,i)=>'<button type="button" data-coil="'+Number(v[1])+'">'+actions[i]+'</button>').join('')+'</div>'+
+ '<p id="state1206" role="status">横放蛇形冷凝管 · 左手 · 3 cm 第 5 号开发复测</p><video hidden controls playsinline id="film1206"></video>'+
+ '<p>预载延长 1 秒后，原先失败的 4 个摆位中有 3 个通过。5 cm 第 6 号搬运承重检查仅通过 37 / 38。开发复测不替换原始成绩。</p>'+
+ '<details><summary>六类计时和新摆位验收 · '+trials.filter(t=>t.status==='pass').length+' / '+trials.length+' 通过</summary>'+
+ table(['仪器 · 手','原规划 s','新规划 s','提速','仿真 s','通过 / 已核验'],times)+
+ '<p>各列为单次中位数。每类 20 对，新旧规划各先运行 10 次，使用已知位姿和同手参考。计时不含首次加载、编译和未知物体搜索。仿真统计所有已核验试次，包含提前失败。</p>'+
+ download('pair1206','120 对规划')+download('stages1206','各阶段验收')+'</details>'+
+ '<details><summary>开发复测与失败记录</summary>'+
+ table(['偏移 · 编号','承重检查','五指同载','落点误差','复测'],coil.map(r=>[Number(r.id.slice(-5,-3))/10+' cm · '+txt(r.id.slice(-2)),r.checks+' / 60',pct(+r.duty*100),mm(+r.landing_mm),r.status==='passed'?'通过':'失败']))+
+ '<p>电极单个开发摆位曾通过。新摆位首轮 0 / 20，含 10 次规划失败。调整指力分配后复测 8 次，仍未通过完整抓放。</p>'+
+ download('coil1206','冷凝管配对')+download('pole1206','电极新摆位')+download('split1206','指力分配')+'</details>';
+ box.querySelector('.trio').after(panel);
+ for(const [k,rows] of Object.entries({pair:z.pair,stages:x.fresh,coil:z.coil,pole:z.pole,split:z.split})){
+  const keys=Object.keys(rows[0]);$(k+'1206').onclick=()=>csv(k+'1206.csv',[keys,...rows.map(r=>keys.map(f=>r[f]))]);
+ }
+ const token=seq,previous=cancel,v=$('film1206'),state=$('state1206');let url=null,version=0;
+ cancel=()=>{version++;v.pause();v.removeAttribute('src');v.load();if(url)URL.revokeObjectURL(url);previous()};
+ for(const b of all('[data-coil]',panel))b.onclick=async()=>{
+  const i=++version;
+  try{
+   if(!url){
+    state.textContent='正在校验录像…';
+    const body=await movieBytes(z.movie,token);if(token!==seq||i!==version||!body)return;
+    url=URL.createObjectURL(new Blob([body],{type:'video/mp4'}));v.src=url;v.hidden=false;
+   }
+   v.currentTime=Number(b.dataset.coil)/480;state.textContent='左手横放蛇形冷凝管 · 3 cm 第 5 号 · '+b.textContent;await v.play();
+  }catch(e){if(token===seq&&i===version)state.textContent='播放未启动，请重试或使用播放器控件。'}
+ };
+}
 function pilot1150(box,z){
  if(!z)return;
  const panel=document.createElement('section');panel.id='pilot1150';
@@ -1600,7 +1642,7 @@ function acceptance(){
  '<div class="buttons"><label>显示范围　<select id="filter327"><option>全部资产</option><option>只看缺口</option><option>只看达标</option></select></label></div><div id="list327"></div><div id="detail327"></div>'+
  '<details><summary>验收规则与统计范围</summary><p>仅统计预先登记的五指抓起、悬停、搬运和放回。规划失败计为失败。运行环境故障只接受原动作计划原位补测，保留原始哈希。等待复核的批次不计入达标。支架抓放单列，首批为本表中首次登记的双档批次。原位调优不能证明陌生器型泛化。</p>'+download('history1114','下载各批重复摆位数')+'</details>'+
  progress426()+'<div id="actions348"></div><p id="old348">下方为早期实验快照，保留回放与原始批次。当前覆盖率以上表为准。</p>';
- $('out').prepend(box);actions348();feedback446(box);contact511(box);angle699(box);results819(box);review1114(box,review);pilot1150(box,review?.pilot);
+ $('out').prepend(box);actions348();feedback446(box);contact511(box);angle699(box);results819(box);review1114(box,review);pilot1150(box,review?.pilot);bench1206(box,review);
  function renderList(){
  const mode=$('filter327').selectedIndex;
  $('list327').innerHTML=table(['资产 · 查看详情','左手 3 / 5 cm','右手 3 / 5 cm','验收'],items.flatMap((k,i)=>{
@@ -1670,6 +1712,17 @@ function route(){
 async function init(){
  if(window.OL_DATA)db=window.OL_DATA;
  else{const resp=await fetch(root+'report.json',{cache:'no-store'});if(!resp.ok)throw new Error('数据未能解密，请刷新并确认访问权限。');db=await resp.json()}
+ if(db.base1150){
+  const token=db.base1150;
+  if(!/^[a-f0-9]{64}$/.test(token))throw Error('数据版本无效');
+  const response=await fetch(root+'../dex-'+token.slice(0,14)+'/report.json',{cache:'no-store'});
+  if(!response.ok)throw Error('请重新登录以查看实验记录');
+  const body=await response.arrayBuffer();
+  if(await digest(body)!==token)throw Error('历史实验校验失败');
+  const data=JSON.parse(new TextDecoder().decode(body));
+  if(data.base819!==db.base819||!data.latest.results819)throw Error('历史实验版本不匹配');
+  db.latest.results819=data.latest.results819;
+ }
  if(db.base819){
   const token=db.base819;
   if(!/^[a-f0-9]{64}$/.test(token))throw new Error('无效的数据版本');

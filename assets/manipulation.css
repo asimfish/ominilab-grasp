@@ -393,3 +393,10 @@ body.ol-locked #dex{display:none!important}
 #dex #pilot1150 .buttons{display:flex;gap:7px;flex-wrap:wrap}
 #dex #film1150{height:auto;aspect-ratio:1664/976;border-radius:9px}
 @media(max-width:480px){#dex #pilot1150 details{padding:9px}}
+#dex #bench1206{margin:18px 0;padding:16px;min-width:0;border:1px solid var(--edge);border-radius:14px;overflow-wrap:anywhere}
+#dex #bench1206 summary{font-weight:650;cursor:pointer;color:var(--brand);padding:10px 0}
+#dex #bench1206 p{font-size:14px;line-height:1.65;margin:10px 0}
+#dex #bench1206 .buttons{display:flex;gap:8px;flex-wrap:wrap}
+#dex #bench1206 video{width:100%;max-width:1080px;height:auto}
+#dex #bench1206 video[hidden]{display:none}
+#dex #bench1206 .csv{margin:5px 8px 5px 0}
