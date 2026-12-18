@@ -1495,6 +1495,25 @@ function angle699(box){
  }
 }
 
+function study1238(box,x){
+ const s=x?.study;if(!s)return;
+ const panel=document.createElement('section');panel.id='study1238';
+ const pipe=mm=>s.pipe.filter(r=>+r.radius_mm===mm&&r.status==='passed').length;
+ const sum=k=>s.speed.reduce((n,r)=>n+Number(r[k]),0);
+ const pairs=['30','50'].map(m=>{
+  const rows=s.retest.filter(r=>r.id==='pipe_'+m+'_01');
+  const a=rows.find(r=>r.group==='fresh1120'),b=rows.find(r=>r.group==='unload1226');
+  return [m/10+' cm',fmt(+a.end_deg,2)+'°',fmt(+b.end_deg,2)+'°',b.status==='passed'?'通过':'失败'];
+ });
+ panel.innerHTML='<h2>横放移液器 · 左手五指</h2><p>首次换位完整抓放　3 cm 通过 <b>'+pipe(30)+' / 10</b>　5 cm 通过 <b>'+pipe(50)+' / 10</b>。两档均未达到 8 / 10。</p>'+
+ '<details><summary>提前退指能否减少放回后的滚动？</summary><p>两档各选第 1 组失败摆位复测。松手前 11,988 帧一致。确认台面承重后，提前移开已卸力的手指，同时松开仍在夹持的两指。下表为最终转角，开发复测单列。</p>'+
+ table(['偏移','原始','调整后','完整抓放'],pairs)+download('pipe1238','首轮 20 次')+download('retest1238','同姿态复测')+'</details>'+
+ '<details><summary>未见小烧杯 · 仅接触拟合提速 '+fmt(sum('old_fit_s')/sum('new_fit_s'),2)+' 倍</summary><p>HARIO B30 左手 6 组、右手 12 组，固定初值。拟合总耗时由 '+fmt(sum('old_fit_s'),2)+' 秒降至 '+fmt(sum('new_fit_s'),2)+' 秒。42 个姿态的指间自碰判定全部一致。</p><p>18 组均未满足全部几何条件。计时不含加载、路径规划或仿真，尚无从首次采样到达标的用时。</p>'+download('speed1238','拟合计时')+download('clearance1238','自碰判定')+'</details>';
+ box.querySelector('.trio').after(panel);
+ for(const [k,rows] of Object.entries(s)){
+  const keys=Object.keys(rows[0]);$(k+'1238').onclick=()=>csv(k+'1238.csv',[keys,...rows.map(r=>keys.map(f=>r[f]))]);
+ }
+}
 function bench1206(box,x){
  if(!x?.bench)return;
  const z=x.bench, panel=document.createElement('section');panel.id='bench1206';
@@ -1642,7 +1661,7 @@ function acceptance(){
  '<div class="buttons"><label>显示范围　<select id="filter327"><option>全部资产</option><option>只看缺口</option><option>只看达标</option></select></label></div><div id="list327"></div><div id="detail327"></div>'+
  '<details><summary>验收规则与统计范围</summary><p>仅统计预先登记的五指抓起、悬停、搬运和放回。规划失败计为失败。运行环境故障只接受原动作计划原位补测，保留原始哈希。等待复核的批次不计入达标。支架抓放单列，首批为本表中首次登记的双档批次。原位调优不能证明陌生器型泛化。</p>'+download('history1114','下载各批重复摆位数')+'</details>'+
  progress426()+'<div id="actions348"></div><p id="old348">下方为早期实验快照，保留回放与原始批次。当前覆盖率以上表为准。</p>';
- $('out').prepend(box);actions348();feedback446(box);contact511(box);angle699(box);results819(box);review1114(box,review);pilot1150(box,review?.pilot);bench1206(box,review);
+ $('out').prepend(box);actions348();feedback446(box);contact511(box);angle699(box);results819(box);review1114(box,review);pilot1150(box,review?.pilot);bench1206(box,review);study1238(box,review);
  function renderList(){
  const mode=$('filter327').selectedIndex;
  $('list327').innerHTML=table(['资产 · 查看详情','左手 3 / 5 cm','右手 3 / 5 cm','验收'],items.flatMap((k,i)=>{
@@ -1712,6 +1731,26 @@ function route(){
 async function init(){
  if(window.OL_DATA)db=window.OL_DATA;
  else{const resp=await fetch(root+'report.json',{cache:'no-store'});if(!resp.ok)throw new Error('数据未能解密，请刷新并确认访问权限。');db=await resp.json()}
+ if(db.base1206){
+  const key=db.base1206;
+  if(!/^[a-f0-9]{64}$/.test(key))throw Error('数据版本无效');
+  const folder='dex-'+key.slice(0,14);
+  const r=await fetch(root+'../'+folder+'/report.json',{cache:'no-store'});
+  if(!r.ok)throw Error('请重新登录以查看实验记录');
+  const body=await r.arrayBuffer();
+  if(await digest(body)!==key)throw Error('历史实验校验失败');
+  const prior=JSON.parse(new TextDecoder().decode(body)), review=prior.latest.review1114;
+  const changes=new Map(db.changes.map(v=>[v.trial,v]));
+  if(changes.size!==db.changes.length)throw Error('摆位编号重复');
+  review.fresh=review.fresh.map(v=>{
+   if(!changes.has(v.trial))return v;
+   const updated=changes.get(v.trial);changes.delete(v.trial);
+   if(updated.plan!==v.plan||v.native)throw Error('原始记录不一致');
+   return updated;
+  });
+  if(changes.size)throw Error('摆位编号不匹配');
+  review.bench.movie.folder=folder;review.study=db.study;prior.generated=db.generated;db=prior;
+ }
  if(db.base1150){
   const token=db.base1150;
   if(!/^[a-f0-9]{64}$/.test(token))throw Error('数据版本无效');
