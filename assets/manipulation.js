@@ -1495,6 +1495,29 @@ function angle699(box){
  }
 }
 
+function edge1275(box,x){
+ const e=x?.edge;if(!e)return;
+ const panel=document.createElement('section');panel.id='edge1275';
+ const count=(rows,k='status',v='passed')=>rows.filter(r=>r[k]===v).length;
+ const score=rows=>count(rows)+' / '+rows.length;
+ const by=mm=>e.yaw.filter(r=>+r.radius_mm===mm);
+ const mid=(a,k)=>fmt(median(a.filter(r=>r[k]).map(r=>+r[k])),2);
+ const over=e.margin.filter(r=>Math.min(+r.start_mm,+r.end_mm)<0);
+ const route=k=>count(e.fit,'route',k);
+ const ctl=e.force.map((r,i)=>[['移抓点 26 mm','降低预载','食指加力、小指减力'][i],fmt(+r.peak_N,2),r.checks+' / 60',({passed:'通过',CARRY_LOST:'搬运丢失',DIGIT_PRESSURE_LIMIT:'压力超限'})[r.status]]);
+ const pair=e.paired;
+ panel.innerHTML='<h2>横放蛇形冷凝管 · 左手五指</h2>'+
+ '<p>完整抓放　3 cm 通过 <b>'+score(by(30))+'</b>　5 cm 通过 <b>'+score(by(50))+'</b>。每档测试 ±7°、±9°、±11°、±13°、±15°。两次 +15° 无路径，均计入失败。</p>'+
+ '<details><summary>+15° 两次失败如何恢复？</summary><p>3 cm 调整撤手方向 8° 后通过。5 cm 移动抓点后仍有单指压力超限，降低预载又在搬运中丢失。恢复预载，将食指目标上调 18%、小指下调 18% 后通过。以下为 5 cm 开发复测，原始成绩不变。</p>'+
+ table(['调整','峰值 N','支撑检查','结果'],ctl)+download('yaw1275','原始 20 次')+download('arc1275','撤手与移抓点')+download('force1275','指力对照')+'</details>'+
+ '<details><summary>新摆位 +14° 至 +23° · 可规划 '+(e.fit.length-route('unplanned'))+' / '+e.fit.length+'</summary><p>同一已知器型。原路径解决 '+route('direct')+' 组，调整进退方向新增 '+route('rotate')+' 组，沿管身移抓点新增 '+route('slide')+' 组。两档各 10 组，逐次规划中位数从 '+mid(e.fit,'initial_s')+' 秒增至 '+mid(e.fit,'total_plan_s')+' 秒。</p><p>该批只统计路径可行性。上一批 ±7° 至 ±15° 的原生仿真单次中位数为 '+mid(e.yaw,'sim_s')+' 秒，不含无路径试次。</p>'+download('fit1275','新摆位规划')+'</details>'+
+ '<details><summary>六类仪器 · '+over.length+' 次器底部分越过台边</summary><p>原始 '+count(e.margin,'status','True')+' / '+e.margin.length+' 通过，其中 '+count(over,'status','True')+' 次起点或计划落点器底部分越界。四类受影响仪器向台内移动 70 mm，复测 80 次，当前已完成 '+e.station.length+' 次，通过 '+count(e.station)+' 次。</p>'+download('margin1275','台边余量')+download('station1275','内移复测')+'</details>'+
+ '<details><summary>移液器 · 提前退指是否有效？</summary><p>同一批已完成的 '+pair.length+' 对摆位，原始通过 '+count(pair,'baseline')+' 次，提前退指并同步松夹后通过 '+count(pair,'retest')+' 次。恢复 '+count(pair,'status','recovered')+' 次，退步 '+count(pair,'status','regressed')+' 次，仍需复测。</p>'+download('paired1275','逐对结果')+'</details>';
+ box.querySelector('.trio').after(panel);
+ for(const [k,rows] of Object.entries(e)){
+  const keys=Object.keys(rows[0]);$(k+'1275').onclick=()=>csv(k+'1275.csv',[keys,...rows.map(r=>keys.map(f=>r[f]))]);
+ }
+}
 function study1238(box,x){
  const s=x?.study;if(!s)return;
  const panel=document.createElement('section');panel.id='study1238';
@@ -1661,7 +1684,7 @@ function acceptance(){
  '<div class="buttons"><label>显示范围　<select id="filter327"><option>全部资产</option><option>只看缺口</option><option>只看达标</option></select></label></div><div id="list327"></div><div id="detail327"></div>'+
  '<details><summary>验收规则与统计范围</summary><p>仅统计预先登记的五指抓起、悬停、搬运和放回。规划失败计为失败。运行环境故障只接受原动作计划原位补测，保留原始哈希。等待复核的批次不计入达标。支架抓放单列，首批为本表中首次登记的双档批次。原位调优不能证明陌生器型泛化。</p>'+download('history1114','下载各批重复摆位数')+'</details>'+
  progress426()+'<div id="actions348"></div><p id="old348">下方为早期实验快照，保留回放与原始批次。当前覆盖率以上表为准。</p>';
- $('out').prepend(box);actions348();feedback446(box);contact511(box);angle699(box);results819(box);review1114(box,review);pilot1150(box,review?.pilot);bench1206(box,review);study1238(box,review);
+ $('out').prepend(box);actions348();feedback446(box);contact511(box);angle699(box);results819(box);review1114(box,review);pilot1150(box,review?.pilot);bench1206(box,review);study1238(box,review);edge1275(box,review);
  function renderList(){
  const mode=$('filter327').selectedIndex;
  $('list327').innerHTML=table(['资产 · 查看详情','左手 3 / 5 cm','右手 3 / 5 cm','验收'],items.flatMap((k,i)=>{
@@ -1749,7 +1772,7 @@ async function init(){
    return updated;
   });
   if(changes.size)throw Error('摆位编号不匹配');
-  review.bench.movie.folder=folder;review.study=db.study;prior.generated=db.generated;db=prior;
+  review.bench.movie.folder=folder;review.study=db.study;review.edge=db.edge;prior.generated=db.generated;db=prior;
  }
  if(db.base1150){
   const token=db.base1150;

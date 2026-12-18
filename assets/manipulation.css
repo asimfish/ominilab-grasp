@@ -400,12 +400,12 @@ body.ol-locked #dex{display:none!important}
 #dex #bench1206 video{width:100%;max-width:1080px;height:auto}
 #dex #bench1206 video[hidden]{display:none}
 #dex #bench1206 .csv{margin:5px 8px 5px 0}
-#dex #study1238{margin:18px 0;padding:14px;border:1px solid var(--edge);border-radius:14px;min-width:0;max-width:100%;overflow-wrap:anywhere}
-#dex #study1238 summary{font-weight:650;cursor:pointer;color:var(--brand);padding:10px 0;white-space:normal}
-#dex #study1238 p{font-size:14px;line-height:1.65;margin:10px 0}
-#dex #study1238 .csv{margin:5px 8px 5px 0}
-#dex #study1238 h2{white-space:normal;font-size:20px}
+#dex :is(#study1238,#edge1275){margin:18px 0;padding:14px;border:1px solid var(--edge);border-radius:14px;min-width:0;max-width:100%;overflow-wrap:anywhere}
+#dex :is(#study1238,#edge1275) summary{font-weight:650;cursor:pointer;color:var(--brand);padding:10px 0;white-space:normal}
+#dex :is(#study1238,#edge1275) p{font-size:14px;line-height:1.65;margin:10px 0}
+#dex :is(#study1238,#edge1275) .csv{margin:5px 8px 5px 0}
+#dex :is(#study1238,#edge1275) h2{white-space:normal;font-size:20px}
 @media(max-width:540px){
- #dex #study1238 table{table-layout:fixed;white-space:normal;font-size:12px}
- #dex #study1238 :is(td,th){padding:6px 2px;white-space:normal}
+ #dex :is(#study1238,#edge1275) table{table-layout:fixed;white-space:normal;font-size:12px}
+ #dex :is(#study1238,#edge1275) :is(td,th){padding:6px 2px;white-space:normal}
 }
