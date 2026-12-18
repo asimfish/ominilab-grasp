@@ -1495,6 +1495,59 @@ function angle699(box){
  }
 }
 
+function current1590(parent,x){
+ if(!x)return;
+ const p=document.createElement('section');p.id='current1590';
+ const events=[['开始',0],['视觉纠偏',768],['首次接触',780],['首次受力',4222],['预载',5024],['抬升',7674],['悬停',8954],['搬运',9434],['放回',10954],['松手',12744]];
+ const keys=['Funnel1562','Vision1562','Force1564','Stress1543','Stress1550'];
+ const dl=i=>download(keys[i],['逐帧关键点','视觉观测','480 Hz 指力','原静置记录','延长静置记录'][i]);
+ const cell=([a,b])=>(a?'通过':'失败')+' → '+(b?'通过':'失败');
+ p.innerHTML='<h2>漏斗增重 30% · 左手五指回放</h2><p>开发复测中的一次成功抓放。5 cm 偏移，另加 5 mm 平面扰动。漏斗重 89.7 克，宽口朝下。最大倾角 2.27°，放回位置离计划目标 2.84 mm。</p>'+
+ '<div class="buttons">'+events.map(([s,i])=>'<button type="button" data-jump1590="'+i+'">'+s+'</button>').join('')+'</div>'+
+ '<video id="film1590" style="width:100%;height:auto;max-width:1100px" playsinline hidden controls></video><p id="status1590" role="status">点击阶段播放。俯视图取自当次相机，双视角由同一条 Isaac Sim 轨迹重渲染。</p>'+
+ '<div id="trace1590" hidden><canvas style="width:100%;height:145px;cursor:crosshair" aria-label="五指力曲线，点击定位"></canvas><input id="step1590" style="width:100%;margin:0;box-sizing:border-box" aria-label="仿真步" type="range" min="0" max="14063" value="0"><p id="forces1590"></p></div>'+
+ '<p>悬停和搬运的 2000 步中，五个指垫每步均达到 0.05 N。单指峰值 3.20 N。视频每帧对应 16 个仿真步。</p>'+dl(0)+dl(1)+dl(2)+'<p>原生记录 '+txt(x.source.native.slice(0,16))+'</p>'+
+ '<details><summary>延长静置 0.53 秒，前后均通过 7/10</summary><p>同一批计划与初始扰动，3 例恢复、3 例退步、4 例保持通过。每种条件每档只测 1 次，箭头从原静置指向延长静置。独立扰动复测另计。</p>'+
+ table(['条件','3 cm','5 cm'],x.matrix.map((r,i)=>[['标称','增重 30%','摩擦 0.40','快速搬运','组合扰动'][i],...r.map(cell)]))+
+ '<p>组合扰动叠加增重 25%、摩擦系数 0.45 和快速搬运。放回须同时满足计划目标和实际起点加搬运距离两项误差均 ≤ 5 mm。</p>'+dl(3)+dl(4)+'</details>';
+ parent.before(p);
+ for(const k of keys)$(k).onclick=()=>{const a=document.createElement('a');a.download=k+'.csv';a.href=URL.createObjectURL(new Blob(['\ufeff',x.files[k]],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+ const token=seq,old=cancel,v=$('film1590'),state=$('status1590'),slider=$('step1590'),plot=p.querySelector('canvas'),colors=['#00765c','#2163ad','#bd441b','#8649ac','#96510b'];
+ let url=null,version=0,data=null,back=null,idx=0;
+ function show(n){
+  if(!data||token!==seq)return;
+  idx=Math.min(14063,Math.max(0,n));slider.value=idx;
+  const w=plot.clientWidth,h=145;if(!w)return;
+  if(!back||back.width!==w*2){
+   back=document.createElement('canvas');plot.width=back.width=w*2;plot.height=back.height=h*2;
+   const g=back.getContext('2d');g.scale(2,2);
+   for(let i=0;i<=4;i++){g.fillStyle='#476477';g.fillText(i+' N',0,134-30*i);g.fillStyle='#d8e5eb';g.fillRect(28,131-30*i,w-28,1)}
+   for(let k=0;k<5;k++){g.beginPath();g.strokeStyle=colors[k];g.lineWidth=1.2;data.forEach((r,i)=>g.lineTo(28+i*(w-29)/14063,131-r[k]*30));g.stroke()}
+  }
+  const g=plot.getContext('2d');g.drawImage(back,0,0);g.fillStyle='#202f40';g.fillRect(56+2*idx*(w-29)/14063,0,3,275);
+  $('forces1590').innerHTML='第 '+idx+' 步 · 倾角 '+data[idx][5].toFixed(2)+'°　'+['拇指','食指','中指','无名指','小指'].map((s,k)=>'<span style="color:'+colors[k]+'">'+s+' '+data[idx][k].toFixed(2)+' N</span>').join('　');
+ }
+ const ro=new ResizeObserver(()=>show(idx));ro.observe(plot);
+ cancel=()=>{version++;ro.disconnect();v.pause();v.removeAttribute('src');v.load();if(url)URL.revokeObjectURL(url);old()};
+ function seek(n){v.pause();show(n);v.currentTime=Math.floor(idx/16)/30+.001}
+ slider.oninput=()=>seek(+slider.value);
+ plot.onclick=e=>seek(Math.round((e.offsetX-28)*14063/(plot.clientWidth-29)));
+ v.ontimeupdate=()=>{if(!v.paused)show(Math.round(v.currentTime*480))};
+ v.onseeked=()=>{if(Math.abs(v.currentTime*480-idx)>16)show(Math.round(v.currentTime*480))};
+ v.onended=()=>show(14063);
+ for(const b of p.querySelectorAll('[data-jump1590]'))b.onclick=async()=>{
+  const id=++version;
+  try{
+   if(!url){
+    state.textContent='正在校验录像…';const body=await movieBytes(x.movie,token);if(!body||token!==seq||id!==version)return;
+    data=x.files.Force1564.trim().split(/\r?\n/).slice(1).map(s=>s.split(',').slice(2,8).map(Number));
+    url=URL.createObjectURL(new Blob([body],{type:'video/mp4'}));v.src=url;v.hidden=false;$('trace1590').hidden=false;
+   }
+   seek(+b.dataset.jump1590);state.textContent='拖动滑块查看原始指力。右图黄圈为采样目标，青点为简化接触点。';await v.play();
+  }catch(e){if(id===version)state.textContent='播放失败，请确认登录状态后重试。'}
+ };
+}
+
 function pairs1540(parent,x){
  if(!x)return;
  const section=document.createElement('section');section.id='pairs1540';
@@ -1528,7 +1581,7 @@ function current1524(parent,x){
  '<video id="film1524" style="width:100%;height:auto;max-width:1100px" playsinline hidden controls></video><p id="status1524" role="status">点击阶段播放。俯视图取自当次相机，双视角由同一条 Isaac Sim 轨迹重渲染。</p>'+
  '<div id="trace1524" hidden><canvas style="width:100%;height:145px;cursor:crosshair" aria-label="五指力曲线，点击定位"></canvas><input id="step1524" style="width:100%;margin:0;box-sizing:border-box" aria-label="仿真步" type="range" min="0" max="13807" value="0"><p id="forces1524"></p></div>'+
  '<p>悬停和搬运的 2000 步中，五个指垫每步均达到 0.05 N。手内最大位移 0.016 mm，最大相对转角 0.034°。视频每帧对应 16 个仿真步。</p>'+dl(0)+dl(1)+dl(2)+'<p>原生记录 '+txt(x.source.native.slice(0,16))+'</p>';
- parent.before(p);pairs1540(p,x.pairs);
+ parent.before(p);pairs1540(p,x.pairs);current1590($('pairs1540'),x.heavy);
  for(const k of keys)$(k).onclick=()=>{const a=document.createElement('a');a.download=k+'.csv';a.href=URL.createObjectURL(new Blob(['\ufeff',x.files[k]],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
  const token=seq,old=cancel,v=$('film1524'),state=$('status1524'),slider=$('step1524'),plot=p.querySelector('canvas'),colors=['#00765c','#2163ad','#bd441b','#8649ac','#96510b'];
  let url=null,version=0,data=null,back=null,idx=0;
