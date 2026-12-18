@@ -1495,6 +1495,26 @@ function angle699(box){
  }
 }
 
+function audit1791(parent,x){
+ if(!x)return;
+ const box=document.createElement('section');box.id='audit1791';
+ const pct=v=>(v*100).toFixed(2)+'%',n=v=>Number(v).toFixed(2);
+ const rows=[...x.rows,x.again],r=x.release;
+ box.innerHTML='<h2>开盖与放回 · 开发复测</h2><p>开盖扩展组前 '+x.rows.length+' 例全部打开，五指严格通过 '+x.rows.filter(v=>v.twist>=.95).length+' 例。使用调整过的螺纹接触参数，已知摆位，每例一次。棕瓶第 4 例单独调力复测，第四轮转给小指 0.08 N，旋拧承载率从 ' +pct(x.rows.at(-1).twist)+' 提至 ' +pct(x.again.twist)+'，仍未通过。下方录像来自较早批次。</p>'+
+ '<label>查看开盖摆位　<select id="case1791">'+rows.map((v,i)=>{const [name,cm,k]=v.id.split('_');return '<option value="'+i+'">'+(name==='amber'?'棕瓶':'透明瓶')+' '+(+cm/10)+' cm · '+Number(k)+(v===x.again?' · 调力复测':'')+'</option>'}).join('')+'</select></label><div id="trace1791"></div>'+
+ '<h3>增重倒置漏斗 · 左手 3 cm 第 9 例</h3><p>同一扰动下调整路线及松指，视觉纠偏每次重新计算。搬运误差相对实际起点计算，门槛 5 mm。间隙由实测关节轨迹复算。</p>'+
+ table(['策略','最小台面间隙','松手后位移','搬运误差','峰值力','结果'],r.map((v,i)=>[['原路线','改线','改线并慢松指'][i],n(v.min_mm)+' mm',i?n(v.shift_mm)+' mm':'—',i?n(v.carry_mm)+' mm':'—',i?n(v.peak)+' N':'—',v.status==='passed'?'通过':i?'放回超差':'接触中止']))+
+ '<details><summary>三次原生记录 SHA-256</summary>'+r.map(v=>'<p style="overflow-wrap:anywhere">'+txt(v.native)+'</p>').join('')+'</details>';
+ parent.prepend(box);
+ const menu=box.querySelector('select');menu.value=String(rows.length-1);
+ menu.onchange=()=>{
+  const v=rows[+menu.value];
+  box.querySelector('#trace1791').innerHTML='<p>旋拧五指同时承载 '+pct(v.twist)+' · 提盖 '+pct(v.extract)+' · 单指峰值 '+n(v.peak)+' N · 仿真 '+n(v.wall)+' s</p><p>指垫受力达到 0.05 N 的时间占比。整段旋拧要求五指同时承载至少 95%。</p>'+
+  table(['轮次','五指同时','拇指','食指','中指','无名指','小指'],v.rounds.map((q,k)=>[k+1,pct(q.full),...q.loaded.map(pct)]))+
+  '<details><summary>原生记录 SHA-256</summary><p style="overflow-wrap:anywhere">'+txt(v.native)+'</p></details>';
+ };menu.onchange();
+}
+
 function paired1720(parent,x){
  if(!x)return;
  const box=document.createElement('details');box.id='paired1720';
@@ -1570,7 +1590,7 @@ function opening1695(parent,x){
   const a=document.createElement('a');a.download=(key==='frames1695'?clip.id:key)+'.csv';
   a.href=URL.createObjectURL(new Blob(['\ufeff',key==='frames1695'?clip.csv:x.contact],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
  };
- select(0);paired1720(p,x.paired1720);
+ select(0);paired1720(p,x.paired1720);audit1791(p,x.audit1791);
 }
 function rotation1671(parent,x){
  if(!x)return;
@@ -2132,6 +2152,20 @@ function route(){
 async function init(){
  if(window.OL_DATA)db=window.OL_DATA;
  else{const resp=await fetch(root+'report.json',{cache:'no-store'});if(!resp.ok)throw new Error('数据未能解密，请刷新并确认访问权限。');db=await resp.json()}
+ if(db.base1720){
+  const key=db.base1720;
+  if(!/^[a-f0-9]{64}$/.test(key))throw Error('版本无效');
+  const folder='dex-'+key.slice(0,14);
+  const r=await fetch(root+'../'+folder+'/report.json',{cache:'no-store'});
+  if(!r.ok)throw Error('请登录以查看开盖对照');
+  const body=await r.arrayBuffer();
+  if(await digest(body)!==key)throw Error('历史报告校验失败');
+  const prior=JSON.parse(new TextDecoder().decode(body));
+  for(const k of ['base1398','base1342','base1275','base1206'])if(prior[k]!==db[k])throw Error('数据版本不一致');
+  const rot=prior.replay.results.current.independent.rotation;
+  rot.capReplay.find(v=>v.id==='turn1698').folder=folder;
+  rot.audit1791=db.audit1791;prior.generated=db.generated;db=prior;
+ }
  if(db.base1398){
   const key=db.base1398;
   if(!/^[a-f0-9]{64}$/.test(key))throw Error('复测版本无效');
