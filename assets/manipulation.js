@@ -1495,12 +1495,33 @@ function angle699(box){
  }
 }
 
+function results1507(parent,x){
+ if(!x)return;
+ const el=document.createElement('section');el.id='results1507';
+ const d=(key,label)=>download(key+'1507',label);
+ const scores=x.summary,level=x.level.filter(r=>r.batch==='level1499');
+ el.innerHTML='<h2>左手五指 · 新摆位验收</h2><p>带塞锥形瓶 · 已知器型，起始位姿已知。每档独立测 10 次，至少 8 次完整抓放成功才达标。全程倾角上限 5°，放回误差上限 5 mm。</p>'+
+ table(['偏移','通过','规划中位数','追加随机搜索','仿真累计'],scores.map(r=>[r.cm+' cm',tag(r.passed+'/10',r.passed>=8),r.planning+' 秒',r.mc+' 次',r.simulation+' 秒']))+
+ '<p>规划包含已有抓姿的接触拟合和机械臂求解。仿真时间为逐例相加，包含失败提前结束的试次。两项均不代表未知器型从零采样耗时。</p>'+d('trial','锥形瓶 20 例')+
+ '<h3>漏斗 · 视觉闭环配对</h3><p>同一批摆位额外施加 5 mm 初始扰动。接触前须完成有效纠偏，放回后相对实际起点和计划起点的目标误差都须在 5 mm 内。</p>'+
+ table(['偏移','原方案','视觉纠偏后','目标'],scores.map(r=>[r.cm+' cm',r.before+'/10',r.after+'/10','8/10']))+d('vision','漏斗 20 组配对')+
+ '<details><summary>开发复测 · 视觉纠偏与腕部补偿</summary><p>以下使用已测摆位，不计入独立验收。扩大漏斗纠偏范围，连续三帧一致时最多修正 9.5 mm。4 个失败案例与 1 个成功对照均通过。</p>'+d('dev','漏斗 5 例')+
+ '<p>锥形瓶在搬运时调整腕部角度，4 个成功对照全部保留，4 个失败中恢复 2 个。下表按全程倾角判定，包含松手阶段。</p>'+
+ table(['偏移与编号','落点误差','全程最大倾角','结果'],level.map(r=>[Number(r.id.slice(-5,-3))/10+' cm · '+r.id.slice(-2),mm(+r.landing_mm),Number(r.full_tilt_deg).toFixed(2)+'°',r.strict==='True'?'通过':'失败']))+
+ d('level','腕部补偿前后 8 组')+'</details>';
+ parent.before(el);
+ for(const key of ['trial','vision','dev','level']){
+  const a=x[key],keys=Object.keys(a[0]);
+  $(key+'1507').onclick=()=>csv(key+'1507.csv',[keys,...a.map(r=>keys.map(k=>r[k]))]);
+ }
+}
+
 function replay1470(box,x){
  if(!x)return;
  const p=document.createElement('section');p.id='replay1470';
  const last=x.cross.at(-1),actions=['完整回放','预载','抬升','搬运','放回','松手'];
  const dl=(k,s)=>download(k+'1470',s);
- p.innerHTML='<h2>带塞锥形瓶 · 左手五指</h2><p>第二组独立摆位，已知器型与起始位姿。两组摆位不同，不能直接用分数差衡量算法改进。</p>'+
+ p.innerHTML='<h2>历史回放 · 带塞锥形瓶左手五指</h2><p>第二组独立摆位，已知器型与起始位姿。两组摆位不同，不能直接用分数差衡量算法改进。</p>'+
  table(['偏移','第一组','第二组','放回失败','第二组验收'],x.summary.slice(2).map((r,i)=>[r.offset_cm+' cm',x.summary[i].passed+'/10',r.passed+'/10',r.placement_failed,tag(+r.passed>=8?'达标':'未达标',+r.passed>=8)]))+
  '<h3>5 cm 第 1 例 · 交叉校正后通过</h3><p>取另一摆位的放回偏差修正搬运路径。此例为开发复测，落点误差 '+mm(+last.landing_mm)+'，空中最大倾角 '+fmt(+last.max_tilt_deg,2)+'°。独立成绩保留原判。</p>'+
  '<div class="buttons">'+actions.map((s,i)=>'<button type="button" data-flask="'+x.steps[i]+'">'+s+'</button>').join('')+'</div>'+
@@ -1511,7 +1532,7 @@ function replay1470(box,x){
  '<p>以上为两档第 1 例的落点误差。另选 2 例失败和 2 例成功对照，将欠载时的关节路径补偿减半，结果如下。</p>'+
  table(['摆位','调整前','调整后','完整抓放'],x.half.map(r=>[Number(r.id.slice(-5,-3))/10+' cm · '+r.id.slice(-2),mm(+r.before_mm),mm(+r.landing_mm),tag(r.status==='passed'?'通过':'失败',r.status==='passed')]))+
  dl('cross','交叉校正')+dl('half','减半补偿')+dl('summary','计时与稳定性')+'<p>原生记录 '+txt(x.hash.slice(0,16))+' · 规划 '+txt(x.plan.slice(0,16))+'</p></details>';
- box.querySelector('.trio').after(p);
+ box.querySelector('.trio').after(p);results1507(p,x.results);
  for(const k of ['second','cross','half','summary']){
   const a=x[k],keys=Object.keys(a[0]);$(k+'1470').onclick=()=>csv(k+'1470.csv',[keys,...a.map(v=>keys.map(f=>v[f]))]);
  }
