@@ -1495,13 +1495,32 @@ function angle699(box){
  }
 }
 
+function pairs1540(parent,x){
+ if(!x)return;
+ const section=document.createElement('section');section.id='pairs1540';
+ const keys=['Paired1519','Effect1537','Timing1503','Stress1522'];
+ const dl=i=>download(keys[i],['40 次抓放记录','配对统计','逐次计时','16 次扰动记录'][i]);
+ const rates=(data,names,n)=>table(['测试','五指','三指'],data.map((r,i)=>[names[i],...r.map(q=>q+'/'+n)]));
+ section.innerHTML='<h2>左手抓漏斗 · 五指与三指</h2><p>已知器型，20 个独立新摆位。五指通过 17/20，三指通过 0/20。两组采用相同路径、总预载和额外 5 mm 平面扰动，各自通过相机纠偏。三指只启用拇指、食指和中指。</p>'+
+ rates(x.radial,['3 cm','5 cm'],10)+
+ '<p>两组每例均通过 60 次承重检查。三指有 19 例全程倾角超过 5°，13 例放回或松手失败，原因可重叠。五指有 2 例提前接触，2 例放回或松手失败，其中 1 例同时发生。</p>'+dl(0)+
+ '<details><summary>稳定性 · 20 组中位数</summary>'+
+ table(['指标','五指','三指'],x.measures.map((r,i)=>[['最大倾角 °','手内滑移 mm','手内转角 °','单指峰值 N','落点误差 mm'][i],...r]))+dl(1)+'</details>'+
+ '<details><summary>效率 · 每档 10 次累计耗时</summary><p>基于同手已有参考。规划包含机械臂求解。仿真按试次相加，包含提前失败，不代表并行等待时间或未知器型首次采样耗时。</p>'+
+ table(['偏移','首轮规划 s','重规划 s','仿真 s'],x.timing.map((r,i)=>[[3,5][i]+' cm',...r]))+dl(2)+'</details>'+
+ '<details><summary>扰动开发 · 五指 4/8，三指 1/8</summary><p>重用两处摆位，每种条件各测两次。快速组将搬运动作从 2.67 秒缩至 1.67 秒，组合组同时增重 25%、将摩擦系数降至 0.45 并加快搬运。此处保留首次测量，后续重试单列。</p>'+
+ rates(x.stress,['增重 30%','摩擦系数 0.40','快速搬运','组合扰动'],2)+dl(3)+'</details>';
+ parent.before(section);
+ for(const k of keys)$(k).onclick=()=>{const a=document.createElement('a');a.download=k+'.csv';a.href=URL.createObjectURL(new Blob(['\ufeff',x.files[k]],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+}
+
 function current1524(parent,x){
  if(!x)return;
  const p=document.createElement('section');p.id='current1524';
  const events=[['开始',0],['视觉纠偏',512],['首次接触',3756],['预载',4768],['抬升',7418],['悬停',8698],['搬运',9178],['放回',10698],['松手',12488]];
  const keys=['Funnel1516','Vision1516','Force1517','Upright1509'];
  const dl=i=>download(keys[i],['逐帧关键点','视觉观测','480 Hz 指力','20 例验收明细'][i]);
- p.innerHTML='<h2>最新独立验收 · 左手带塞锥形瓶</h2><p>起始位姿已知。搬运时逐步修正腕部角度，检查完整抓放期间的倾角与放回误差，门槛分别为 5° 和 5 mm。</p>'+
+ p.innerHTML='<h2>独立验收 · 左手带塞锥形瓶</h2><p>起始位姿已知。搬运时逐步修正腕部角度，检查完整抓放期间的倾角与放回误差，门槛分别为 5° 和 5 mm。</p>'+
  table(['偏移','通过','规划中位数','追加随机搜索','仿真累计'],x.summary.map(r=>[r.cm+' cm',tag(r.passed+'/10',r.passed>=8),r.median+' 秒',r.mc+' 次',r.sim+' 秒']))+
  '<p>两档均达到 8/10。5 cm 档有两次放回超限，误差为 7.80 和 5.06 mm。规划从已有抓姿开始，仿真时间按试次相加，含提前结束的失败。</p>'+dl(3)+
  '<h2>漏斗 · 视觉闭环回放</h2><p>左手 3 cm 档第 2 例，宽口朝下，细管朝上。额外施加 5 mm 平面扰动后，定位误差 0.41 mm，放回误差 2.02 mm。此处展示单次成功轨迹。</p>'+
@@ -1509,7 +1528,7 @@ function current1524(parent,x){
  '<video id="film1524" style="width:100%;height:auto;max-width:1100px" playsinline hidden controls></video><p id="status1524" role="status">点击阶段播放。俯视图取自当次相机，双视角由同一条 Isaac Sim 轨迹重渲染。</p>'+
  '<div id="trace1524" hidden><canvas style="width:100%;height:145px;cursor:crosshair" aria-label="五指力曲线，点击定位"></canvas><input id="step1524" style="width:100%;margin:0;box-sizing:border-box" aria-label="仿真步" type="range" min="0" max="13807" value="0"><p id="forces1524"></p></div>'+
  '<p>悬停和搬运的 2000 步中，五个指垫每步均达到 0.05 N。手内最大位移 0.016 mm，最大相对转角 0.034°。视频每帧对应 16 个仿真步。</p>'+dl(0)+dl(1)+dl(2)+'<p>原生记录 '+txt(x.source.native.slice(0,16))+'</p>';
- parent.before(p);
+ parent.before(p);pairs1540(p,x.pairs);
  for(const k of keys)$(k).onclick=()=>{const a=document.createElement('a');a.download=k+'.csv';a.href=URL.createObjectURL(new Blob(['\ufeff',x.files[k]],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
  const token=seq,old=cancel,v=$('film1524'),state=$('status1524'),slider=$('step1524'),plot=p.querySelector('canvas'),colors=['#00765c','#2163ad','#bd441b','#8649ac','#96510b'];
  let url=null,version=0,data=null,back=null,idx=0;
