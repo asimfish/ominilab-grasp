@@ -1495,12 +1495,64 @@ function angle699(box){
  }
 }
 
+function current1524(parent,x){
+ if(!x)return;
+ const p=document.createElement('section');p.id='current1524';
+ const events=[['开始',0],['视觉纠偏',512],['首次接触',3756],['预载',4768],['抬升',7418],['悬停',8698],['搬运',9178],['放回',10698],['松手',12488]];
+ const keys=['Funnel1516','Vision1516','Force1517','Upright1509'];
+ const dl=i=>download(keys[i],['逐帧关键点','视觉观测','480 Hz 指力','20 例验收明细'][i]);
+ p.innerHTML='<h2>最新独立验收 · 左手带塞锥形瓶</h2><p>起始位姿已知。搬运时逐步修正腕部角度，检查完整抓放期间的倾角与放回误差，门槛分别为 5° 和 5 mm。</p>'+
+ table(['偏移','通过','规划中位数','追加随机搜索','仿真累计'],x.summary.map(r=>[r.cm+' cm',tag(r.passed+'/10',r.passed>=8),r.median+' 秒',r.mc+' 次',r.sim+' 秒']))+
+ '<p>两档均达到 8/10。5 cm 档有两次放回超限，误差为 7.80 和 5.06 mm。规划从已有抓姿开始，仿真时间按试次相加，含提前结束的失败。</p>'+dl(3)+
+ '<h2>漏斗 · 视觉闭环回放</h2><p>左手 3 cm 档第 2 例，宽口朝下，细管朝上。额外施加 5 mm 平面扰动后，定位误差 0.41 mm，放回误差 2.02 mm。此处展示单次成功轨迹。</p>'+
+ '<div class="buttons">'+events.map(([s,i])=>'<button type="button" data-jump1524="'+i+'">'+s+'</button>').join('')+'</div>'+
+ '<video id="film1524" style="width:100%;height:auto;max-width:1100px" playsinline hidden controls></video><p id="status1524" role="status">点击阶段播放。俯视图取自当次相机，双视角由同一条 Isaac Sim 轨迹重渲染。</p>'+
+ '<div id="trace1524" hidden><canvas style="width:100%;height:145px;cursor:crosshair" aria-label="五指力曲线，点击定位"></canvas><input id="step1524" style="width:100%;margin:0;box-sizing:border-box" aria-label="仿真步" type="range" min="0" max="13807" value="0"><p id="forces1524"></p></div>'+
+ '<p>悬停和搬运的 2000 步中，五个指垫每步均达到 0.05 N。手内最大位移 0.016 mm，最大相对转角 0.034°。视频每帧对应 16 个仿真步。</p>'+dl(0)+dl(1)+dl(2)+'<p>原生记录 '+txt(x.source.native.slice(0,16))+'</p>';
+ parent.before(p);
+ for(const k of keys)$(k).onclick=()=>{const a=document.createElement('a');a.download=k+'.csv';a.href=URL.createObjectURL(new Blob(['\ufeff',x.files[k]],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+ const token=seq,old=cancel,v=$('film1524'),state=$('status1524'),slider=$('step1524'),plot=p.querySelector('canvas'),colors=['#00765c','#2163ad','#bd441b','#8649ac','#96510b'];
+ let url=null,version=0,data=null,back=null,idx=0;
+ function show(n){
+  if(!data||token!==seq)return;
+  idx=Math.min(13807,Math.max(0,n));slider.value=idx;
+  const w=plot.clientWidth,h=145;if(!w)return;
+  if(!back||back.width!==w*2){
+   back=document.createElement('canvas');plot.width=back.width=w*2;plot.height=back.height=h*2;
+   const g=back.getContext('2d');g.scale(2,2);
+   for(let i=0;i<=4;i++){g.fillStyle='#476477';g.fillText(i+' N',0,134-30*i);g.fillStyle='#d8e5eb';g.fillRect(28,131-30*i,w-28,1)}
+   for(let k=0;k<5;k++){g.beginPath();g.strokeStyle=colors[k];g.lineWidth=1.2;data.forEach((r,i)=>g.lineTo(28+i*(w-29)/13807,131-r[k]*30));g.stroke()}
+  }
+  const g=plot.getContext('2d');g.drawImage(back,0,0);g.fillStyle='#202f40';g.fillRect(56+2*idx*(w-29)/13807,0,3,275);
+  $('forces1524').innerHTML='第 '+idx+' 步 · 倾角 '+data[idx][5].toFixed(2)+'°　'+['拇指','食指','中指','无名指','小指'].map((s,k)=>'<span style="color:'+colors[k]+'">'+s+' '+data[idx][k].toFixed(2)+' N</span>').join('　');
+ }
+ const ro=new ResizeObserver(()=>show(idx));ro.observe(plot);
+ cancel=()=>{version++;ro.disconnect();v.pause();v.removeAttribute('src');v.load();if(url)URL.revokeObjectURL(url);old()};
+ function seek(n){v.pause();show(n);v.currentTime=Math.floor(idx/16)/30+.001}
+ slider.oninput=()=>seek(+slider.value);
+ plot.onclick=e=>seek(Math.round((e.offsetX-28)*13807/(plot.clientWidth-29)));
+ v.ontimeupdate=()=>{if(!v.paused)show(Math.round(v.currentTime*480))};
+ v.onseeked=()=>{if(Math.abs(v.currentTime*480-idx)>16)show(Math.round(v.currentTime*480))};
+ v.onended=()=>show(13807);
+ for(const b of p.querySelectorAll('[data-jump1524]'))b.onclick=async()=>{
+  const id=++version;
+  try{
+   if(!url){
+    state.textContent='正在校验录像…';const body=await movieBytes(x.movie,token);if(!body||token!==seq||id!==version)return;
+    data=x.files.Force1517.trim().split(/\r?\n/).slice(1).map(s=>s.split(',').slice(2,8).map(Number));
+    url=URL.createObjectURL(new Blob([body],{type:'video/mp4'}));v.src=url;v.hidden=false;$('trace1524').hidden=false;
+   }
+   seek(+b.dataset.jump1524);state.textContent='拖动滑块查看原始指力。右图黄圈为采样目标，青点为简化接触点。';await v.play();
+  }catch(e){if(id===version)state.textContent='播放失败，请确认登录状态后重试。'}
+ };
+}
+
 function results1507(parent,x){
  if(!x)return;
  const el=document.createElement('section');el.id='results1507';
  const d=(key,label)=>download(key+'1507',label);
  const scores=x.summary,level=x.level.filter(r=>r.batch==='level1499');
- el.innerHTML='<h2>左手五指 · 新摆位验收</h2><p>带塞锥形瓶 · 已知器型，起始位姿已知。每档独立测 10 次，至少 8 次完整抓放成功才达标。全程倾角上限 5°，放回误差上限 5 mm。</p>'+
+ el.innerHTML='<h2>上一批独立验收 · 左手五指</h2><p>带塞锥形瓶 · 已知器型，起始位姿已知。每档独立测 10 次，至少 8 次完整抓放成功才达标。全程倾角上限 5°，放回误差上限 5 mm。</p>'+
  table(['偏移','通过','规划中位数','追加随机搜索','仿真累计'],scores.map(r=>[r.cm+' cm',tag(r.passed+'/10',r.passed>=8),r.planning+' 秒',r.mc+' 次',r.simulation+' 秒']))+
  '<p>规划包含已有抓姿的接触拟合和机械臂求解。仿真时间为逐例相加，包含失败提前结束的试次。两项均不代表未知器型从零采样耗时。</p>'+d('trial','锥形瓶 20 例')+
  '<h3>漏斗 · 视觉闭环配对</h3><p>同一批摆位额外施加 5 mm 初始扰动。接触前须完成有效纠偏，放回后相对实际起点和计划起点的目标误差都须在 5 mm 内。</p>'+
@@ -1509,7 +1561,7 @@ function results1507(parent,x){
  '<p>锥形瓶在搬运时调整腕部角度，4 个成功对照全部保留，4 个失败中恢复 2 个。下表按全程倾角判定，包含松手阶段。</p>'+
  table(['偏移与编号','落点误差','全程最大倾角','结果'],level.map(r=>[Number(r.id.slice(-5,-3))/10+' cm · '+r.id.slice(-2),mm(+r.landing_mm),Number(r.full_tilt_deg).toFixed(2)+'°',r.strict==='True'?'通过':'失败']))+
  d('level','腕部补偿前后 8 组')+'</details>';
- parent.before(el);
+ parent.before(el);current1524(el,x.current);
  for(const key of ['trial','vision','dev','level']){
   const a=x[key],keys=Object.keys(a[0]);
   $(key+'1507').onclick=()=>csv(key+'1507.csv',[keys,...a.map(r=>keys.map(k=>r[k]))]);
