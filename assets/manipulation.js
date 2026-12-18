@@ -1495,6 +1495,31 @@ function angle699(box){
  }
 }
 
+function fit1451(box,x){
+ if(!x)return;
+ const p=document.createElement('section');p.id='fit1451';
+ const count=(a,k)=>a.filter(v=>v[2]===k).length;
+ const summary=[30,50].map(n=>{
+  const a=x.hold.filter(v=>v[0].split('_')[1]==n),ok=count(a,'passed');
+  return [n/10+' cm',ok+'/'+a.length,count(a,'no_path'),count(a,'failed'),tag(ok>=8?'达标':'未达标',ok>=8)];
+ });
+ const med=i=>{const a=x.timing.map(v=>v[i]).sort((a,b)=>a-b);return fmt((a[a.length/2-1]+a[a.length/2])/2,2)};
+ const get=(k,t)=>download(k+'1451',t);
+ p.innerHTML='<h2>左手五指 · 带塞锥形瓶</h2><p>已知器型的新摆位，提供起始位姿。每档独立测试 10 次，至少通过 8 次达标。未找到路径也计失败。</p>'+
+ table(['偏移','完整抓放','无路径','放回失败','验收'],summary)+
+ '<details><summary>失败后重采 · 同一摆位比较五种方案</summary><p>5 cm 组第 2 例。落点误差须 ≤ 5 mm，空中倾角须 ≤ 5°，同时检查承重、五指接触与释放。开发复测单独记录。</p>'+
+ table(['调整','落点误差','空中倾角','单指峰值','验收'],x.pair.map((v,i)=>[['首次重采','加快补力','改搬运路线','补力与路线','重拟腕姿和指垫'][i],mm(v[5]),fmt(v[6],2)+'°',fmt(v[7],2)+' N',tag(v[2]==='passed'?'通过':'失败',v[2]==='passed')]))+
+ get('pair','开发对照')+get('hold','首轮明细')+'</details>'+
+ '<details><summary>放回误差 · 第 4 例从首试到第二次重采</summary><p>同一 5 cm 摆位，保持目标不变。规划包含候选拟合及路径求解。原生仿真单独计时，包含启动时间。</p>'+
+ table(['轮次','规划','原生仿真','落点误差','验收'],x.retry.map((v,i)=>[['首试','重采 1','重采 2'][i],fmt(v[3],2)+' 秒',fmt(v[4],1)+' 秒',mm(v[5]),tag(v[2]==='passed'?'通过':'失败',v[2]==='passed')]))+
+ get('retry','逐轮数据')+'</details>'+
+ '<details><summary>采样效率 · 候选生成与拟合 '+med(6)+' 秒 → '+med(7)+' 秒</summary><p>同一锥形瓶，两组随机种子，8 个候选截点各重复 4 次。每次生成 32,768 个候选，按评分下界分批拟合，截点前的候选顺序和接触位置一致。这里展示中位数，不含路径求解和仿真，未见器型需另测。</p>'+get('timing','计时明细')+'</details>';
+ box.querySelector('.trio').after(p);
+ for(const [k,a]of Object.entries(x)){
+  const cols=k==='timing'?'group,case,repeat,rank,draws,fitted,full_s,lazy_s':'case,batch,status,plan_s,simulation_s,landing_mm,tilt_deg,peak_N,native_sha256';
+  $(k+'1451').onclick=()=>csv(k+'1451.csv',[cols.split(','),...a.map(v=>v.map(t=>t??''))]);
+ }
+}
 function paired1398(box,r){
  if(!r)return;
  const p=document.createElement('section');p.id='paired1398';
@@ -1727,7 +1752,7 @@ function acceptance(){
  '<div class="buttons"><label>显示范围　<select id="filter327"><option>全部资产</option><option>只看缺口</option><option>只看达标</option></select></label></div><div id="list327"></div><div id="detail327"></div>'+
  '<details><summary>验收规则与统计范围</summary><p>仅统计预先登记的五指抓起、悬停、搬运和放回。规划失败计为失败。运行环境故障只接受原动作计划原位补测，保留原始哈希。等待复核的批次不计入达标。支架抓放单列，首批为本表中首次登记的双档批次。原位调优不能证明陌生器型泛化。</p>'+download('history1114','下载各批重复摆位数')+'</details>'+
  progress426()+'<div id="actions348"></div><p id="old348">下方为早期实验快照，保留回放与原始批次。当前覆盖率以上表为准。</p>';
- $('out').prepend(box);actions348();feedback446(box);contact511(box);angle699(box);results819(box);review1114(box,review);pilot1150(box,review?.pilot);bench1206(box,review);study1238(box,review);edge1275(box,review);loop1342(box,review);paired1398(box,review.loop?.paired);
+ $('out').prepend(box);actions348();feedback446(box);contact511(box);angle699(box);results819(box);review1114(box,review);pilot1150(box,review?.pilot);bench1206(box,review);study1238(box,review);edge1275(box,review);loop1342(box,review);paired1398(box,review.loop?.paired);fit1451(box,review.loop?.fit);
  function renderList(){
  const mode=$('filter327').selectedIndex;
  $('list327').innerHTML=table(['资产 · 查看详情','左手 3 / 5 cm','右手 3 / 5 cm','验收'],items.flatMap((k,i)=>{
@@ -1797,6 +1822,17 @@ function route(){
 async function init(){
  if(window.OL_DATA)db=window.OL_DATA;
  else{const resp=await fetch(root+'report.json',{cache:'no-store'});if(!resp.ok)throw new Error('数据未能解密，请刷新并确认访问权限。');db=await resp.json()}
+ if(db.base1398){
+  const key=db.base1398;
+  if(!/^[a-f0-9]{64}$/.test(key))throw Error('复测版本无效');
+  const r=await fetch(root+'../dex-'+key.slice(0,14)+'/report.json',{cache:'no-store'});
+  if(!r.ok)throw Error('请登录以查看配对记录');
+  const body=await r.arrayBuffer();
+  if(await digest(body)!==key)throw Error('复测数据校验失败');
+  const prior=JSON.parse(new TextDecoder().decode(body));
+  if(prior.base1206!==db.base1206)throw Error('基准版本不一致');
+  if(prior.base1275!==db.base1275)throw Error("数据来源不一致");if(prior.base1342!==db.base1342)throw Error("版本不一致");prior.fit=db.fit;prior.generated=db.generated;db=prior;
+ }
  if(db.base1342){
   const key=db.base1342;
   if(!/^[a-f0-9]{64}$/.test(key))throw Error('复测版本无效');
@@ -1806,7 +1842,7 @@ async function init(){
   if(await digest(body)!==key)throw Error('复测数据校验失败');
   const prior=JSON.parse(new TextDecoder().decode(body));
   if(prior.base1206!==db.base1206)throw Error('基准版本不一致');
-  if(prior.base1275!==db.base1275)throw Error("数据来源不一致");prior.loop.paired=db.paired;prior.generated=db.generated;db=prior;
+  if(prior.base1275!==db.base1275)throw Error("数据来源不一致");prior.loop.paired=db.paired;prior.loop.fit=db.fit;prior.generated=db.generated;db=prior;
  }
  if(db.base1275){
   const key=db.base1275;
