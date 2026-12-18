@@ -1495,6 +1495,21 @@ function angle699(box){
  }
 }
 
+function study1827(parent,x){
+ if(!x)return;
+ const box=document.createElement('section');box.id='study1827';
+ box.innerHTML='<h2>右手五指抓放 · 透明大试剂瓶</h2><p>新摆位复测，已知器型。每档 10 个位置，包含提起、搬运、松手与稳定放回。耗时为逐次仿真用时之和。</p>'+
+ table(['偏移','通过','最大倾角','最大滑移','仿真合计'],[30,50].map(r=>{
+ const a=x.rows.filter(t=>t.radius_mm===r);
+ return [r/10+' cm',a.filter(t=>t.status==='passed').length+'/10',Math.max(...a.map(t=>t.tilt_deg)).toFixed(2)+'°',Math.max(...a.map(t=>t.slip_mm)).toFixed(3)+' mm',(a.reduce((s,t)=>s+t.sim_s,0)/60).toFixed(1)+' 分钟']
+ }))+download('right1827','抓放逐次结果')+
+ '<h3>左手开盖 · 同一批 40 个位置</h3><p>参考小瓶求解得到 38 条路径。直接按大瓶盖高求解得到 40 条，单项中位 '+x.median.toFixed(3)+' 秒。计时复用已有抓姿，未计入几何准备和仿真。原两项失败仍计入独立组。</p><p>5 cm 第 1 号位置开发补测，已核验 '+x.fix.length+'/2 项。</p>'+
+ table(['瓶型','严格验收','旋拧五指承载','提盖五指承载','仿真耗时'],x.fix.map(v=>[v.trial.includes('amber')?'棕瓶':'透明瓶',tag(v.strict?'通过':'未通过',v.strict),(100*v.twist).toFixed(2)+'%',(100*v.extract).toFixed(2)+'%',v.wall_s.toFixed(1)+' 秒']))+download('plans1827','40 项路径明细')+
+ '<p>下方「透明瓶 · 调腕复测」为另一开发摆位（5 cm 第 4 号），浅蓝色瓶身用于观察遮挡。</p>';
+ parent.before(box);
+ for(const [id,key] of [['right1827','csv'],['plans1827','plan']])$(id).onclick=()=>{const a=document.createElement('a');a.download=id+'.csv';a.href=URL.createObjectURL(new Blob(['\ufeff',x[key].replace(/\n/g,'\r\n')],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+}
+
 function audit1791(parent,x){
  if(!x)return;
  const box=document.createElement('section');box.id='audit1791';
@@ -1555,12 +1570,12 @@ function opening1695(parent,x){
  if(!x?.capReplay)return;
  const p=document.createElement('section'),clips=x.capReplay,token=seq,old=cancel;
  p.id='opening1695';
- p.innerHTML='<h2>左手五指开盖 · 开发回放</h2><p>录像使用调整后的螺纹接触参数。每个条件各测一次。展开下方曲线对照四个摆位，原始接触参数与独立复测仍待通过。</p>'+
+ p.innerHTML='<h2>左手五指开盖 · 开发回放</h2><p>录像使用调整后的螺纹接触参数。每个条件各测一次。原始螺纹参数的独立复测另行统计。</p>'+
  table(['瓶型与偏移','旋转','提盖','旋拧五指承载','单指峰值','仿真耗时'],clips.map(c=>[c.name+' '+c.cm+' cm',Number(c.angle).toFixed(2)+'°',Number(c.rise).toFixed(2)+' mm',tag((100*c.full).toFixed(2)+'%',c.passed),c.peak.toFixed(2)+' N',c.time.toFixed(1)+' s']))+
  '<div class="buttons">'+clips.map((c,i)=>'<button type="button" data-bottle="'+i+'">'+c.name+' '+c.cm+' cm</button>').join('')+'</div>'+
  '<p id="which1695" role="status"></p><video id="film1695" playsinline controls hidden style="width:100%;height:auto;max-width:1100px"></video>'+
  '<div class="buttons"><button type="button" data-phase="start">从头播放</button><button type="button" data-phase="second">第二段旋拧</button><button type="button" data-phase="lift">提盖</button></div>'+
- '<p>双视角以灰色显示瓶身，按 Isaac Sim 位姿记录以 2 倍速回放。承载率按 480 Hz 全部旋拧步统计，每指至少 0.05 N。视频每 40 步取一帧。</p>'+download('frames1695','当前瓶逐帧指力')+download('stages1695','三段录像的阶段统计');
+ '<p>双视角使用不透明检查材质，按 Isaac Sim 位姿记录以 2 倍速回放。承载率按 480 Hz 全部旋拧步统计，每指至少 0.05 N。视频每 40 步取一帧。</p>'+download('frames1695','当前瓶逐帧指力')+download('stages1695','原三段录像的阶段统计');
  parent.before(p);
  const v=$('film1695'),state=$('which1695');
  let clip,url,version=0;
@@ -1590,7 +1605,7 @@ function opening1695(parent,x){
   const a=document.createElement('a');a.download=(key==='frames1695'?clip.id:key)+'.csv';
   a.href=URL.createObjectURL(new Blob(['\ufeff',key==='frames1695'?clip.csv:x.contact],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
  };
- select(0);paired1720(p,x.paired1720);audit1791(p,x.audit1791);
+ select(0);paired1720(p,x.paired1720);audit1791(p,x.audit1791);study1827(p,x.study1827);
 }
 function rotation1671(parent,x){
  if(!x)return;
@@ -2164,7 +2179,7 @@ async function init(){
   for(const k of ['base1398','base1342','base1275','base1206'])if(prior[k]!==db[k])throw Error('数据版本不一致');
   const rot=prior.replay.results.current.independent.rotation;
   rot.capReplay.find(v=>v.id==='turn1698').folder=folder;
-  rot.audit1791=db.audit1791;prior.generated=db.generated;db=prior;
+  if(db.study1827){rot.study1827=db.study1827;rot.capReplay.push(db.clip1827)}rot.audit1791=db.audit1791;prior.generated=db.generated;db=prior;
  }
  if(db.base1398){
   const key=db.base1398;
