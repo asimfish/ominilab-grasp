@@ -1495,16 +1495,52 @@ function angle699(box){
  }
 }
 
+function paired1720(parent,x){
+ if(!x)return;
+ const box=document.createElement('details');box.id='paired1720';
+ box.innerHTML='<summary>四个摆位 · 逐指受力与掌盖滑移对照</summary><p>每种策略在选定摆位各测一次。曲线按 480 Hz 记录，读数保留四位小数。失载步数按原始指力计算。</p>'+"<label>摆位 <select id=\"p1720-pose\"><option>棕瓶 3 cm</option><option>透明瓶 5 cm</option><option>棕瓶 5 cm</option><option>透明瓶 3 cm</option></select></label>\n<div style=\"overflow:auto;max-width:100%\"><table style=\"min-width:580px\"><thead><tr><th>策略</th><th>承载率</th><th>失载步数</th><th>峰值滑移</th><th>峰值指力</th><th>严格验收</th></tr></thead><tbody id=\"p1720-rows\"></tbody></table></div>\n<p><label>阶段 <select id=\"p1720-phase\"><option>第 1 段</option><option selected>第 2 段</option><option>第 3 段</option><option>第 4 段</option></select></label>\n<label>观测 <select id=\"p1720-signal\"><option>拇指</option><option>食指</option><option selected>中指</option><option>无名指</option><option>小指</option><option>掌盖相对滑移</option></select></label></p>\n<canvas style=\"width:100%;height:245px;display:block\" id=\"p1720-chart\" aria-label=\"各策略在选定旋拧阶段的实测曲线\"></canvas>\n<input style=\"width:98%;box-sizing:border-box\" aria-label=\"旋拧阶段内仿真步\" type=\"range\" min=\"0\" max=\"1319\" value=\"1160\" id=\"p1720-step\">\n<div id=\"p1720-read\"></div><small>拖动滑块查阅 480 Hz 记录。横轴为该段内的时间，虚线表示指垫承载门槛。</small>\n<details><summary>实验记录摘要</summary><div id=\"p1720-ids\"></div></details>"+'<p>固定调力在第二段为中指增加 0.105 N。反馈策略根据前 80 步指垫与整指受力差，在非拇指之间重新分配最多 0.12 N。总目标力不变。仅展示已核验试次。</p>'+download('pairsCSV1720','全部摆位与策略明细');
+ parent.append(box);
+
+const data=x.groups, names=['基线','固定调力','旋拧前反馈','预载期反馈'],colors=['#135fa4','#b74b12','#00775e','#7647b9'],el=k=>document.getElementById('p1720-'+k);
+function draw(){
+ if(!box.open)return;
+ const a=data[el('pose').selectedIndex],k=el('signal').selectedIndex,b=1320*el('phase').selectedIndex,t=+el('step').value,u=k===5?'°':' N',label=r=>'<b style="color:'+colors[r.strategy]+'">'+names[r.strategy]+'</b>';
+ for(const r of a)if(!r.y){
+  const str=atob(r.packed);
+  if(str.length!==5280*12)throw Error('旋拧数据不完整');
+  r.y=Array.from({length:5280},(_,i)=>Array.from({length:6},(_,j)=>{
+   const offset=i*12+j*2;return (str.charCodeAt(offset)+256*str.charCodeAt(offset+1))/10000;
+  }));
+ }
+ el('rows').innerHTML=a.map(r=>'<tr><td>'+label(r)+'</td><td>'+(100*r.twist).toFixed(2)+'%</td><td>'+r.loss_steps+'</td><td>'+r.slip.toFixed(2)+'°</td><td>'+r.peak.toFixed(2)+' N</td><td>'+(r.strict?'通过':'未通过')+'</td></tr>').join('');
+ el('ids').innerHTML=a.map(r=>'<p>'+label(r)+' · '+txt(r.trial)+'<br><code>' +txt(r.native)+'</code></p>').join('');
+ const cv=el('chart'),c=cv.getContext('2d'),w=cv.clientWidth,h=cv.clientHeight,d=devicePixelRatio||1;cv.width=w*d;cv.height=h*d;c.scale(d,d);
+ const m=Math.ceil(10*Math.max(.15,...a.flatMap(r=>r.y.slice(b,b+1320).map(y=>y[k]))))/10,X=i=>52+(w-66)*i/1319,Y=z=>h-26-(h-40)*z/m;
+ function line(x,y,q,r,color){c.beginPath();c.moveTo(x,y);c.lineTo(q,r);c.strokeStyle=color;c.stroke()}
+ c.fillStyle='#475f70';c.font='12px sans-serif';
+ for(let j=0;j<=4;j++){let z=j*m/4;line(52,Y(z),w-14,Y(z),'#dce6ed');c.fillText(z.toFixed(2)+u,1,Y(z)+4);c.fillText((1319*j/1920).toFixed(2)+'s',X(1319*j/4)-16,h-5)}
+ if(k!==5){c.setLineDash([5,4]);line(52,Y(.05),w-14,Y(.05),'#a22');c.setLineDash([])}
+ for(const r of a){c.beginPath();c.lineWidth=1.6;for(let i=0;i<1320;i++)c.lineTo(X(i),Y(r.y[b+i][k]));c.strokeStyle=colors[r.strategy];c.stroke()}
+ line(X(t),12,X(t),h-26,'#314b59');
+ el('read').innerHTML=(t/480).toFixed(3)+' 秒　'+a.map(r=>label(r)+' '+r.y[b+t][k].toFixed(4)+u).join('　')
+}
+for(const k of ['pose','phase','signal','step'])el(k).oninput=draw;
+
+ const prev=cancel,observer=new ResizeObserver(draw);observer.observe(box);
+ box.ontoggle=draw;
+ cancel=()=>{observer.disconnect();box.ontoggle=null;prev()};
+ $('pairsCSV1720').onclick=()=>{const a=document.createElement('a');a.download='Pairs1716.csv';a.href=URL.createObjectURL(new Blob(['\ufeff',x.report.replace(/\n/g,'\r\n')],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+}
 function opening1695(parent,x){
  if(!x?.capReplay)return;
  const p=document.createElement('section'),clips=x.capReplay,token=seq,old=cancel;
  p.id='opening1695';
- p.innerHTML='<h2>左手五指开盖 · 开发回放</h2><p>两瓶均已打开。棕瓶第二段旋拧时中指失载，五指同时承载率未达 95%。每瓶仅测一次，已调整螺纹接触参数，原资产和独立复测仍待通过。</p>'+
+ p.innerHTML='<h2>左手五指开盖 · 开发回放</h2><p>录像使用调整后的螺纹接触参数。每个条件各测一次。展开下方曲线对照四个摆位，原始接触参数与独立复测仍待通过。</p>'+
  table(['瓶型与偏移','旋转','提盖','旋拧五指承载','单指峰值','仿真耗时'],clips.map(c=>[c.name+' '+c.cm+' cm',Number(c.angle).toFixed(2)+'°',Number(c.rise).toFixed(2)+' mm',tag((100*c.full).toFixed(2)+'%',c.passed),c.peak.toFixed(2)+' N',c.time.toFixed(1)+' s']))+
  '<div class="buttons">'+clips.map((c,i)=>'<button type="button" data-bottle="'+i+'">'+c.name+' '+c.cm+' cm</button>').join('')+'</div>'+
  '<p id="which1695" role="status"></p><video id="film1695" playsinline controls hidden style="width:100%;height:auto;max-width:1100px"></video>'+
  '<div class="buttons"><button type="button" data-phase="start">从头播放</button><button type="button" data-phase="second">第二段旋拧</button><button type="button" data-phase="lift">提盖</button></div>'+
- '<p>双视角以灰色显示瓶身，按 Isaac Sim 位姿记录以 2 倍速回放。承载率按 480 Hz 全部旋拧步统计，每指至少 0.05 N。视频每 40 步取一帧。</p>'+download('frames1695','当前瓶逐帧指力')+download('stages1695','两瓶分阶段统计');
+ '<p>双视角以灰色显示瓶身，按 Isaac Sim 位姿记录以 2 倍速回放。承载率按 480 Hz 全部旋拧步统计，每指至少 0.05 N。视频每 40 步取一帧。</p>'+download('frames1695','当前瓶逐帧指力')+download('stages1695','三段录像的阶段统计');
  parent.before(p);
  const v=$('film1695'),state=$('which1695');
  let clip,url,version=0;
@@ -1514,7 +1550,7 @@ function opening1695(parent,x){
   reset();clip=clips[i];
   for(const b of p.querySelectorAll('[data-bottle]'))b.setAttribute('aria-pressed',String(+b.dataset.bottle===i));
   state.textContent=clip.name+' · '+(clip.passed?'五指达标':'五指未达标')+'，请选择播放阶段。';
-  p.querySelector('[data-phase="second"]').textContent=clip.passed?'第二段旋拧':'第二段中指失载';
+  p.querySelector('[data-phase="second"]').textContent=clip.id==='turn1698'?'第二段同一时刻':clip.passed?'第二段旋拧':'第二段中指失载';
  }
  for(const b of p.querySelectorAll('[data-bottle]'))b.onclick=()=>select(+b.dataset.bottle);
  for(const b of p.querySelectorAll('[data-phase]'))b.onclick=async()=>{
@@ -1534,9 +1570,8 @@ function opening1695(parent,x){
   const a=document.createElement('a');a.download=(key==='frames1695'?clip.id:key)+'.csv';
   a.href=URL.createObjectURL(new Blob(['\ufeff',key==='frames1695'?clip.csv:x.contact],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
  };
- select(0);
+ select(0);paired1720(p,x.paired1720);
 }
-
 function rotation1671(parent,x){
  if(!x)return;
  const box=document.createElement('section');box.id='rotation1671';
