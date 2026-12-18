@@ -1322,24 +1322,25 @@ function feedback446(box){
 }
 
 function therm878(p,a){
- const modes={stand:'原路径',refit:'腕部与拇指重规划',control:'原控制',window:'放宽闭合窗口',preload:'加快拇指预进',both:'同时调整两项',up16:'向上支撑 · 保持 16 帧',up48:'向上支撑 · 保持 48 帧'};
+ const modes={curve:'侧向避让',direct:'原接近路径',stand:'原路径',refit:'腕部与拇指重规划',control:'原控制',window:'放宽闭合窗口',preload:'加快拇指预进',both:'同时调整两项',up16:'向上支撑 · 保持 16 帧',up48:'向上支撑 · 保持 48 帧'};
  const labels=['拇指','食指','中指','无名指','小指'],colors=['#126ab1','#ca4b17','#00806a','#9043ad','#986904'];
  const section=p.querySelector('#therm878'),pick=section.querySelector('select'),view=section.querySelector('figure');
  const rows=a.therm;
  for(const r of rows)pick.add(new Option(r.pose+' · '+r.support_deg+'° · '+modes[r.mode]+' · '+(r.passed?'通过':'失败'),r.id));
- pick.value=rows.find(r=>r.mode==='refit'&&r.passed)?.id||rows[0].id;
+ pick.value=rows.find(r=>r.mode==='curve')?.id||rows.find(r=>r.mode==='refit'&&r.passed)?.id||rows[0].id;
  const pair=document.createElement('button');pair.id='pair950';pair.className='csv';
- pair.onclick=()=>{const r=rows.find(x=>x.id===pick.value);pick.value=r.pose+(r.mode==='refit'?'-stand':'-refit');update()};
+ pair.onclick=()=>{const r=rows.find(x=>x.id===pick.value);pick.value=r.mode==='curve'?'t1019direct':r.mode==='direct'?'t1019curve':r.pose+(r.mode==='refit'?'-stand':'-refit');update()};
  function render(){
   const r=rows.find(x=>x.id===pick.value),seq=a.forces.filter(x=>x.id===r.id);
-  pair.hidden=!['refit','stand'].includes(r.mode);
-  pair.textContent=r.mode==='refit'?'对照同支架原路径':'查看同支架重规划';
+  pair.hidden=!['refit','stand','curve','direct'].includes(r.mode);
+  pair.textContent=r.mode==='curve'?'对照原接近路径':r.mode==='direct'?'查看侧向避让':r.mode==='refit'?'对照同支架原路径':'查看同支架重规划';
   const last=seq.at(-1).sec,peak=Math.max(1,Math.ceil(r.peak_N));
   const plot=(key,base,factor,color)=>'<polyline fill="none" stroke="'+color+'" stroke-width="2" points="'+seq.map(x=>(46+x.sec*540/last).toFixed(1)+','+(base-x[key]*factor).toFixed(1)).join(' ')+'"/>';
   const span=5*Math.max(1,Math.ceil(Math.max(...seq.map(x=>x.tilt_deg))/5)); const axis=[[22,peak+' N'],[126,'0 N'],[151,span+'°'],[227,'0°']].map(([y,t])=>'<path d="M46 '+y+'h540" stroke="#acbbc4"/><text x="1" y="'+(y+4)+'">'+t+'</text>').join('');
   const times=[0,1,2,3].map(i=>'<text x="'+(46+i*180)+'" text-anchor="middle" y="250">'+fmt(last*i/3,1)+'s</text>').join('');
   const stages={PRELOAD:'预载',LIFT:'抬起',AIR_HOLD:'悬停',CARRY:'搬运',PLACE:'放回',SETTLE:'落座',OPEN:'松手',CLEAR_FINGERS:'撤指',RETREAT:'撤手',OBSERVE:'终态观察'};
   view.innerHTML='<figcaption>'+tag(r.passed?'完整通过':'未通过',r.passed)+'　末阶段 '+txt(stages[r.last]||r.last)+'　预载承重 '+r.preload+'/10 帧　仿真 '+fmt(r.sim_s,1)+' 秒</figcaption>'+
+  (r.approach_N!==''&&r.approach_N!=null?'<p>接近阶段单指峰值 '+fmt(+r.approach_N,2)+' N，提前接触 '+r.early_ticks+' 帧。原路径与侧向避让使用相同的抓姿、搬运和松手指令。</p>':'')+
   (r.mode==='refit'?'<p>腕部高度变化 '+fmt(r.wrist_delta_mm,1)+' mm　拇指根部调整 +'+fmt(r.thumb_delta_rad,3)+' rad</p>':'')+
   '<p>单指峰值 '+fmt(r.peak_N,3)+' N　搬运最大倾角 '+deg(r.transport_deg)+(r.last==='OBSERVE'?'　终态偏角 '+deg(r.end_deg):'')+'</p>'+
   labels.map((t,i)=>'<span style="color:'+colors[i]+'">━ '+t+'</span>').join('　')+
@@ -1359,7 +1360,7 @@ function therm878(p,a){
  const update=()=>{
   clear();render();play.disabled=false;
   play.hidden=!clips.some(c=>c.case===pick.value);
-  state.textContent=play.hidden?'此试验仅有测量曲线。':'2 倍速 RTX 轨迹重渲染。右图黄圈为计划目标，青点为根据同帧接触记录重算的简化关键点。';
+  state.textContent=play.hidden?'此试验仅有测量曲线。':pick.value.startsWith('t1019')?'原速 RTX 回放，每帧汇总最多 16 个物理步的峰值。黄圈为计划目标，青点为同帧简化接触点。':'2 倍速 RTX 轨迹重渲染。右图黄圈为计划目标，青点为根据同帧接触记录重算的简化关键点。';
  };
  play.onclick=async()=>{
   const id=version,file=clips.find(c=>c.case===pick.value);
@@ -1369,7 +1370,7 @@ function therm878(p,a){
    const data=await mediaBytes(file,token);
    if(id!==version||token!==seq)return;
    url=URL.createObjectURL(new Blob([data],{type:'video/mp4'}));movie.src=url;movie.hidden=false;play.hidden=true;
-   state.textContent='2 倍速 RTX 轨迹重渲染。青点来自同帧接触记录，含背面投影。';
+   state.textContent=pick.value.startsWith('t1019')?'原速 RTX 回放。黄色为计划目标，青色为简化关键点，含背面投影。':'2 倍速 RTX 轨迹重渲染。青点来自同帧接触记录，含背面投影。';
    await movie.play().catch(()=>{});
   }catch(e){if(id===version){state.textContent='回放未能加载，请重新登录后重试。';play.disabled=false}}
  };
@@ -1377,6 +1378,21 @@ function therm878(p,a){
 
 }
 
+function scope1026(a){
+ if(!a.offsets)return '';
+ const count=(v,status)=>v.filter(r=>r.status===status).length;
+ const line=(label,v)=>[label,count(v,'passed'),count(v,'failed'),count(v,'no_path'),count(v,'pending')].map(String);
+ return '<section id="scope1026"><h3>温度计 · 独立新摆位</h3>'+
+ table(['偏移','通过','实测失败','无路径','待测'],[30,50].map(mm=>line(mm/10+' cm',a.offsets.filter(r=>+r.radius_mm===mm))))+
+ '<p>左手横放，60° 支架，给定物体位姿。每档 10 次，目标 8 次通过。无路径计入失败。5 cm 前两次完成抓放，但部件相对转角超过 5°。</p>'+
+ download('offsets819','独立摆位记录')+
+ '<h3>开发补测 · 四个无路径摆位</h3>'+
+ table(['偏移','腕部转角','抓放结果','部件相对转角'],a.recovery.map(r=>[r.radius_mm/10+' cm · '+r.n,r.angle+'°',({passed:'通过',failed:'未通过',pending:'待测'})[r.status],r.relative_deg!==''?fmt(+r.relative_deg,2)+'°':'—']))+
+ '<p>保留独立测试中的原始失败。下方可切换第 7 个 5 cm 摆位的原路径与侧向避让回放。</p>'+download('recovery819','开发补测记录')+
+ '<h3>开发计时 · 总耗时（秒）</h3>'+
+ table(['步骤','次数','原版','优化版'],[...new Set(a.timed.map(r=>r.metric))].map(name=>{const v=a.timed.filter(r=>r.metric===name),sum=k=>fmt(v.reduce((x,y)=>x+Number(y[k]),0),2);return [name,String(v.length),sum('before_s'),sum('after_s')]}))+
+ '<p>温度计拟合与重规划不含模型加载。移液器两条轨迹逐帧一致，整轮耗时还受并发负载影响。各行有重叠，不能相加。这些是已知器型的计时。</p>'+download('timed819','分项计时记录')+'</section>';
+}
 function progress936(a,done){
  if(!a.profile)return '';
  const count=(rows,k='passed')=>rows.filter(x=>x[k]==='True').length+'/'+rows.length;
@@ -1405,8 +1421,9 @@ function results819(box){
  const ratioFit=(good,rows)=>good.length+'/'+rows.length;
  p.innerHTML='<summary>最新验收 · 温度计五指力、横放移液管 '+a.pipes.length+' 次，柔性滴管已复核 '+done.length+'/'+a.drops.length+'</summary>'+
  '<p>快照时间 '+txt(db.generated.slice(0,16).replace('T',' '))+' UTC。这里只比较指定姿态，不重复计入资产总数。</p>'+
+ scope1026(a)+
+ (a.therm?'<section id="therm878"><h3>双刚体温度计 · 开发对照</h3><p>默认显示侧向避让。按对照按钮切换同一摆位的原路径。字母 A 至 E 表示较早的开发摆位，角度表示支架斜面。</p><label>选择试验　<select aria-label="选择温度计试验"></select></label><figure aria-live="polite"></figure>'+download('therm819','下载全部试验')+download('forces819','下载曲线数据')+'</section>':'')+
  progress936(a,done)+
- (a.therm?'<section id="therm878"><h3>双刚体温度计 · 开发对照</h3><p>每个字母对应同一组初始摆位。角度标明支架斜面。60° 支架沿用同一批开发摆位重新拟合，不计入独立验收。</p><label>选择试验　<select aria-label="选择温度计试验"></select></label><figure aria-live="polite"></figure>'+download('therm819','下载全部试验')+download('forces819','下载曲线数据')+'</section>':'')+
  '<h3>左手横放移液管 · Isaac Sim 完整抓放</h3>'+
  table(['中心朝向','偏移 3 cm','偏移 5 cm'],[20,32].map(y=>[y+'°',ratio(pipe(y,30)),ratio(pipe(y,50))]))+
  '<p>每格须独立达到 8/10。两个朝向都未通过双档验收。</p>'+download('pipes819','逐次抓放记录')+
