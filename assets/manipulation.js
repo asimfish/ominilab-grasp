@@ -1495,6 +1495,25 @@ function angle699(box){
  }
 }
 
+function paired1398(box,r){
+ if(!r)return;
+ const p=document.createElement('section');p.id='paired1398';
+ const label=v=>{const [,n,i]=v.id.split('_');return (+n/10)+' cm · '+i};
+ const result=v=>v.status==='passed'?tag('通过'):tag(v.reason==='AIR_HOLD_FAILED'?'悬停失败':'放回失败',false);
+ const get=(k,t)=>download(k+'1398',t);
+ p.innerHTML='<h2>五指抓放 · 锥形瓶落点校正</h2><p>左手带塞锥形瓶，两次搬运均通过 60 次支撑检查。按两次放回偏差的均值调整手腕路径，目标落点不变。两例在原摆位复测通过，尚未证明能迁移到新摆位。</p>'+
+ table(['开发摆位','校正前','校正后','落点门槛','完整抓放'],r.align.map(v=>[label(v),mm(v.before_mm),mm(v.landing_mm),'≤ 5 mm',result(v)]))+
+ '<details><summary>接触与稳定性 · 加快闭合也导致一次退化</summary><p>两次悬停失败恢复到搬运阶段，仍未放准。原先通过的对照也超过落点门槛。五指同时接触表示抬升时五指受力均达到 0.03 N 的帧占比。</p>'+
+ table(['摆位','控制','五指同时接触','抬升高度','完整抓放'],r.grip.map((v,i)=>[label(v),i%2?'欠载时加快闭合':'原控制',pct(v.all5_pct),mm(v.lift_mm),result(v)]))+
+ get('grip','指力对照')+get('align','落点校正')+'</details>'+
+ '<details><summary>避碰与效率 · 漏斗 6/6，烧杯 2/2</summary><p>已知失败摆位的开发复测，保留独立测试原判。规划计时含同次失败搜索，烧杯只计新增的绕杯壁搜索。仿真耗时包含进程启动，在并发负载下测量。</p>'+
+ table(['器型','摆位','规划','原生仿真','落点误差'],[...r.funnel,...r.arc].map(v=>[v.id.startsWith('funnel')?'漏斗':'500 mL 烧杯',label(v),fmt(v.planning_s,2)+' 秒',fmt(v.sim_s,1)+' 秒',mm(v.landing_mm)]))+
+ get('funnel','漏斗')+get('arc','烧杯')+'</details>';
+ box.querySelector('.trio').after(p);
+ for(const [k,a] of Object.entries(r)){
+  const keys=Object.keys(a[0]);$(k+'1398').onclick=()=>csv(k+'1398.csv',[keys,...a.map(v=>keys.map(f=>v[f]))]);
+ }
+}
 function loop1342(box,x){
  const l=x?.loop;if(!l)return;
  const r=l.rows,p=document.createElement('section');p.id='loop1342';
@@ -1502,7 +1521,7 @@ function loop1342(box,x){
  const get=(key,name)=>download(key+'1342',name);
  const summary=rows=>rate(rows.filter(v=>['passed','failed','no_path'].includes(v.status)))+'，待验 '+rows.filter(v=>!['passed','failed','no_path'].includes(v.status)).length;
  const sec=k=>fmt(r.reuse.reduce((a,v)=>a+Number(v[k]),0),3);
- p.innerHTML='<h2>五指抓放 · 最新复测</h2><p>漏斗额外偏移 3 mm 后，首次放回失败。末两帧位置一致时执行纠偏，同一摆位复测通过。以下为开发对照。</p>'+
+ p.innerHTML='<h2>五指抓放 · 视觉纠偏与松手</h2><p>漏斗额外偏移 3 mm 后，首次放回失败。末两帧位置一致时执行纠偏，同一摆位复测通过。以下为开发对照。</p>'+
  table(['漏斗视觉策略','估计误差','目标落点误差','完整抓放'],r.offset.map((v,i)=>[i?'末两帧一致':'三帧不一致，未修正',mm(+v.error_mm),mm(+v.nominal_landing_mm),tag(i?'通过':'失败',!!i)]))+
  '<details><summary>查看相机输入与纠偏时刻</summary><div class="sensors"></div><p>红圈标出检测中心。第 512 步修正 (+1.08, −4.11) mm。落点按名义搬运目标计算。另有三个已知摆位经过在线视觉修正，完整抓放通过 '+rate(r.rgb)+'，其中两个原先失败。</p>'+get('offset','偏移对照')+get('rgb','原摆位')+'</details>'+
  '<details><summary>移液器 · 三种松手策略</summary>'+table(['偏移','原策略','退指并同步松夹','只提前退指'],[30,50].map(n=>[n/10+' cm',...['original','paired','clear'].map(k=>rate(r.pipe.filter(v=>+v.mm===n),k))]))+'<p>同一批摆位配对。5 cm 第 07 组恢复，第 09 组松手后倾角增至 5.79°，仍需优化。</p>'+get('pipe','逐组对照')+'</details>'+
@@ -1708,7 +1727,7 @@ function acceptance(){
  '<div class="buttons"><label>显示范围　<select id="filter327"><option>全部资产</option><option>只看缺口</option><option>只看达标</option></select></label></div><div id="list327"></div><div id="detail327"></div>'+
  '<details><summary>验收规则与统计范围</summary><p>仅统计预先登记的五指抓起、悬停、搬运和放回。规划失败计为失败。运行环境故障只接受原动作计划原位补测，保留原始哈希。等待复核的批次不计入达标。支架抓放单列，首批为本表中首次登记的双档批次。原位调优不能证明陌生器型泛化。</p>'+download('history1114','下载各批重复摆位数')+'</details>'+
  progress426()+'<div id="actions348"></div><p id="old348">下方为早期实验快照，保留回放与原始批次。当前覆盖率以上表为准。</p>';
- $('out').prepend(box);actions348();feedback446(box);contact511(box);angle699(box);results819(box);review1114(box,review);pilot1150(box,review?.pilot);bench1206(box,review);study1238(box,review);edge1275(box,review);loop1342(box,review);
+ $('out').prepend(box);actions348();feedback446(box);contact511(box);angle699(box);results819(box);review1114(box,review);pilot1150(box,review?.pilot);bench1206(box,review);study1238(box,review);edge1275(box,review);loop1342(box,review);paired1398(box,review.loop?.paired);
  function renderList(){
  const mode=$('filter327').selectedIndex;
  $('list327').innerHTML=table(['资产 · 查看详情','左手 3 / 5 cm','右手 3 / 5 cm','验收'],items.flatMap((k,i)=>{
@@ -1778,6 +1797,17 @@ function route(){
 async function init(){
  if(window.OL_DATA)db=window.OL_DATA;
  else{const resp=await fetch(root+'report.json',{cache:'no-store'});if(!resp.ok)throw new Error('数据未能解密，请刷新并确认访问权限。');db=await resp.json()}
+ if(db.base1342){
+  const key=db.base1342;
+  if(!/^[a-f0-9]{64}$/.test(key))throw Error('复测版本无效');
+  const r=await fetch(root+'../dex-'+key.slice(0,14)+'/report.json',{cache:'no-store'});
+  if(!r.ok)throw Error('请登录以查看配对记录');
+  const body=await r.arrayBuffer();
+  if(await digest(body)!==key)throw Error('复测数据校验失败');
+  const prior=JSON.parse(new TextDecoder().decode(body));
+  if(prior.base1206!==db.base1206)throw Error('基准版本不一致');
+  if(prior.base1275!==db.base1275)throw Error("数据来源不一致");prior.loop.paired=db.paired;prior.generated=db.generated;db=prior;
+ }
  if(db.base1275){
   const key=db.base1275;
   if(!/^[a-f0-9]{64}$/.test(key))throw Error('复测版本无效');
