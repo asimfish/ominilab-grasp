@@ -1341,7 +1341,35 @@ function therm878(p,a){
   '<svg viewBox="0 0 610 260" role="img" aria-label="上图为五指力，下图为相对初始姿态的倾角。横轴从预载开始计时。">'+axis+times+colors.map((c,i)=>plot('finger'+(i+1)+'_N',126,104/peak,c)).join('')+plot('tilt_deg',227,76/span,'#13344d')+'</svg>'+
   '<small>上图为五指力，下图为倾角。横轴为预载开始后的仿真内时间，每 25 毫秒取均值。峰值按原始帧计算。记录 '+txt(r.native.slice(0,12))+'</small>';
  }
- pick.onchange=render;render();
+  const clips=db.latest.thermClips||[],play=document.createElement('button'),movie=document.createElement('video'),state=document.createElement('p');
+ const token=seq,previous=cancel;
+ let url,version=0;
+ play.textContent='播放双机位回放';play.className='csv';movie.controls=true;movie.playsInline=true;movie.hidden=true;movie.style.width='100%';
+ state.setAttribute('role','status');view.before(play,state,movie);
+ const clear=()=>{
+  version++;movie.pause();movie.hidden=true;
+  if(url){movie.removeAttribute('src');movie.load();URL.revokeObjectURL(url);url=null}
+ };
+ cancel=()=>{clear();previous()};
+ const update=()=>{
+  clear();render();play.disabled=false;
+  play.hidden=!clips.some(c=>c.case===pick.value);
+  state.textContent=play.hidden?'此试验仅有测量曲线。':'2 倍速 RTX 轨迹重渲染。右图黄圈为计划目标，青点为根据同帧接触记录重算的简化关键点。';
+ };
+ play.onclick=async()=>{
+  const id=version,file=clips.find(c=>c.case===pick.value);
+  if(!file||file.native!==rows.find(r=>r.id===pick.value).native)return;
+  play.disabled=true;state.textContent='正在校验回放…';
+  try{
+   const data=await mediaBytes(file,token);
+   if(id!==version||token!==seq)return;
+   url=URL.createObjectURL(new Blob([data],{type:'video/mp4'}));movie.src=url;movie.hidden=false;play.hidden=true;
+   state.textContent='2 倍速 RTX 轨迹重渲染。青点来自同帧接触记录，含背面投影。';
+   await movie.play().catch(()=>{});
+  }catch(e){if(id===version){state.textContent='回放未能加载，请重新登录后重试。';play.disabled=false}}
+ };
+ pick.onchange=update;update();
+
 }
 
 function results819(box){
@@ -1512,7 +1540,7 @@ async function init(){
   if(digest!==token)throw new Error('回放清单校验失败');
   const data=JSON.parse(new TextDecoder().decode(buf));
   if(data.base819||data.parent327!==db.parent327||JSON.stringify(data.films)!==JSON.stringify(db.films))throw new Error('验收报告版本不匹配');
-  data.generated=db.generated;data.latest.results819=db.latest.results819;db=data;
+  data.generated=db.generated;data.latest.results819=db.latest.results819;data.latest.thermClips=db.latest.thermClips;db=data;
  }
  if(db.parent327){
   const token=db.parent327;
