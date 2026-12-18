@@ -1330,22 +1330,26 @@ function angle699(box){
  const group=['32° · 三轮搜索','32° · 先换角度','36° · 新摆位'];
  const done=a.native.filter(x=>x.native);
  const f=a.flex.find(x=>x.trial==='drop3_b125_base');
- const rate=(100*(1-now/old)).toFixed(1);
- panels.innerHTML='<summary>横放移液管 · 改变接近角后，规划耗时减少 '+rate+'%　查看五指实测</summary>'+
- '<h3>规划效率 · 左手绕管轴换角度</h3><p>每组 3 cm 和 5 cm 各 10 次。前两组复用相同摆位，第三组改变中心朝向并使用新的随机偏移。三组都使用同一器型。</p>'+
- table(['中心朝向与策略','有路径','求解次数','累计规划时间'],batches.map((b,i)=>[group[i],b.filter(x=>x.path==='True').length+' / '+b.length,sums(b,'attempts'),sums(b,'wall_s').toFixed(2)+' 秒']))+
- '<p>首轮无解时，原流程先扩大轴向搜索，再改变接近角。新流程优先尝试不同角度。计时含接触拟合与避碰，不含启动和物理仿真。两次 32° 规划有 '+batches[1].filter(x=>x.same_seed_plan==='False').length+' 条机械臂轨迹不同，需重新验收。</p>'+
- download('angleData699','逐次规划记录')+
- '<h3>Isaac Sim 抓放 · 独立的 20° 组</h3><p>以下结果来自另一组摆位。每档需通过至少 8 次，未完成的批次暂不计入总验收。</p>'+
- table(['偏移','已通过','已失败','待复核','已复核仿真用时'],[30,50].map(mm=>{
- const rows=done.filter(x=>Number(x.radius_mm)===mm);
- return [mm/10+' cm',rows.filter(x=>x.status==='passed').length,rows.filter(x=>x.status==='failed').length,10-rows.length,sums(rows,'sim_s').toFixed(1)+' 秒'];
- }))+
- download('nativeData699','抓放与受力记录')+
- '<h3>失败分析 · GPU 柔性滴管</h3><p>在一次完整抓放中，五指在悬停和搬运时同时承力的帧占 '+(100*Number(f.five)).toFixed(1)+'%，落点误差 '+Number(f.landing_mm).toFixed(2)+' mm。预载结束时已倾斜 '+Number(f.preload_deg).toFixed(2)+'°，运输阶段最大倾角 '+Number(f.max_tilt).toFixed(2)+'°，超过 5°，判定失败。</p>'+
- download('flexData699','滴管逐次结果')+'<p>数据快照 · '+txt(db.generated.slice(0,16).replace('T',' '))+' UTC</p>';
+ const b=a.batch,t=a.touch;if(!b||!t)return;
+ const rows=[30,50].map(mm=>done.filter(x=>Number(x.radius_mm)===mm));
+ const wins=r=>r.filter(x=>x.status==='passed').length;
+ const rate=(100*(1-sums(b,'new_s')/old)).toFixed(1);
+ const tests=[f,...t];
+ panels.innerHTML='<summary>横放移液管 · 3 cm 通过 '+wins(rows[0])+'/10，5 cm 通过 '+wins(rows[1])+'/10　查看逐次结果与柔性滴管对照</summary>'+
+ '<h3>左手抓放 · 20° 中心朝向</h3><p>Isaac Sim 完整抓放。两档都需要至少 8/10，当前 5 cm 还差两次。用时为逐次累加，规划含拟合和避碰，仿真单独计时。</p>'+
+ table(['偏移','通过','规划','仿真'],rows.map((r,i)=>[(3+i*2)+' cm',wins(r)+'/10',sums(r,'plan_s').toFixed(2)+' 秒',sums(r,'sim_s').toFixed(1)+' 秒']))+
+ rows.map((r,i)=>'<p>'+(3+i*2)+' cm 失败项 · '+r.filter(x=>x.status==='failed').map(x=>'第 '+Number(x.n)+' 次 '+[['upright','倾角超限'],['five_loaded','五指承力不足'],['release','松手失败']].filter(([k])=>x.reason.includes(k)).map(x=>x[1]).join('、')).join('，')+'</p>').join('')+
+ download('nativeData699','20 次抓放与受力记录')+
+ '<h3>规划效率 · 32° 和 36°</h3><p>同一器型，每行各 20 次。32° 分批搜索保留原有 20 条轨迹，累计规划耗时减少 '+rate+'%。这是已知摆位的规划复测，未计入仿真和启动时间。</p>'+
+ table(['朝向与策略','有路径','求解次数','累计规划'],[...batches.map((r,i)=>[group[i],r.filter(x=>x.path==='True').length+'/'+r.length,sums(r,'attempts'),sums(r,'wall_s').toFixed(2)+' 秒']),['32° · 分批搜索',b.filter(x=>x.identical==='True').length+'/'+b.length,sums(b,'new_attempts'),sums(b,'new_s').toFixed(2)+' 秒']])+
+ '<p>先换角度的策略改变了 '+batches[1].filter(x=>x.same_seed_plan==='False').length+' 条轨迹。找到路径只代表规划可行。</p>'+
+ download('angleData699','原始规划记录')+download('batchData699','分批搜索对照')+
+ '<h3>柔性滴管 · GPU 物理开发试验</h3><p>调整拇指闭合速度，在检测到持续接触后切换。下表列出三个对照样本，最大倾角上限为 5°。</p>'+
+ table(['控制与腕偏移','最大倾角','落点误差','结果'],tests.map((x,i)=>[['原版 1.25 mm','切换 0.85 mm','切换 1.25 mm'][i],Number(x.max_tilt).toFixed(2)+'°',Number(x.landing_mm).toFixed(2)+' mm',x.passed==='True'?'通过':'失败']))+
+ '<p>通过样本的五指在悬停和搬运时同时承力的帧占 '+(100*Number(t[1].five)).toFixed(1)+'%。单次通过不足以证明改动有效，仍需重复测试。</p>'+
+ download('flexData699','原版及变体记录')+download('touchData699','拇指切换记录')+'<p>数据快照 · '+txt(db.generated.slice(0,16).replace('T',' '))+' UTC</p>';
  box.querySelector('.trio').after(panels);
- for(const [id,rows] of [['angle',a.search],['native',a.native],['flex',a.flex]]){
+ for(const [id,rows] of [['angle',a.search],['native',a.native],['flex',a.flex],['touch',t],['batch',b]]){
   const keys=Object.keys(rows[0]);
   $(id+'Data699').onclick=()=>csv(id+'699.csv',[keys,...rows.map(x=>keys.map(k=>x[k]))]);
  }
