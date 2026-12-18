@@ -1495,6 +1495,33 @@ function angle699(box){
  }
 }
 
+function rotation1671(parent,x){
+ if(!x)return;
+ const box=document.createElement('section');box.id='rotation1671';
+ const kinds={cap314:'已调接触参数',limit1658:'原桌面 · 限速',mat1664:'防滑面 · 限速'};
+ const ids=[...new Set(x.spin.map(r=>r.trial.split('/')[1]))];
+ box.innerHTML='<h2>本轮复测 · 放回与开盖</h2><p>左手增重漏斗，在已知器型上独立抽取 5 mm 摆位误差方向。各档 10 次完整抓放，至少 8 次通过。</p>'+
+ table(['偏移','通过','未通过','结论'],x.funnel.map(r=>[r.cm+' cm',r.pass+'/10',10-r.pass,tag(r.pass>=8?'达标':'未达标',r.pass>=8)]))+
+ '<p>失败涉及松手或落点偏差。开发对照中，拇指退让前后分别通过 '+x.before+'/10 和 '+x.after+'/10。所有配对在策略启动前已经出现轨迹差异，无法确认改善原因。</p>'+
+ download('stress1671','独立抓放明细')+
+ '<h3>开盖开发对照 · 瓶身是否跟转？</h3><p>每组沿用同一批摆位。原始参数和仅增加求解迭代的两组均在手接触前中止。限制穿透修正速度后，原桌面和防滑面均进入旋拧，两组均未开盖。</p>'+
+ '<label>选择摆位　<select id="bottle1671">'+ids.map((k,i)=>'<option value="'+i+'">'+(k.startsWith('amber')?'棕瓶':'透明瓶')+' · '+Number(k.split('_')[1])/10+' cm</option>').join('')+'</select></label>'+
+ '<div id="degrees1671"></div><label>首轮旋拧　<output id="time1671"></output> 秒<input aria-label="旋拧进度" style="width:100%" type="range" min="0" max="1000" value="1000" id="slider1671"></label>'+
+ '<p>手掌、瓶身取世界竖轴转角，开盖角取瓶盖相对瓶身的转角。已调接触参数组修改过内部摩擦和接触间隙，仅作开发参照。功能开盖与全程五指承载分开判定。</p>'+download('spin1671','旋拧与滑移明细');
+ parent.before(box);
+ function draw(){
+  const rows=x.spin.filter(r=>r.trial.split('/')[1]===ids[+$('bottle1671').value]);
+  const t=+$('slider1671').value/1000*Math.min(...rows.map(r=>r.last_tick-r.first_tick));
+  $('time1671').textContent=(t/480).toFixed(2);
+  $('degrees1671').innerHTML=table(['设置','手掌','瓶盖','瓶身','开盖角','最终功能'],rows.map(r=>{
+   const p=r.samples.filter(y=>y[0]-r.first_tick<=t).at(-1);
+   return [kinds[r.trial.split('/')[0]],deg(p[1]),deg(p[2]),deg(p[3]),'<b>'+deg(p[4])+'</b>',tag(r.opened?'开盖':'未开盖',r.opened)];
+  }));
+ }
+ $('bottle1671').onchange=$('slider1671').oninput=draw;draw();
+ for(const k of ['stress1671','spin1671'])$(k).onclick=()=>{const a=document.createElement('a');a.download=k+'.csv';a.href=URL.createObjectURL(new Blob(['\ufeff',x[k]],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+}
+
 function independent1612(parent,x){
  if(!x)return;
  const p=document.createElement('section');p.id='independent1612';
@@ -1604,7 +1631,7 @@ function current1524(parent,x){
  '<video id="film1524" style="width:100%;height:auto;max-width:1100px" playsinline hidden controls></video><p id="status1524" role="status">点击阶段播放。俯视图取自当次相机，双视角由同一条 Isaac Sim 轨迹重渲染。</p>'+
  '<div id="trace1524" hidden><canvas style="width:100%;height:145px;cursor:crosshair" aria-label="五指力曲线，点击定位"></canvas><input id="step1524" style="width:100%;margin:0;box-sizing:border-box" aria-label="仿真步" type="range" min="0" max="13807" value="0"><p id="forces1524"></p></div>'+
  '<p>悬停和搬运的 2000 步中，五个指垫每步均达到 0.05 N。手内最大位移 0.016 mm，最大相对转角 0.034°。视频每帧对应 16 个仿真步。</p>'+dl(0)+dl(1)+dl(2)+'<p>原生记录 '+txt(x.source.native.slice(0,16))+'</p>';
- parent.before(p);pairs1540(p,x.pairs);current1590($('pairs1540'),x.heavy);independent1612($('current1590'),x.independent);
+ parent.before(p);pairs1540(p,x.pairs);current1590($('pairs1540'),x.heavy);independent1612($('current1590'),x.independent);if(x.independent?.rotation)rotation1671($('independent1612'),x.independent.rotation);
  for(const k of keys)$(k).onclick=()=>{const a=document.createElement('a');a.download=k+'.csv';a.href=URL.createObjectURL(new Blob(['\ufeff',x.files[k]],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
  const token=seq,old=cancel,v=$('film1524'),state=$('status1524'),slider=$('step1524'),plot=p.querySelector('canvas'),colors=['#00765c','#2163ad','#bd441b','#8649ac','#96510b'];
  let url=null,version=0,data=null,back=null,idx=0;
