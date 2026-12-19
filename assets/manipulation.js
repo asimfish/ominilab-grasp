@@ -2206,13 +2206,66 @@ function scope(){
  $('devExport').onclick=()=>csv('ominilab-development.csv',[['id','asset','task','hand','commanded_digits','result','functional','strict_or_control','five_pad_percent','peak_N','tilt_deg','travel_mm','lift_mm','rotation_deg','wall_s','plan_sha256','native_sha256'],...db.trials.map(t=>[t.id,t.title,t.kind,t.side,t.motions,outcome(t),t.functional,t.ok,t.duty,t.peak,t.tilt,t.travel,t.rise,t.turn,t.time,t.plan,t.native])]);
 }
 let snapshot2129;
-function progress2129(root,x){
+function progress2129(root,x,mediaRoot){
+ let stop=()=>{};cancel=()=>stop();
+ function player(g){
+ const {events,raw,points,pad}=g;
+ dst.innerHTML='<div id="dual2145"></div>';
+ const tree=dst.firstChild.attachShadow({mode:'open'});
+ tree.innerHTML="<style>\n:host{display:block;font:15px/1.6 system-ui;max-width:1080px;margin:12px auto;padding:0 14px;background:#eff4f6;color:#15324a}h1{font-size:24px;margin:6px 0}video,canvas{width:100%;display:block;border-radius:9px}canvas{height:140px}section{background:white;border-radius:12px;padding:14px;margin:12px 0}button{background:#deebf0;color:#18334c;border-radius:7px;border:0;padding:8px 12px;margin:3px;font-size:14px;cursor:pointer}button.on{color:white;background:#116d71}input{width:100%;accent-color:#116d71}strong{color:#ae461f}small,p{color:#466174;margin:4px 0}details{overflow-wrap:anywhere}summary{cursor:pointer}#readout{font-size:17px}nav{display:flex;flex-wrap:wrap}\n</style><small>ISAAC SIM · 右手五指 · 5 cm 摆位 · 第 1 例</small><h1>三颈瓶 · 同帧材质对照</h1>\n<p id=\"summary2145\"></p><p><label>材质　<select id=\"finish\"><option>不透明检查</option><option>原始玻璃</option></select></label>　切换时暂停并保留同一帧。原始玻璃的瓶颈在部分角度几乎不可见。</p><video controls playsinline preload=\"metadata\" ></video>\n<section><nav></nav><p><label>曲线　<select id=\"signal\"><option>倾角</option><option>拇指</option><option>食指</option><option>中指</option><option>无名指</option><option>小指</option></select></label>　<span id=\"reading\"></span></p><canvas></canvas><input aria-label=\"模拟步\" type=range min=0 max=13807 step=1><div id=readout></div>\n<p>选择阶段跳到该阶段最大倾角。曲线来自 480 Hz 原始记录，纵轴按各项峰值自动缩放，底部为零。虚线标出 0.05 N 指垫承载门槛。画面与简化点每 16 步采样一次，显示不晚于游标的最近一帧。背面接触也投影至右图。</p>\n<details><summary>查看对应的五指目标和简化接触点坐标</summary><div id=coords></div></details></section>\n<details><summary>核验记录</summary><div id=\"record2145\"></div></details>\n";
+ tree.querySelector('#summary2145').textContent=g.note0+' 仅计开发复测，独立成绩保留原失败。';
+ tree.querySelector('#record2145').textContent=g.note1;
+ const v=tree.querySelector('video'), slider=tree.querySelector('input'),canvas=tree.querySelector('canvas'),nav=tree.querySelector('nav')
+const sig=tree.querySelector('#signal')
+const series=[raw,...[0,1,2,3,4].map(i=>pad.map(x=>x[i]))],tops=series.map(x=>Math.max(...x))
+const draw=t=>{
+ t=Math.max(0,Math.min(13807,t));slider.value=t
+ const r=points[Math.min(862,Math.floor(t/16))],stage=events.find(e=>e.start<=t&&t<=e.end)
+ Array.from(nav.children).forEach((b,i)=>b.classList.toggle('on',events[i]===stage))
+ tree.querySelector('#readout').innerText=stage.name+' · 第 '+t+' 步 · '+(t/480).toFixed(3)+' 秒 · 倾角 '+raw[t].toFixed(3)+'°　｜　画面步 '+r.t+' · 原始接触 '+r.raw+' 点，简化后 '+r.points.length+' 点'
+ const xyz=a=>a.map(p=>p.map(x=>(x*1000).toFixed(2)).join('，')).join(' / ')||'无'
+ tree.querySelector('#coords').innerText='场景局部坐标（毫米）\n采样目标（拇指至小指）\n'+xyz(r.goal)+'\n简化点\n'+xyz(r.points)
+ const w=canvas.width=canvas.clientWidth*2,h=canvas.height=280,c=canvas.getContext('2d')
+ const id=sig.selectedIndex,unit=id?' N':'°',values=series[id],top=tops[id],y=a=>260-238*a/top
+ tree.querySelector('#reading').innerText='当前 '+values[t].toFixed(3)+unit+'　峰值 '+top.toFixed(3)+unit
+ c.lineWidth=3
+ if(id){c.strokeStyle='#c25126';c.setLineDash([7,6]);c.beginPath();c.moveTo(0,y(.05));c.lineTo(w,y(.05));c.stroke();c.setLineDash([])}
+ c.strokeStyle='#087875';c.beginPath();values.forEach((a,i)=>c.lineTo(i*w/13807,y(a)));c.stroke()
+ c.fillStyle='#c25126';c.fillRect(t*w/13807,0,3,h)
+}
+function seek(t){if(v){v.pause();v.currentTime=Math.min(862,Math.floor(t/16))/30+.001}draw(t)}
+for(const e of events){const b=document.createElement('button');b.innerText=e.name+' '+e.angle.toFixed(2)+'°';b.onclick=()=>seek(e.tick);nav.append(b)}
+sig.onchange=()=>draw(+slider.value)
+slider.oninput=()=>seek(+slider.value)
+const ro=new ResizeObserver(()=>draw(+slider.value));ro.observe(canvas)
+if(v){if(v.requestVideoFrameCallback){
+ const sync=(now,meta)=>{if(!v.isConnected)return;if(!v.paused)draw(16*Math.round(meta.mediaTime*30));v.requestVideoFrameCallback(sync)}
+ v.requestVideoFrameCallback(sync)
+ }else{v.ontimeupdate=()=>{if(!v.paused)draw(16*Math.floor(v.currentTime*30))}}
+ v.onended=()=>draw(13807);v.onloadedmetadata=()=>seek(events.reduce((a,b)=>a.angle>b.angle?a:b).tick)}
+draw(events.reduce((a,b)=>a.angle>b.angle?a:b).tick)
+const srcs=Object.keys(g.movies).map(k=>mediaRoot+k+'.mp4')
+const finish=tree.querySelector('#finish')
+finish.onchange=()=>{
+ const t=Number(slider.value);v.dataset.tick=t
+ v.pause();finish.disabled=true
+ v.onloadedmetadata=()=>{seek(t);finish.disabled=false}
+ v.src=srcs[finish.selectedIndex]
+}
+
+ v.src=srcs[0];
+ stop=()=>{ro.disconnect();v.pause();v.onloadedmetadata=null;v.removeAttribute('src');v.load();stop=()=>{}};
+ }
+
  const med=a=>{const v=a.filter(t=>t!=='').map(Number).sort((a,b)=>a-b);return v.length?((v[Math.floor((v.length-1)/2)]+v[Math.floor(v.length/2)])/2).toFixed(2):'—'};
- const labels={accept:'开盖验收',rings:'抓放验收',servo:'左手视觉',vision:'右手视觉',brake:'转腕防滚',glass:'原量筒与酒精灯',release:'松手时序',cohorts:'独立抓放',speed:'规划效率',paired:'同摆位重采',decoder:'解码对照',caps:'开盖复测',offset:'腕角修正'};
+ const labels={dual:'三颈瓶 · 双材质回放',accept:'开盖验收',rings:'抓放验收',servo:'左手视觉',vision:'右手视觉',brake:'转腕防滚',glass:'原量筒与酒精灯',release:'松手时序',cohorts:'独立抓放',speed:'规划效率',paired:'同摆位重采',decoder:'解码对照',caps:'开盖复测',offset:'腕角修正'};
  root.innerHTML='<section id="panel2129"><h2>五指实验进展</h2><p>快照 '+txt(x.at)+' UTC · Isaac Sim</p><label>查看 <select id="part2129">'+Object.keys(labels).map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join('')+'</select></label><div id="rows2129"></div>'+download('save2129','下载逐例记录')+'</section>';
  const sel=root.querySelector('select'),dst=root.querySelector('#rows2129');
  function draw(){
+  stop();
   const k=sel.value,a=x[k];
+  root.querySelector('#save2129').hidden=k==='dual';
+  if(k==='dual'){player(a);return}
   const val=(n,p=2)=>n===''?'—':Number(n).toFixed(p),flag=s=>s===''?'待验':s==='True'?'通过':'失败';
   if(k==='accept'){
    const completed=a.filter(r=>r.native),pass=completed.filter(r=>r.status==='passed').length;
@@ -2259,13 +2312,14 @@ function progress2129(root,x){
  sel.onchange=draw;draw();
 }
 
+
 function route(){
  ++seq;cancel();cancel=()=>{};let [q,id]=location.hash.slice(1).split('/');
  if(!Object.hasOwn(pages,q))q='pour';
  document.title=pages[q]+' · OminiLab';
  if($('signOut'))$('signOut').textContent='退出';
  $('nav').innerHTML=Object.entries(pages).map(([k,v])=>'<a href="#'+k+'" '+(k===q?'aria-current="page"':'')+'>'+v+'</a>').join('');
- if(q==='progress')progress2129($('out'),snapshot2129);else if(q==='scope'){scope();if(db.acceptance)acceptance()}
+ if(q==='progress')progress2129($('out'),snapshot2129,root);else if(q==='scope'){scope();if(db.acceptance)acceptance()}
  else{
   const options=db.films.filter(t=>t.task===q);
   if(!options.length){$('out').innerHTML='<div class="boot">本批次没有此类回放。</div>';return}
