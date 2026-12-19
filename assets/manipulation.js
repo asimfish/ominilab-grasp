@@ -2513,6 +2513,18 @@ function route(){
 async function init(){
  if(window.OL_DATA)db=window.OL_DATA;
  else{const resp=await fetch(root+'report.json',{cache:'no-store'});if(!resp.ok)throw new Error('数据未能解密，请刷新并确认访问权限。');db=await resp.json()}
+ if(db.base2398){
+  const {base2398:key,intro,stamp2331}=db;
+  if(!/^[a-f0-9]{64}$/.test(key)||typeof intro!=='string')throw Error('数据版本无效');
+  const res=await fetch(root+'../dex-'+key.slice(0,14)+'/report.json',{cache:'no-store'});
+  if(!res.ok)throw Error('请登录以查看历史验收');
+  const bytes=await res.arrayBuffer();
+  if(await digest(bytes)!==key)throw Error('历史验收校验失败');
+  db=JSON.parse(new TextDecoder().decode(bytes));
+  const x=db.progress2129,s=x.summary2353;
+  x.summary2353=s.split('<small>')[0]+intro+'<h2>此前独立批次 · '+s.split('<h1>')[1].replace('</h1>','</h2>');
+  db.stamp2331=stamp2331;
+ }
  if(db.base2307){
   const key=db.base2307;
   if(!/^[a-f0-9]{64}$/.test(key))throw Error('无效的历史版本');
