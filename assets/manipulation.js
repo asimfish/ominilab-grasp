@@ -2521,6 +2521,17 @@ function route(){
 async function init(){
  if(window.OL_DATA)db=window.OL_DATA;
  else{const resp=await fetch(root+'report.json',{cache:'no-store'});if(!resp.ok)throw new Error('数据未能解密，请刷新并确认访问权限。');db=await resp.json()}
+ if(db.base2538){
+  const key=db.base2538;
+  if(!/^[a-f0-9]{64}$/.test(key)||typeof db.intro!=='string')throw Error('验收版本无效');
+  const resp=await fetch(root+'../dex-'+key.slice(0,14)+'/report.json',{cache:'no-store'});
+  if(!resp.ok)throw Error('历史验收未解密');
+  const buf=await resp.arrayBuffer();
+  if(await digest(buf)!==key)throw Error('历史验收校验失败');
+  const prev=JSON.parse(new TextDecoder().decode(buf));
+  if(prev.base2398!==db.base2398||!prev.intro.includes('<h1>'))throw Error('验收版本不一致');
+  db.intro+=prev.intro.slice(prev.intro.indexOf('<h1>')).replace('<h1>','<h2>').replace('</h1>','</h2>');
+ }
  if(db.base2398){
   const {base2398:key,intro,stamp2331}=db;
   if(!/^[a-f0-9]{64}$/.test(key)||typeof intro!=='string')throw Error('数据版本无效');
