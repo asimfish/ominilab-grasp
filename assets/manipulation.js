@@ -2322,19 +2322,20 @@ if(finish)finish.onchange=()=>{
  }
 
  const med=a=>{const v=a.filter(t=>t!=='').map(Number).sort((a,b)=>a-b);return v.length?((v[Math.floor((v.length-1)/2)]+v[Math.floor(v.length/2)])/2).toFixed(2):'—'};
- const labels={angle:'移液管 · 多姿态与规划速度',instruments:'六种玻璃仪器 · 独立摆位',scores:'移液管 · 20 对验收',spin:'移液管 · 悬停滚转回放',pair:'移液管 · 独立对照',tactile:'移液管 · 触觉纠偏',dual:'三颈瓶 · 双材质回放',accept:'开盖验收',rings:'抓放验收',servo:'左手视觉',vision:'右手视觉',brake:'转腕防滚',glass:'原量筒与酒精灯',release:'松手时序',cohorts:'独立抓放',speed:'规划效率',paired:'同摆位重采',decoder:'解码对照',caps:'开盖复测',offset:'腕角修正'};
+ const labels={angle:'移液管 · 多姿态与规划速度',instruments:'九种玻璃仪器 · 独立摆位',timing:'移液管 · 验收计时',scores:'移液管 · 20 对验收',spin:'移液管 · 悬停滚转回放',pair:'移液管 · 独立对照',tactile:'移液管 · 触觉纠偏',dual:'三颈瓶 · 双材质回放',accept:'开盖验收',rings:'抓放验收',servo:'左手视觉',vision:'右手视觉',brake:'转腕防滚',glass:'原量筒与酒精灯',release:'松手时序',cohorts:'独立抓放',speed:'规划效率',paired:'同摆位重采',decoder:'解码对照',caps:'开盖复测',offset:'腕角修正'};
  root.innerHTML='<section id="panel2129"><h2>五指实验进展</h2><p>Isaac Sim · 其他历史记录截至 '+txt(x.at)+' UTC</p><label>查看 <select id="part2129">'+Object.keys(labels).map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join('')+'</select></label><div id="rows2129"></div>'+download('save2129','下载逐例记录')+'</section>';
  const sel=root.querySelector('select'),dst=root.querySelector('#rows2129');
  function draw(){
   stop();
   const k=sel.value,a=x[k];
-  root.querySelector('#save2129').hidden=k==='dual'||k==='tactile'||k==='pair'||k==='spin'||k==='scores'||k==='angle'||k==='instruments';
-  if(k==='angle'||k==='instruments'){
+  root.querySelector('#save2129').hidden=k==='dual'||k==='tactile'||k==='pair'||k==='spin'||k==='scores'||k==='angle'||k==='instruments'||k==='timing';
+  if(k==='angle'||k==='instruments'||k==='timing'){
    dst.innerHTML='<div id="report2257"></div>';
    const tree=dst.firstChild.attachShadow({mode:'open'});
    tree.innerHTML=a;
    const bar=document.createElement('nav');
-   for(const [value,label] of [[k==='angle'?'instruments':'angle',k==='angle'?'看玻璃仪器':'看多姿态与规划速度'],['scores','看前一批对照与回放']]){
+   for(const [value,label] of [['instruments','九种玻璃仪器'],['angle','多姿态与指力'],['timing','验收计时'],['scores','对照与回放']]){
+    if(k===value)continue;
     const b=document.createElement('button');b.textContent=label;b.style.cssText='border:0;border-radius:7px;background:#09686b;color:white;padding:10px;margin:4px;cursor:pointer';
     b.onclick=()=>{sel.value=value;draw()};bar.append(b)
    }
@@ -2419,6 +2420,20 @@ function route(){
 async function init(){
  if(window.OL_DATA)db=window.OL_DATA;
  else{const resp=await fetch(root+'report.json',{cache:'no-store'});if(!resp.ok)throw new Error('数据未能解密，请刷新并确认访问权限。');db=await resp.json()}
+ if(db.base2257){
+  const key=db.base2257;
+  if(!/^[a-f0-9]{64}$/.test(key))throw Error('报告版本无效');
+  const r=await fetch(root+'../dex-'+key.slice(0,14)+'/report.json',{cache:'no-store'});
+  if(!r.ok)throw Error('请登录以查看历史实验');
+  const body=await r.arrayBuffer();
+  if(await digest(body)!==key)throw Error('历史实验校验失败');
+  const prior=JSON.parse(new TextDecoder().decode(body));
+  for(const k of ['angle','instruments','timing']){
+   if(typeof db.progress2129[k]!=='string')throw Error('缺少实验记录');
+   prior.progress2129[k]=db.progress2129[k];
+  }
+  db=prior;
+ }
  if(db.progress2129){snapshot2129=db.progress2129;pages.progress='实验进展'}
  if(db.base1720){
   const key=db.base1720;
