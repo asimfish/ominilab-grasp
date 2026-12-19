@@ -2438,7 +2438,24 @@ draw(events.reduce((a,b)=>a.angle>b.angle?a:b).tick)
     v.setAttribute('aria-label','落点补偿开发复测对照');
     v.style.cssText='display:block;width:100%;max-width:1040px;max-height:78vh;margin:12px auto;background:#081823';
     v.src=mediaRoot+'../dex-741efd26a7b84c/clip2520.mp4';title.nextElementSibling.after(v);
-    stop=()=>{v.pause();v.removeAttribute('src');v.load();stop=()=>{}};
+    const section=Array.from(tree.querySelectorAll('h2')).find(e=>e.textContent.includes('5 cm · 双视角实测回放'));
+    const panel=document.createElement('div'),vid=v.cloneNode(false);
+    vid.id='bottle2573';
+    const pick=k=>{
+     for(const b of panel.querySelectorAll('button')){
+      const on=b.id==='choice'+k;
+      b.setAttribute('aria-pressed',String(on));b.style.fontWeight=on?'800':'400';
+      b.style.borderBottom=on?'3px solid #119989':'3px solid transparent';
+      if(on)vid.setAttribute('aria-label',b.textContent);
+     }
+     vid.pause();vid.src=mediaRoot+'cr2566_'+k+'.mp4';
+    };
+    for(const [k,label] of [['09','09 · 完整抓放'],['07','07 · 预载失败']]){
+     const b=document.createElement('button');b.type='button';b.id='choice'+k;b.textContent=label;
+     b.onclick=()=>pick(k);b.style.padding='9px 14px';panel.append(b);
+    }
+    panel.append(vid);section.nextElementSibling.after(panel);pick('09');
+    stop=()=>{vid.pause();vid.removeAttribute('src');vid.load();v.pause();v.removeAttribute('src');v.load();stop=()=>{}};
    }
    tree.querySelector('h1').after(bar,extra);return
   }
