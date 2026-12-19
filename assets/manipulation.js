@@ -2440,7 +2440,7 @@ draw(events.reduce((a,b)=>a.angle>b.angle?a:b).tick)
     v.src=mediaRoot+'../dex-741efd26a7b84c/clip2520.mp4';title.nextElementSibling.after(v);
     const section=Array.from(tree.querySelectorAll('h2')).find(e=>e.textContent.includes('5 cm · 双视角实测回放'));
     const panel=document.createElement('div'),vid=v.cloneNode(false);
-    vid.id='bottle2582';
+    vid.id='bottle2603';
     let last='',revision=0;
     const pick=k=>{
      const tick=(last==='07'||last==='11')&&k!=='09'?Math.min(vid.currentTime,463/30):0;
@@ -2452,13 +2452,13 @@ draw(events.reduce((a,b)=>a.angle>b.angle?a:b).tick)
       if(on)vid.setAttribute('aria-label',b.textContent);
      }
      vid.pause();vid.onloadedmetadata=()=>{if(token===revision&&tick)vid.currentTime=tick};
-     vid.src=mediaRoot+(k==='11'?'cr2578_07.mp4':'../dex-b17d50b0884746/cr2566_'+k+'.mp4');
+     vid.src=mediaRoot+(k==='11'?'../dex-18020660a7cf27/cr2578_07.mp4':'../dex-b17d50b0884746/cr2566_'+k+'.mp4');
     };
     for(const [k,label] of [['07','07 · 6° 失败'],['11','07 · 11° 通过'],['09','09 · 原始通过']]){
      const b=document.createElement('button');b.type='button';b.id='choice'+k;b.textContent=label;
      b.onclick=()=>pick(k);b.style.padding='9px 14px';panel.append(b);
     }
-    const seek=document.createElement('button');seek.type='button';seek.id='align2582';seek.textContent='预载末尾';seek.style.padding='9px 14px';
+    const seek=document.createElement('button');seek.type='button';seek.id='align2603';seek.textContent='预载末尾';seek.style.padding='9px 14px';
     seek.onclick=()=>{vid.pause();vid.currentTime=463/30};
     panel.append(seek,vid);section.nextElementSibling.after(panel);pick('11');
     stop=()=>{vid.pause();vid.removeAttribute('src');vid.load();v.pause();v.removeAttribute('src');v.load();stop=()=>{}};
