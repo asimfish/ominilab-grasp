@@ -2433,11 +2433,11 @@ draw(events.reduce((a,b)=>a.angle>b.angle?a:b).tick)
    const main=new Set(['验收总览','移液管回放','冷凝管回放','阶段成功率','规划耗时','新物体计时','九种玻璃仪器']);
    for(const b of Array.from(bar.children))if(!main.has(b.textContent))extra.append(b);
    if(k==='summary2353'){
-    const title=tree.querySelector('h2'),v=document.createElement('video');
+    const title=Array.from(tree.querySelectorAll('h2')).find(e=>e.textContent.includes('落点补偿 · 同摆位开发复测')),v=document.createElement('video');
     v.id='clip2520';v.controls=true;v.muted=true;v.playsInline=true;v.preload='metadata';
     v.setAttribute('aria-label','落点补偿开发复测对照');
     v.style.cssText='display:block;width:100%;max-width:1040px;max-height:78vh;margin:12px auto;background:#081823';
-    v.src=mediaRoot+'clip2520.mp4';title.nextElementSibling.after(v);
+    v.src=mediaRoot+'../dex-741efd26a7b84c/clip2520.mp4';title.nextElementSibling.after(v);
     stop=()=>{v.pause();v.removeAttribute('src');v.load();stop=()=>{}};
    }
    tree.querySelector('h1').after(bar,extra);return
