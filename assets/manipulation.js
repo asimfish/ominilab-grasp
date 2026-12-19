@@ -2322,13 +2322,36 @@ if(finish)finish.onchange=()=>{
  }
 
  const med=a=>{const v=a.filter(t=>t!=='').map(Number).sort((a,b)=>a-b);return v.length?((v[Math.floor((v.length-1)/2)]+v[Math.floor(v.length/2)])/2).toFixed(2):'—'};
- const labels={retry:'失败摆位 · 开发复测',roll:'移液管 · 60° 组滚转回放',angle:'移液管 · 多姿态与规划速度',instruments:'九种玻璃仪器 · 独立摆位',timing:'移液管 · 验收计时',scores:'移液管 · 20 对验收',spin:'移液管 · 悬停滚转回放',pair:'移液管 · 独立对照',tactile:'移液管 · 触觉纠偏',dual:'三颈瓶 · 双材质回放',accept:'开盖验收',rings:'抓放验收',servo:'左手视觉',vision:'右手视觉',brake:'转腕防滚',glass:'原量筒与酒精灯',release:'松手时序',cohorts:'独立抓放',speed:'规划效率',paired:'同摆位重采',decoder:'解码对照',caps:'开盖复测',offset:'腕角修正'};
+ const labels={instruments:'九种玻璃仪器 · 严格验收',force:'冷凝管 · 五指受力回放',failures:'未通过摆位 · 逐例分析',motion2289:'在线调力与松手对照',retry:'失败摆位 · 开发复测',roll:'移液管 · 60° 组滚转回放',angle:'移液管 · 多姿态与规划速度',timing:'移液管 · 验收计时',scores:'移液管 · 20 对验收',spin:'移液管 · 悬停滚转回放',pair:'移液管 · 独立对照',tactile:'移液管 · 触觉纠偏',dual:'三颈瓶 · 双材质回放',accept:'开盖验收',rings:'抓放验收',servo:'左手视觉',vision:'右手视觉',brake:'转腕防滚',glass:'原量筒与酒精灯',release:'松手时序',cohorts:'独立抓放',speed:'规划效率',paired:'同摆位重采',decoder:'解码对照',caps:'开盖复测',offset:'腕角修正'};
  root.innerHTML='<section id="panel2129"><h2>五指实验进展</h2><p>Isaac Sim · 其他历史记录截至 '+txt(x.at)+' UTC</p><label>查看 <select id="part2129">'+Object.keys(labels).map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join('')+'</select></label><div id="rows2129"></div>'+download('save2129','下载逐例记录')+'</section>';
  const sel=root.querySelector('select'),dst=root.querySelector('#rows2129');
  function draw(){
   stop();
   const k=sel.value,a=x[k];
-  root.querySelector('#save2129').hidden=k==='dual'||k==='tactile'||k==='pair'||k==='spin'||k==='scores'||k==='angle'||k==='instruments'||k==='timing'||k==='retry'||k==='roll';
+  root.querySelector('#save2129').hidden=k==='dual'||k==='tactile'||k==='pair'||k==='spin'||k==='scores'||k==='angle'||k==='instruments'||k==='timing'||k==='retry'||k==='roll'||k==='force'||k==='failures'||k==='motion2289';
+  if(k==='force'){
+   dst.innerHTML='<div id="force2289"></div>';
+   const tree=dst.firstChild.attachShadow({mode:'open'});
+   tree.innerHTML=x.force.markup;
+   const data=x.force.frames;
+   const $=x=>tree.getElementById(x),sel=$('cases'),slider=$('slider'),ctx=tree.querySelector('canvas').getContext('2d');let a;
+data.forEach(([name],i)=>sel.add(new Option(name,i)));
+function show(){
+ const idx=+slider.value,t=a[idx],x=i=>55+1420*i/(a.length-1),y=v=>408-v*360/limit;
+ const limit=Math.max(10,Math.ceil(Math.max(...a.map(r=>Math.max(r[2],r[3])))));
+ ctx.clearRect(0,0,1500,452);ctx.lineWidth=2;ctx.font='28px sans-serif';
+ for(let i=0;i<=limit;i+=2){ctx.fillStyle='#5c7182';ctx.fillText(i,5,y(i)+8);ctx.fillStyle='#d2dfe4';ctx.fillRect(55,y(i),1420,2)}
+ for(let c of [2,3]){ctx.strokeStyle=c===2?'#235cae':'#c05419';ctx.beginPath();a.forEach((v,i)=>ctx.lineTo(x(i),y(v[c])));ctx.stroke()}
+ a.forEach((v,i)=>{if(!i||v[1]!==a[i-1][1]){ctx.fillStyle='#617b82';ctx.fillRect(x(i),42,2,366);ctx.fillText(v[1],Math.min(1432,x(i)+2),i&&v[1]==='静置'?441:32)}});
+ ctx.fillStyle='#172d4b';ctx.fillRect(x(idx)-2,40,4,370);
+ $('values').textContent=t[1]+' · 第 '+t[0]+' 步 · 倾角 '+t[2].toFixed(2)+'°';
+ $('digits').innerHTML=t.slice(4).map((v,i)=>'<div><span>第 '+(i+1)+' 指　'+v.toFixed(2)+' N</span><i class="bar" style="width:'+Math.min(54,5.4*v)+'%;background:'+(v>=8?'#c05419':'#067668')+'"></i></div>').join('');
+}
+function jump(c){let ix=-1;a.forEach((v,i)=>{if((c===2||v[1]==='松手')&&(ix<0||v[c]>a[ix][c]))ix=i});slider.value=ix<0?a.length-1:ix;show()}
+sel.onchange=()=>{a=data[+sel.value][1];slider.max=a.length-1;jump(3)};slider.oninput=show;$('peak').onclick=()=>jump(3);$('tilt').onclick=()=>jump(2);sel.onchange();
+
+   return
+  }
   if(k==='roll'){
    dst.innerHTML='<div id="roll2277"></div>';
    const tree=dst.firstChild.attachShadow({mode:'open'});
@@ -2358,16 +2381,16 @@ if(v){if(v.requestVideoFrameCallback){
  v.onended=()=>draw(13307);v.onloadedmetadata=()=>seek(events.reduce((a,b)=>a.angle>b.angle?a:b).tick)}
 draw(events.reduce((a,b)=>a.angle>b.angle?a:b).tick)
 
-   v.src=mediaRoot+'Pipe2271.mp4';
+   v.src=mediaRoot+(a.folder?'../'+a.folder+'/':'')+'Pipe2271.mp4';
    stop=()=>{window.removeEventListener('resize',resize);v.pause();v.removeAttribute('src');v.load();stop=()=>{}};
    return
   }
-  if(k==='angle'||k==='instruments'||k==='timing'||k==='retry'){
+  if(k==='angle'||k==='instruments'||k==='timing'||k==='retry'||k==='failures'||k==='motion2289'){
    dst.innerHTML='<div id="report2257"></div>';
    const tree=dst.firstChild.attachShadow({mode:'open'});
    tree.innerHTML=a;
    const bar=document.createElement('nav');
-   for(const [value,label] of [['roll','看滚转回放'],['retry','失败复测'],['instruments','九种玻璃仪器'],['angle','多姿态与指力'],['timing','验收计时'],['scores','对照与回放']]){
+   for(const [value,label] of [['roll','看滚转回放'],['force','五指受力'],['failures','未通过原因'],['motion2289','在线对照'],['retry','失败复测'],['instruments','九种玻璃仪器'],['angle','多姿态与指力'],['timing','验收计时'],['scores','对照与回放']]){
     if(k===value)continue;
     const b=document.createElement('button');b.textContent=label;b.style.cssText='border:0;border-radius:7px;background:#09686b;color:white;padding:10px;margin:4px;cursor:pointer';
     b.onclick=()=>{sel.value=value;draw()};bar.append(b)
@@ -2461,12 +2484,12 @@ async function init(){
   const body=await r.arrayBuffer();
   if(await digest(body)!==key)throw Error('历史实验校验失败');
   const prior=JSON.parse(new TextDecoder().decode(body));
-  for(const k of ['angle','instruments','timing','retry']){
+  for(const k of ['angle','instruments','timing','retry','failures','motion2289']){
    if(typeof db.progress2129[k]!=='string')throw Error('缺少实验记录');
    prior.progress2129[k]=db.progress2129[k];
   }
   if(!db.progress2129.roll)throw Error('缺少滚转回放');
-  prior.progress2129.roll=db.progress2129.roll;
+  prior.progress2129.roll=db.progress2129.roll;prior.progress2129.force=db.progress2129.force;
   db=prior;
  }
  if(db.progress2129){snapshot2129=db.progress2129;pages.progress='实验进展'}
