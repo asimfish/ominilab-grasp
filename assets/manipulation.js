@@ -2208,6 +2208,52 @@ function scope(){
 let snapshot2129;
 function progress2129(root,x,mediaRoot){
  let stop=()=>{};cancel=()=>stop();
+ function replay(g){
+ dst.innerHTML='<div id="pair2216"></div>'
+ const tree=dst.firstChild.attachShadow({mode:'open'})
+ tree.innerHTML="<style>:host{display:block;margin:16px auto;padding:0 14px;font:16px/1.6 system-ui;color:#18354a;max-width:1280px}h1{font-size:23px}button{background:#e3eef3;color:#173653;border:none;border-radius:8px;font-size:15px;margin:3px;padding:8px}video{width:100%}canvas{height:190px;width:100%}input{width:98%}span{color:#a24417}b{color:#00786e}section{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:760px){section{display:block}}</style><small>ISAAC SIM · 左手五指 · 独立测试 · 3 cm 第 03 例</small><h1>同一抓放路径，下降前是否纠偏</h1><p><span>橙色 · 原始 <i></i>，未通过</span>　<b>绿色 · 纠偏 <i></i>，通过</b></p><p>两次都完成了抓放。前 10,268 步逐行一致，曲线从搬运结束前半秒开始。虚线标记 5° 门槛。</p><section><div>原始<video playsinline muted preload=\"auto\"></video></div><div>下降前纠偏<video playsinline muted preload=\"auto\"></video></div></section><p>拖动游标同步定位两段录像。视频每 16 步一帧，显示不晚于游标的最近一帧。</p><nav><button id=\"run\" style=\"background:#087878;color:white\">播放对照</button><select aria-label=\"播放速度\" id=\"speed\"><option value=\".25\">四分之一速</option><option value=\".5\">半速</option><option value=\"1\">原速</option></select><button>开始纠偏</button><button>开始松手</button><button>原始峰值</button><button>纠偏峰值</button></nav><canvas></canvas><input aria-label=\"仿真步\" type=range min=10028 max=13307><p id=info></p><aside></aside>"
+ tree.querySelectorAll('i').forEach((el,i)=>el.textContent=g.peaks[i])
+ for(const note of g.notes){const p=document.createElement('p');p.textContent=note;tree.querySelector('aside').append(p)}
+ const data=g.data.map(v=>Array(10028).fill(0).concat(v)),c=tree.querySelector('canvas'),u=tree.querySelector('input'),ctx=c.getContext('2d')
+const movies=[...tree.querySelectorAll('video')],run=tree.querySelector('#run'),speed=tree.querySelector('#speed')
+let playing=false,frame=0
+function pause(){
+ playing=false;run.textContent='播放对照';cancelAnimationFrame(frame);for(const v of movies)v.pause()
+}
+function draw(t,seek=true){
+ if(seek)pause()
+
+ u.value=t
+ const w=c.width=c.clientWidth*2,h=c.height=380,x=i=>(i-10028)*(w-2)/(13307-10028),y=a=>350-36*a
+ ctx.strokeStyle='#a3b5be';ctx.setLineDash([10,8]);ctx.beginPath();ctx.moveTo(0,y(5));ctx.lineTo(w,y(5));ctx.stroke();ctx.setLineDash([])
+ data.forEach((v,k)=>{ctx.strokeStyle=['#a24417','#00786e'][k];ctx.lineWidth=4;ctx.beginPath();for(let i=10028;i<=13307;i++)ctx.lineTo(x(i),y(v[i]));ctx.stroke()})
+ ctx.fillRect(x(t),0,3,h)
+ tree.querySelector('#info').textContent='第 '+t+' 步 · '+(t/480).toFixed(3)+' 秒　原始 '+data[0][t].toFixed(3)+'°　纠偏 '+data[1][t].toFixed(3)+'°'
+ if(seek)for(const video of movies)video.currentTime=Math.floor(t/16)/30+.001
+}
+const anchors=[10268,11988,...data.map(a=>a.indexOf(Math.max(...a)))]
+tree.querySelectorAll('button:not(#run)').forEach((b,i)=>b.onclick=()=>draw(anchors[i]))
+u.oninput=()=>draw(+u.value);const ro=new ResizeObserver(()=>draw(+u.value,false));ro.observe(c)
+stop=()=>{ro.disconnect();pause();movies.forEach(v=>{v.removeAttribute('src');v.load()});stop=()=>{}}
+movies.forEach((v,i)=>{v.src=mediaRoot+Object.keys(g.movies)[i]+'.mp4';v.onloadedmetadata=()=>{if(!playing)v.currentTime=Math.floor(+u.value/16)/30+.001}})
+draw(anchors[2])
+function render(){
+ if(!playing)return
+ const [a,b]=movies
+ if(a.ended||b.ended){draw(13307);return}
+ if(!b.seeking&&Math.abs(a.currentTime-b.currentTime)>.034)b.currentTime=a.currentTime
+ draw(Math.max(10028,Math.min(13307,Math.floor(a.currentTime*480))),false)
+ frame=requestAnimationFrame(render)
+}
+speed.onchange=()=>movies.forEach(v=>v.playbackRate=+speed.value)
+run.onclick=async()=>{
+ if(playing){draw(+u.value);return}
+ if(+u.value>=13280||+u.value===anchors[2])draw(10028)
+ speed.onchange();playing=true;run.textContent='暂停对照'
+ try{await Promise.all(movies.map(v=>v.play()));render()}catch(e){pause()}
+}
+
+ }
  function player(g){
  const pipe=!!g.rows;
  const {events,raw,points,pad}=g;
@@ -2274,13 +2320,14 @@ if(finish)finish.onchange=()=>{
  }
 
  const med=a=>{const v=a.filter(t=>t!=='').map(Number).sort((a,b)=>a-b);return v.length?((v[Math.floor((v.length-1)/2)]+v[Math.floor(v.length/2)])/2).toFixed(2):'—'};
- const labels={tactile:'移液管 · 触觉纠偏',dual:'三颈瓶 · 双材质回放',accept:'开盖验收',rings:'抓放验收',servo:'左手视觉',vision:'右手视觉',brake:'转腕防滚',glass:'原量筒与酒精灯',release:'松手时序',cohorts:'独立抓放',speed:'规划效率',paired:'同摆位重采',decoder:'解码对照',caps:'开盖复测',offset:'腕角修正'};
+ const labels={pair:'移液管 · 独立对照',tactile:'移液管 · 触觉纠偏',dual:'三颈瓶 · 双材质回放',accept:'开盖验收',rings:'抓放验收',servo:'左手视觉',vision:'右手视觉',brake:'转腕防滚',glass:'原量筒与酒精灯',release:'松手时序',cohorts:'独立抓放',speed:'规划效率',paired:'同摆位重采',decoder:'解码对照',caps:'开盖复测',offset:'腕角修正'};
  root.innerHTML='<section id="panel2129"><h2>五指实验进展</h2><p>快照 '+txt(x.at)+' UTC · Isaac Sim</p><label>查看 <select id="part2129">'+Object.keys(labels).map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join('')+'</select></label><div id="rows2129"></div>'+download('save2129','下载逐例记录')+'</section>';
  const sel=root.querySelector('select'),dst=root.querySelector('#rows2129');
  function draw(){
   stop();
   const k=sel.value,a=x[k];
-  root.querySelector('#save2129').hidden=k==='dual'||k==='tactile';
+  root.querySelector('#save2129').hidden=k==='dual'||k==='tactile'||k==='pair';
+  if(k==='pair'){replay(a);return}
   if(k==='tactile'){player(a);return}
   if(k==='dual'){player(a);return}
   const val=(n,p=2)=>n===''?'—':Number(n).toFixed(p),flag=s=>s===''?'待验':s==='True'?'通过':'失败';
