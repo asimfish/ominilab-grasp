@@ -1495,6 +1495,32 @@ function angle699(box){
  }
 }
 
+function pipe2020(parent,x){
+ if(!x)return;
+ const box=document.createElement('section');box.id='pipe2020';parent.append(box);
+ const fmt=(v,u='',m=1)=>v==null||v===''?'—':(Number(v)*m).toFixed(2)+u;
+ const tag={passed:'通过',failed:'失败',no_path:'无路径',pending:'待核验'};
+ const strict=r=>r.status==='passed'?(Number(r.whole_peak||r.peak_all)<=5?'通过':'超角'):r.status==='failed'?'失败':'—';
+ const rows=[...x.fixed,...x.alt];
+ const done=rows.filter(r=>r.native);
+ box.innerHTML='<h2>横放玻璃移液管 · 左手五指</h2><p>带支撑，54° ± 6°。独立抓放在 3 cm 和 5 cm 各通过 3/10，均低于目标 8/10。</p>'+
+ '<p>开发复测先换用 −20° 腕角和搬运分指补偿，8 个无路径摆位再加密腕角并重选接触点。共 13 个摆位，已核验 '+done.length+' 个，抓放通过 '+done.filter(r=>r.status==='passed').length+' 个，其中全程倾角也在 5° 内的有 '+done.filter(r=>strict(r)==='通过').length+' 个。复测不计入独立成绩。</p>'+
+ '<label>偏移距离 <select id="range2020"><option value="50">5 cm</option><option value="30">3 cm</option></select></label><div id="details2020"></div>'+
+ '<p>耗时取最终所列策略的规划和原生仿真墙钟时间，未累计先前失败。横线表示未测或无数据。表格可横滑。</p>'+
+ '<h3>悬停时补偿弱接触</h3><p>同摆位对照，首对为 36° 组，其余为 54° 组。五指同时承载率统计悬停与搬运，门槛 95%。</p>'+
+ table(['摆位','控制','悬停失载步','五指承载','峰值力','全程峰角','抓放','加验全程 ≤5°'],x.hover.map((r,i)=>[r.trial.split('pipe_')[1].replace('_',' mm · '),i%2?'补偿':'原控制',r.phase_loss_hold||'—',fmt(r.duty,'%',100),fmt(r.peak_N,' N'),fmt(r.peak_all,'°'),tag[r.status],strict(r)]))+
+ download('csv2020','换姿记录与原生摘要')+download('hold2020','悬停对照与原生摘要');
+ const sel=box.querySelector('select');
+ sel.onchange=()=>box.querySelector('#details2020').innerHTML=table(['编号','独立结果','原腕角','复测腕角','抓放','加验全程 ≤5°','原搬运峰角','复测搬运峰角','全程峰角','规划','仿真'],x.base.filter(r=>r.offset===sel.value).map(r=>{
+ const v=x.alt.find(t=>t.case===r.case)||x.fixed.find(t=>t.case===r.case);
+ return [r.case.slice(-2),r.label,r.roll+'°',...(v?[(r.angle||'-20')+'°',tag[v.status],strict(v),fmt(v.original_peak,'°'),fmt(v.tilt,'°'),fmt(v.whole_peak,'°'),fmt(v.plan_s,' s'),fmt(v.sim_s,' s')]:Array(8).fill('—'))]
+ }));
+ sel.onchange();
+ function save(id,a){const keys=Object.keys(a[0]);csv(id+'.csv',[keys,...a.map(r=>keys.map(k=>r[k]))])}
+ box.querySelector('#csv2020').onclick=()=>save('wrist',rows.map(r=>({...r,roll:x.fixed.includes(r)?-20:x.base.find(t=>t.case===r.case).angle,baseline_native:x.base.find(t=>t.case===r.case).native})));
+ box.querySelector('#hold2020').onclick=()=>save('hold',x.hover);
+}
+
 function paired1863(parent,x){
  if(!x)return;
  const box=document.createElement('section');box.id='paired1863';
@@ -1634,7 +1660,7 @@ function opening1695(parent,x){
   const a=document.createElement('a');a.download=(key==='frames1695'?clip.id:key)+'.csv';
   a.href=URL.createObjectURL(new Blob(['\ufeff',key==='frames1695'?clip.csv:x.contact],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
  };
- select(0);paired1720(p,x.paired1720);audit1791(p,x.audit1791);study1827(p,x.study1827);paired1863(p,x.paired1863);
+ select(0);paired1720(p,x.paired1720);audit1791(p,x.audit1791);study1827(p,x.study1827);paired1863(p,x.paired1863);pipe2020(p,x.pipe2020);
 }
 function rotation1671(parent,x){
  if(!x)return;
@@ -2179,13 +2205,67 @@ function scope(){
  $('ringExport').onclick=()=>csv('ominilab-placements.csv',[['asset','hand','radius_mm','center_x_mm','center_y_mm','trial','az_deg','yaw_deg','state','passed','duty_percent','peak_N','max_tilt_deg','landing_error_mm','plan_s','physics_s','status','plan_sha256','receipt_sha256','original_runtime_failure','invalid_wall_s','recovered','batch','model','requested_soft','observed_soft','stiffness','damping'],...db.rings.flatMap(r=>r.items.map(x=>[r.title,r.side,r.radius,...r.center,x.index,x.az,x.yaw,x.state,x.ok,x.duty,x.peak,x.tilt,x.err,x.solve_s,x.t,outcome(x),x.plan,x.receipt,x.originalInvalid,x.originalTime,x.retried,r.group,r.raw,!!r.requestedPad,!!r.soft,r.soft?.[0],r.soft?.[1]]))]);
  $('devExport').onclick=()=>csv('ominilab-development.csv',[['id','asset','task','hand','commanded_digits','result','functional','strict_or_control','five_pad_percent','peak_N','tilt_deg','travel_mm','lift_mm','rotation_deg','wall_s','plan_sha256','native_sha256'],...db.trials.map(t=>[t.id,t.title,t.kind,t.side,t.motions,outcome(t),t.functional,t.ok,t.duty,t.peak,t.tilt,t.travel,t.rise,t.turn,t.time,t.plan,t.native])]);
 }
+let snapshot2129;
+function progress2129(root,x){
+ const med=a=>{const v=a.filter(t=>t!=='').map(Number).sort((a,b)=>a-b);return v.length?((v[Math.floor((v.length-1)/2)]+v[Math.floor(v.length/2)])/2).toFixed(2):'—'};
+ const labels={accept:'开盖验收',rings:'抓放验收',servo:'左手视觉',vision:'右手视觉',brake:'转腕防滚',glass:'原量筒与酒精灯',release:'松手时序',cohorts:'独立抓放',speed:'规划效率',paired:'同摆位重采',decoder:'解码对照',caps:'开盖复测',offset:'腕角修正'};
+ root.innerHTML='<section id="panel2129"><h2>五指实验进展</h2><p>快照 '+txt(x.at)+' UTC · Isaac Sim</p><label>查看 <select id="part2129">'+Object.keys(labels).map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join('')+'</select></label><div id="rows2129"></div>'+download('save2129','下载逐例记录')+'</section>';
+ const sel=root.querySelector('select'),dst=root.querySelector('#rows2129');
+ function draw(){
+  const k=sel.value,a=x[k];
+  const val=(n,p=2)=>n===''?'—':Number(n).toFixed(p),flag=s=>s===''?'待验':s==='True'?'通过':'失败';
+  if(k==='accept'){
+   const completed=a.filter(r=>r.native),pass=completed.filter(r=>r.status==='passed').length;
+   dst.innerHTML='<h3>试剂瓶开盖 · 独立验收</h3><p>40 次中实际开盖 '+completed.filter(r=>r.opened==='True').length+' 次，严格通过 '+pass+' 次。要求完成开盖和移盖，旋拧与提盖时五指同时接触的时间占比均至少 95%。</p>'+table(['器型','偏移','严格通过','最低旋拧占比','最低提盖占比','路径秒','仿真秒'],['amber','clear'].flatMap(id=>[30,50].map(mm=>{const z=a.filter(r=>r.id.startsWith(id+'_')&&+r.radius_mm===mm),low=f=>(100*Math.min(...z.map(r=>+r[f]))).toFixed(1)+'%';return [id==='amber'?'棕瓶':'透明瓶',mm+' mm',z.filter(r=>r.status==='passed').length+'/10',low('twist'),low('extract'),med(z.map(r=>r.direct_s)),med(z.map(r=>r.wall_s))]})))+'<p>耗时为每次测试的中位数，路径求解不含新器型采样。下拉菜单可切换到抓放和视觉测试。</p>';
+  }else if(k==='rings'){
+   dst.innerHTML='<h3>已知器型 · 独立抓放</h3><p>每档 10 次，目标 8 次通过。全程偏角超过 5° 或找不到路径均计失败。三颈瓶使用低位支座，左右手独立规划。</p>'+table(['器型','手','偏移','严格通过','失败','待验','仿真秒'],[...new Set(a.map(r=>r.label))].flatMap(id=>[30,50].map(mm=>{const z=a.filter(r=>r.label===id&&+r.radius_mm===mm),p=z.filter(r=>r.status==='pending').length,n=z.filter(r=>r.strict==='True').length;return [...id.split('/'),mm+' mm',n,10-p-n,p,med(z.map(r=>r.sim_s))]})));
+  }else if(k==='servo'){
+   dst.innerHTML='<h3>左手 · 在线视觉纠偏</h3><p>同一偏移下比较是否启用视觉修正。还需满足定位误差 ≤0.5 mm、全程偏角 ≤5° 和落点误差 ≤5 mm。取像和配准是四帧合计，已包含在仿真耗时内。</p>'+table(['物体','偏移 x,y mm','原抓放','视觉加验','定位误差 mm','峰角 °','取像秒','配准 ms','仿真秒'],a.map(r=>[r.case.startsWith('globe')?'三颈瓶':'量筒',r.dx+', '+r.dy,r.source_status,flag(r.full_pass),val(r.residual_mm,3),val(r.peak_deg),val(r.sensor_s),val(r.vision_ms),val(r.wall_s)]));
+  }else if(k==='brake'){
+   dst.innerHTML='<h3>平躺移液器 · 反向转腕</h3><p>同摆位开发对照，沿用原松指时序。落座后按关节余量反转，保留 5° 全程限制。空白项尚在核验。</p>'+table(['偏移 mm','编号','原峰角 °','提前松指 °','腕部指令 °','转腕后峰角 °','严格验收'],a.map(r=>[r.case.slice(5,7),r.case.slice(-2),val(r.before_peak),val(r.earlier_peak),r.deg,val(r.peak),flag(r.strict)]));
+  }else if(k==='vision'){
+
+   dst.innerHTML='<h3>右手酒精灯 · 在线视觉纠偏</h3><p>已知器型，3 cm 摆位上额外施加毫米级偏移。开发配对，X +2 mm 用于校准。要求定位误差 ≤0.5 mm、全程姿态偏角 ≤5°、原目标落点误差 ≤5 mm，且原生抓放通过。</p>'+table(['偏移 mm','纠偏前','纠偏后','定位误差 mm','峰角 °','落点误差 mm','取像秒','配准 ms','仿真秒'],a.map(r=>[r.dx+', '+r.dy,r.source_status,flag(r.full_pass),val(r.residual_mm,3),val(r.peak_deg,3),val(r.nominal_mm,3),val(r.sensor_s),val(r.vision_ms),val(r.wall_s)]))+'<p>取像和配准为四帧合计，已包含在仿真耗时内。零偏移使用原参考试验。</p>';
+  }else if(k==='release'){
+   dst.innerHTML='<h3>水平移液管 · 张手时序复测</h3><p>左手 45° 组全部 20 例。中指和小指提前松开，松手前轨迹逐步比对。开发复测保留原独立成绩。</p>'+table(['偏移','编号','原峰角 °','新峰角 °','原加验','新加验'],a.map(r=>[r.case.slice(5,7)+' mm',r.case.slice(-2),val(r.before_peak),val(r.whole_peak),flag(r.before_strict),flag(r.strict)]));
+  }else if(k==='glass'){
+   dst.innerHTML='<h3>已知器型 · 独立换位</h3><p>接触前给定位姿，每档 10 次。加验要求全程偏角 ≤5°。本组不使用视觉纠偏。</p>'+table(['器型','偏移','抓放通过','加验通过','失败','待验'],['酒精灯 · 右','量筒 · 左'].flatMap(name=>[30,50].map(mm=>{const z=a.filter(r=>r.label===name&&+r.radius_mm===mm),n=q=>z.filter(r=>r.status===q).length;return [name,mm+' mm',n('passed'),z.filter(r=>r.strict==='True').length,n('failed')+n('no_path'),n('pending')]})));
+  }else if(k==='cohorts'){
+
+   const body=[36,54,45].flatMap(y=>[30,50].map(m=>{
+    const g=a.filter(r=>+r.group===y&&+r.radius_mm===m);
+    const n=state=>g.filter(r=>r.status===state).length;
+    return [y+'°',m/10+' cm',n('passed'),g.filter(r=>r.strict==='True').length,n('failed'),n('no_path'),n('pending'),med(g.map(r=>r.plan_s)),med(g.map(r=>r.sim_s))]
+   }));
+   dst.innerHTML='<h3>支座横放玻璃移液管</h3><p>每行 10 例，目标至少通过 8 例。全程达标另要求所有物理步的倾角均 ≤5°。45° 组使用新策略，三组摆位不同。</p>'+table(['偏航组','偏移','抓放通过','其中全程达标','失败','无路径','待核验','规划秒','仿真秒'],body)+'<p>两项耗时均为单次中位数。仿真仅统计有回执的运行，含提前终止。</p>';
+  }else if(k==='speed'){
+   dst.innerHTML='<h3>同输入路径细化</h3><p>20 例完整计划与原输出逐项一致。交替运行，每例各测一次。未计入未知物体采样及仿真。</p>'+table(['环节','原中位秒','新中位秒','更快例数'],Object.entries({wall:'总耗时',approach:'接近避碰',carry:'抬起搬运',descent:'下降撤手',cpu:'进程 CPU'}).map(([key,label])=>[label,...['original','fast'].map(prefix=>Number(med(a.map(r=>r[prefix+'_'+key]))).toFixed(2)),a.filter(r=>+r['fast_'+key]<+r['original_'+key]).length+'/20']));
+  }else if(k==='paired'){
+   const z=a.filter(r=>r.reuse==='False'&&r.native),stats=(g,p)=>[g.filter(r=>r[p+'status']==='passed').length,g.filter(r=>r[p+'strict']==='True').length];
+   const body=[36,54].flatMap(y=>[30,50].map(m=>{
+    const g=a.filter(r=>+r.yaw===y&&+r.mm===m);
+    return [y+'°',m/10+' cm',...stats(g,'base_'),...stats(g,''),g.filter(r=>r.reuse==='True').length,g.filter(r=>!r.native).length]
+   }));
+   dst.innerHTML='<h3>同摆位重采 · 左手水平移液管</h3><p>29 例更换抓法或控制，已核验 '+z.length+' 例。抓放通过 '+stats(z,'base_')[0]+' → '+stats(z,'')[0]+'，全程 ≤5° 且通过 '+stats(z,'base_')[1]+' → '+stats(z,'')[1]+'。两项改动共同测试，无法单独归因。</p>'+table(['组','偏移','原抓放','原全程','开发抓放','开发全程','沿用','待验'],body)+'<p>每行 10 例。表中统计口径包含 11 例沿用，开发结果不计入独立验收。</p>';
+  }else if(k==='decoder'){
+   dst.innerHTML='<h3>接触解码对照 · 45° 第 02 例</h3><p>同抓姿重跑，帧、接触、刚体位姿三类记录解压后逐字节一致。并发负载会影响整次耗时。</p>'+table(['偏移','解码','步骤','结果','解码秒','物理步进秒','整次秒'],a.map(r=>[r.trial.split('_')[1][0]+' cm',r.trial.startsWith('fresh')?'原版':'批量版',r.steps,r.passed==='True'?'通过':'失败',...['decoder_s','physics_s','wall_s'].map(f=>(+r[f]).toFixed(2))]));
+  }else if(k==='caps'){
+   dst.innerHTML='<h3>3 cm 第 02 例 · 试剂瓶开盖</h3><p>调整过螺纹接触参数。开发对照不回填独立成绩。旋拧、提盖及移盖含观察的五指承载率均须达到 95%，并通过开盖、滑转和倾角检查。</p>'+table(['瓶型','策略','开盖','旋拧','提盖','移盖','移盖含观察','五指验收'],a.map(r=>[r.bottle==='clear'?'透明':'棕色',({adapt1926:'原控制',adapt1965:'提盖反馈',adapt1983:'失载恢复',adapt1995:'预载补偿',adapt2037:'调整速度',adapt2046:'提高预载',adapt2053:'逐指回收'})[r.group],r.opened==='True'?'成功':'失败',...['twist','extract','separate','exit'].map(f=>(100*r[f]).toFixed(2)+'%'),r.strict==='True'?'通过':'未通过']));
+  }else{
+   dst.innerHTML='<h3>开发复测 · 下降腕角</h3><p>同一抓姿，下降末端从 −3° 改为 +1.5°，比较全程峰值。复测不计入独立成绩。</p>'+table(['方向组','偏移','编号','原峰角','新峰角','抓放','全程达标'],a.map(r=>[r.yaw_group+'°',r.case[5]+' cm',r.case.slice(-2),Number(r.original_whole_peak).toFixed(2)+'°',r.whole_peak?Number(r.whole_peak).toFixed(2)+'°':'—',({pending:'待核验',passed:'通过',failed:'失败',no_path:'无路径'})[r.status],r.strict===''?'—':r.strict==='True'?'是':'否']));
+  }
+  root.querySelector('#save2129').onclick=()=>{const keys=Object.keys(a[0]);csv(k+'.csv',[keys,...a.map(r=>keys.map(key=>r[key]))])};
+ }
+ sel.onchange=draw;draw();
+}
+
 function route(){
  ++seq;cancel();cancel=()=>{};let [q,id]=location.hash.slice(1).split('/');
  if(!Object.hasOwn(pages,q))q='pour';
  document.title=pages[q]+' · OminiLab';
  if($('signOut'))$('signOut').textContent='退出';
  $('nav').innerHTML=Object.entries(pages).map(([k,v])=>'<a href="#'+k+'" '+(k===q?'aria-current="page"':'')+'>'+v+'</a>').join('');
- if(q==='scope'){scope();if(db.acceptance)acceptance()}
+ if(q==='progress')progress2129($('out'),snapshot2129);else if(q==='scope'){scope();if(db.acceptance)acceptance()}
  else{
   const options=db.films.filter(t=>t.task===q);
   if(!options.length){$('out').innerHTML='<div class="boot">本批次没有此类回放。</div>';return}
@@ -2196,6 +2276,7 @@ function route(){
 async function init(){
  if(window.OL_DATA)db=window.OL_DATA;
  else{const resp=await fetch(root+'report.json',{cache:'no-store'});if(!resp.ok)throw new Error('数据未能解密，请刷新并确认访问权限。');db=await resp.json()}
+ if(db.progress2129){snapshot2129=db.progress2129;pages.progress='实验进展'}
  if(db.base1720){
   const key=db.base1720;
   if(!/^[a-f0-9]{64}$/.test(key))throw Error('版本无效');
@@ -2208,7 +2289,7 @@ async function init(){
   for(const k of ['base1398','base1342','base1275','base1206'])if(prior[k]!==db[k])throw Error('数据版本不一致');
   const rot=prior.replay.results.current.independent.rotation;
   rot.capReplay.find(v=>v.id==='turn1698').folder=folder;
-  if(db.paired1863)rot.paired1863=db.paired1863;if(db.study1827){rot.study1827=db.study1827;rot.capReplay.push(db.clip1827)}rot.audit1791=db.audit1791;prior.generated=db.generated;db=prior;
+  if(db.pipe2020)rot.pipe2020=db.pipe2020;if(db.paired1863)rot.paired1863=db.paired1863;if(db.study1827){rot.study1827=db.study1827;rot.capReplay.push(db.clip1827)}rot.audit1791=db.audit1791;prior.generated=db.generated;db=prior;
  }
  if(db.base1398){
   const key=db.base1398;
