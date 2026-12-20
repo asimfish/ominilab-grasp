@@ -2440,7 +2440,7 @@ draw(events.reduce((a,b)=>a.angle>b.angle?a:b).tick)
     v.src=mediaRoot+'../dex-741efd26a7b84c/clip2520.mp4';title.nextElementSibling.after(v);
     const section=Array.from(tree.querySelectorAll('h2')).find(e=>e.textContent.includes('5 cm · 双视角实测回放'));
     const panel=document.createElement('div'),vid=v.cloneNode(false);
-    vid.id='bottle2603';
+    vid.id='bottle2616';
     let last='',revision=0;
     const pick=k=>{
      const tick=(last==='07'||last==='11')&&k!=='09'?Math.min(vid.currentTime,463/30):0;
@@ -2458,7 +2458,7 @@ draw(events.reduce((a,b)=>a.angle>b.angle?a:b).tick)
      const b=document.createElement('button');b.type='button';b.id='choice'+k;b.textContent=label;
      b.onclick=()=>pick(k);b.style.padding='9px 14px';panel.append(b);
     }
-    const seek=document.createElement('button');seek.type='button';seek.id='align2603';seek.textContent='预载末尾';seek.style.padding='9px 14px';
+    const seek=document.createElement('button');seek.type='button';seek.id='align2616';seek.textContent='预载末尾';seek.style.padding='9px 14px';
     seek.onclick=()=>{vid.pause();vid.currentTime=463/30};
     panel.append(seek,vid);section.nextElementSibling.after(panel);pick('11');
     stop=()=>{vid.pause();vid.removeAttribute('src');vid.load();v.pause();v.removeAttribute('src');v.load();stop=()=>{}};
