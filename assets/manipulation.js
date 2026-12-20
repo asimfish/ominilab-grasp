@@ -2433,6 +2433,24 @@ draw(events.reduce((a,b)=>a.angle>b.angle?a:b).tick)
    const main=new Set(['验收总览','移液管回放','冷凝管回放','阶段成功率','规划耗时','新物体计时','九种玻璃仪器']);
    for(const b of Array.from(bar.children))if(!main.has(b.textContent))extra.append(b);
    if(k==='summary2353'){
+    const button=tree.querySelector('#explore2638'),packed=tree.querySelector('#payload2638');
+    if(button&&packed)button.onclick=async()=>{
+      let frame=tree.querySelector('#panel2638');
+      if(!frame){
+       button.disabled=true;
+       try{
+        const bytes=Uint8Array.from(atob(packed.dataset.pack),c=>c.charCodeAt(0));
+        const html=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+        const check=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',html))).map(x=>x.toString(16).padStart(2,'0')).join('');
+        if(check!=='82d12888bc3686c985a5c6f6d50a908b1d26eef0d7a1dfd06fb372ec0fa642c2')throw Error('报告校验失败');
+        frame=document.createElement('iframe');frame.setAttribute('sandbox','allow-scripts');frame.title='五指接触实验';frame.id='panel2638';
+        frame.style.cssText='display:block;width:100%;height:80vh;border:none;margin:12px auto';
+        frame.srcdoc=new TextDecoder().decode(html);button.after(frame);
+       }finally{button.disabled=false}
+      }else{frame.style.display=frame.style.display==='none'?'block':'none'}
+      button.textContent=frame.style.display==='none'?'打开五指探索实验':'收起五指探索实验';
+    };
+
     const title=Array.from(tree.querySelectorAll('h2')).find(e=>e.textContent.includes('落点补偿 · 同摆位开发复测')),v=document.createElement('video');
     v.id='clip2520';v.controls=true;v.muted=true;v.playsInline=true;v.preload='metadata';
     v.setAttribute('aria-label','落点补偿开发复测对照');
@@ -2440,7 +2458,7 @@ draw(events.reduce((a,b)=>a.angle>b.angle?a:b).tick)
     v.src=mediaRoot+'../dex-741efd26a7b84c/clip2520.mp4';title.nextElementSibling.after(v);
     const section=Array.from(tree.querySelectorAll('h2')).find(e=>e.textContent.includes('5 cm · 双视角实测回放'));
     const panel=document.createElement('div'),vid=v.cloneNode(false);
-    vid.id='bottle2616';
+    vid.id='bottle2638';
     let last='',revision=0;
     const pick=k=>{
      const tick=(last==='07'||last==='11')&&k!=='09'?Math.min(vid.currentTime,463/30):0;
@@ -2458,7 +2476,7 @@ draw(events.reduce((a,b)=>a.angle>b.angle?a:b).tick)
      const b=document.createElement('button');b.type='button';b.id='choice'+k;b.textContent=label;
      b.onclick=()=>pick(k);b.style.padding='9px 14px';panel.append(b);
     }
-    const seek=document.createElement('button');seek.type='button';seek.id='align2616';seek.textContent='预载末尾';seek.style.padding='9px 14px';
+    const seek=document.createElement('button');seek.type='button';seek.id='align2638';seek.textContent='预载末尾';seek.style.padding='9px 14px';
     seek.onclick=()=>{vid.pause();vid.currentTime=463/30};
     panel.append(seek,vid);section.nextElementSibling.after(panel);pick('11');
     stop=()=>{vid.pause();vid.removeAttribute('src');vid.load();v.pause();v.removeAttribute('src');v.load();stop=()=>{}};
