@@ -2442,7 +2442,7 @@ draw(events.reduce((a,b)=>a.angle>b.angle?a:b).tick)
         const bytes=Uint8Array.from(atob(packed.dataset.pack),c=>c.charCodeAt(0));
         const html=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
         const check=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',html))).map(x=>x.toString(16).padStart(2,'0')).join('');
-        if(check!=='82d12888bc3686c985a5c6f6d50a908b1d26eef0d7a1dfd06fb372ec0fa642c2')throw Error('报告校验失败');
+        if(check!=='3abbb4219a5e985a2bf40f4561b477ac54b2027b3af8fba9a33aa1f30eeef815')throw Error('报告校验失败');
         frame=document.createElement('iframe');frame.setAttribute('sandbox','allow-scripts');frame.title='五指接触实验';frame.id='panel2638';
         frame.style.cssText='display:block;width:100%;height:80vh;border:none;margin:12px auto';
         frame.srcdoc=new TextDecoder().decode(html);button.after(frame);
