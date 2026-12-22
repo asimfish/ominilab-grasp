@@ -1,14 +1,14 @@
 (async()=>{
  const main=document.querySelector('#gf'),msg=document.querySelector('#msg')
- async function load(name,hash){
-  const res=await fetch('data/grasp-stability-v2/dex-6d5e4df68e6f12/'+name,{cache:'no-store'})
+ async function load(name,hash,version='dex-0c5efc594aad96'){
+  const res=await fetch('data/grasp-stability-v2/'+version+'/'+name,{cache:'no-store'})
   if(!res.ok)throw Error()
   const b=await res.arrayBuffer(),id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),i=>i.toString(16).padStart(2,'0')).join('')
   if(id!==hash)throw Error()
   return b
  }
  try{
-  const info=JSON.parse(new TextDecoder().decode(await load('report.json','6d5e4df68e6f125a4d43cf95a93145b700a0074c90c4f2fb0c58d409296365a6')))
+  const info=JSON.parse(new TextDecoder().decode(await load('report.json','0c5efc594aad96973712f6470be641299cade6cf51f7cd012d17644b6fce88e6')))
   const doc=await new Response(new Blob([Uint8Array.from(atob(info.html),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
   const frame=document.createElement('iframe');frame.title='验证预算和对照实验';frame.setAttribute('sandbox','allow-scripts')
   frame.srcdoc=doc.replace('</html>','<script>new ResizeObserver(()=>parent.postMessage({height:document.body.offsetHeight+96},"*")).observe(document.body)<\/script></html>')
@@ -18,7 +18,13 @@
   video.controls=video.playsInline=video.muted=true;video.id='play'
   video.src=URL.createObjectURL(new Blob([await load('grip.mp4',info.film)],{type:'video/mp4'}))
   window.addEventListener('pagehide',()=>{video.pause();URL.revokeObjectURL(video.src)},{once:true})
-  msg.textContent='正向八字 · 双机位实测位姿重渲染，五指力和轨迹同步显示。下方可切换朝向和采样策略。'
+  msg.textContent='E19 · 横卧容量瓶，右手开掌。左为食指侧推，中为静置，右为拇指侧推。原生轨迹重渲染，双倍速。'
   main.insertBefore(video,frame)
+  const box=document.createElement('details'),label=document.createElement('summary'),prior=document.createElement('video')
+  label.textContent='展开 E07 · 五指抓持与正向八字回放'
+  prior.controls=prior.playsInline=prior.muted=true;prior.id='prior'
+  prior.src=URL.createObjectURL(new Blob([await load('grip.mp4',info.previous,'dex-6d5e4df68e6f12')],{type:'video/mp4'}))
+  box.append(label,prior);box.style.margin='18px auto';main.insertBefore(box,frame)
+  window.addEventListener('pagehide',()=>{prior.pause();URL.revokeObjectURL(prior.src)},{once:true})
  }catch(e){msg.textContent='实验记录加载失败，请刷新重试。'}
 })()
