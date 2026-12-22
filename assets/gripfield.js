@@ -1,6 +1,6 @@
 (async()=>{
  const main=document.querySelector('#gf'),msg=document.querySelector('#msg')
- async function load(name,hash,version='dex-77532238290661'){
+ async function load(name,hash,version='dex-60ba67868aa001'){
   const res=await fetch('data/grasp-stability-v2/'+version+'/'+name,{cache:'no-store'})
   if(!res.ok)throw Error()
   const b=await res.arrayBuffer(),id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),i=>i.toString(16).padStart(2,'0')).join('')
@@ -8,7 +8,7 @@
   return b
  }
  try{
-  const patch=JSON.parse(new TextDecoder().decode(await load('report.json','77532238290661d905ea97d091df128ce3dd8eaa7420c9f54164b1a6c52daec6')))
+  const patch=JSON.parse(new TextDecoder().decode(await load('report.json','60ba67868aa001eb14bef897cd6a3d5d932edca7d3496448a384e42157afcb9a')))
   const info=JSON.parse(new TextDecoder().decode(await load('report.json',patch.base,'dex-0c5efc594aad96')))
   const unpack=async html=>new Response(new Blob([Uint8Array.from(atob(html),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
   const prev=JSON.parse(new TextDecoder().decode(await load('report.json',patch.previous,'dex-3de8245a7936d9')))
