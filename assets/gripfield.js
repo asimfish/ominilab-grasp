@@ -1,6 +1,6 @@
 (async()=>{
  const main=document.querySelector('#gf'),msg=document.querySelector('#msg')
- async function load(name,hash,version='dex-3de8245a7936d9'){
+ async function load(name,hash,version='dex-77532238290661'){
   const res=await fetch('data/grasp-stability-v2/'+version+'/'+name,{cache:'no-store'})
   if(!res.ok)throw Error()
   const b=await res.arrayBuffer(),id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),i=>i.toString(16).padStart(2,'0')).join('')
@@ -8,14 +8,15 @@
   return b
  }
  try{
-  const patch=JSON.parse(new TextDecoder().decode(await load('report.json','3de8245a7936d909999c92a1ac8fe548d7b1d1093bd1f38dab04d14dbe8b55a0')))
+  const patch=JSON.parse(new TextDecoder().decode(await load('report.json','77532238290661d905ea97d091df128ce3dd8eaa7420c9f54164b1a6c52daec6')))
   const info=JSON.parse(new TextDecoder().decode(await load('report.json',patch.base,'dex-0c5efc594aad96')))
   const unpack=async html=>new Response(new Blob([Uint8Array.from(atob(html),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
-  const section=await unpack(patch.html)
+  const prev=JSON.parse(new TextDecoder().decode(await load('report.json',patch.previous,'dex-3de8245a7936d9')))
+  const section=(await unpack(patch.html))+(await unpack(prev.html))
   const doc=(await unpack(info.html)).replace('<section id="e22">',()=>section+'<section id="e22">')
   const frame=document.createElement('iframe');frame.title='验证预算和对照实验';frame.setAttribute('sandbox','allow-scripts')
   frame.srcdoc=doc.replace('</html>','<script>new ResizeObserver(()=>parent.postMessage({height:document.body.offsetHeight+96},"*")).observe(document.body)<\/script></html>')
-  window.addEventListener('message',e=>{if(e.source===frame.contentWindow&&Number.isFinite(e.data?.height))frame.style.height=Math.min(12000,Math.max(900,e.data.height))+'px'})
+  window.addEventListener('message',e=>{if(e.source===frame.contentWindow&&Number.isFinite(e.data?.height))frame.style.height=Math.min(18000,Math.max(900,e.data.height))+'px'})
   main.append(frame)
   const video=document.createElement('video')
   video.controls=video.playsInline=video.muted=true;video.id='play'
