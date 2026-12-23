@@ -44,8 +44,8 @@ async function earlier(box,hash){
  }catch{note.textContent='历史实验加载失败，可刷新后再试。'}
 }
 try{
- const h='4d33b71c8ce3e8ab4923c39faecb32a2b9ea01f1be0ffd1d13f33fb165279ca4',tag='dex-'+h.slice(0,14),report=await open(h)
- if(report.version!==233)throw Error()
+ const h='52a1e7af5cda48e350a4963b845a284334b0d7a8335ca881ebf17b28e0d4f25b',tag='dex-'+h.slice(0,14),report=await open(h)
+ if(report.version!==255)throw Error()
  const frame=element('iframe'),box=element('details'),summary=element('summary')
  frame.id='progress';frame.title='实验回放与验证结果';frame.sandbox='allow-scripts allow-downloads'
  frame.srcdoc=await unpack(report)
@@ -57,11 +57,11 @@ try{
   const {grip233:op,key,height}=e.data
   if(op==='size'&&Number.isFinite(height))frame.style.height=Math.max(500,Math.min(height,11000))+'px'
   if(op==='top')window.scrollTo({top:0,behavior:'instant'})
-  if(op!=='get'||!['motion','pour'].includes(key)||busy.has(key))return
+  if(op!=='get'||!['motion','pour','cap'].includes(key)||busy.has(key))return
   const client=e.source
   busy.add(key)
   try{
-    const bytes=await open(report.media[key],tag,key+'.mp4')
+    const bytes=await open(report.media[key],key==='cap'?tag:'dex-4d33b71c8ce3e8',key+'.mp4')
     if(client===frame.contentWindow)client.postMessage({grip233:'movie',key,bytes},'*',[bytes])
   }catch{client.postMessage({grip233:'movie',key,error:true},'*')}
   finally{busy.delete(key)}
