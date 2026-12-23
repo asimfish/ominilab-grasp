@@ -6,7 +6,7 @@ if(!r.ok||Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),i=>
 return v?b:JSON.parse(new TextDecoder().decode(b))
 }
 try{
-let u=async r=>new Response(new Blob([Uint8Array.from(atob(r.html),x=>x.charCodeAt())]).stream().pipeThrough(new DecompressionStream('gzip'))).text(),h='3ca0ef92fb6ddd069a7c251764b1cd2b72097d250a682fb95737ba603dbd2b7e',s='',r
+let u=async r=>new Response(new Blob([Uint8Array.from(atob(r.html),x=>x.charCodeAt())]).stream().pipeThrough(new DecompressionStream('gzip'))).text(),h='fb9654834c5358452911ab907999d92d8eb7e27fb08c71567a0d0003de9b255b',s='',r
 for(let i=0;i<15;i++){
 r=await get(h)
 s+=await u(r)
