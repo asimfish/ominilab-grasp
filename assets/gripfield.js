@@ -1,36 +1,71 @@
 (async()=>{
-let d=document,m=d.querySelector('#msg'),g=d.querySelector('#gf'),c=t=>d.createElement(t),a='dex-0c5efc594aad96'
-async function get(h,t='dex-'+h.slice(0,14),v){
-let r=await fetch('data/grasp-stability-v2/'+t+(v?'/grip.mp4':'/report.json'),{cache:'no-store'}),b=await r.arrayBuffer()
-if(!r.ok||Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),i=>i.toString(16).padStart(2,'0')).join('')!==h)throw Error()
-return v?b:JSON.parse(new TextDecoder().decode(b))
+'use strict'
+const d=document,root=d.getElementById('gf'),msg=d.getElementById('msg'),element=t=>d.createElement(t)
+const digest=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),i=>i.toString(16).padStart(2,'0')).join('')
+const open=async (hash,tag='dex-'+hash.slice(0,14),file='report.json')=>{
+ const response=await fetch('data/grasp-stability-v2/'+tag+'/'+file,{cache:'no-store'})
+ if(!response.ok)throw Error()
+ const data=await response.arrayBuffer()
+ if(await digest(data)!==hash)throw Error()
+ return file.endsWith('.mp4')?data:JSON.parse(new TextDecoder().decode(data))
+}
+async function unpack(r){
+ const data=Uint8Array.from(atob(r.html),x=>x.charCodeAt(0))
+ return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+}
+async function earlier(box,hash){
+ const anchor='dex-0c5efc594aad96',note=element('p')
+ box.append(note);note.textContent='正在校验历史实验…'
+ try{
+ let h=hash,s='',r
+ for(let i=0;i<32;i++){
+  r=await open(h);s+=await unpack(r)
+  if(r.base)break
+  h=r.previous
+ }
+ const z=await open(r.base,anchor),frame=element('iframe'),p='<section id="e22">'
+ s+=await unpack(await open(r.previous,'dex-3de8245a7936d9'))
+ frame.id='history';frame.title='历次验证预算和对照实验';frame.sandbox='allow-scripts'
+ frame.srcdoc=(await unpack(z)).replace(p,()=>s+p).replace('</html>','<script>new ResizeObserver(()=>parent.postMessage(document.body.offsetHeight+96,"*")).observe(document.body)<\/script></html>')
+ addEventListener('message',e=>{if(e.source===frame.contentWindow&&Number.isFinite(e.data))frame.style.height=Math.min(32000,Math.max(900,e.data))+'px'})
+ async function film(i,h,t){
+ const v=element('video')
+ v.controls=v.playsInline=v.muted=true;v.id=i
+ v.src=URL.createObjectURL(new Blob([await open(h,t,'grip.mp4')],{type:'video/mp4'}))
+ addEventListener('pagehide',()=>{v.pause();URL.revokeObjectURL(v.src)},{once:true})
+ return v
+ }
+ const b=element('details'),t=element('details'),about=element('p')
+ about.textContent='E19 横卧容量瓶 · 右手开掌，食指侧推、静置、拇指侧推。轨迹回放 2 倍速。'
+ b.innerHTML='<summary>展开 E07 五指抓持与正向八字</summary>'
+ b.append(await film('prior',z.previous,'dex-6d5e4df68e6f12'))
+ t.innerHTML='<summary>历史视频</summary>';t.append(about,await film('play',z.film,anchor),b)
+ note.remove();box.append(t,frame)
+ }catch{note.textContent='历史实验加载失败，可刷新后再试。'}
 }
 try{
-let u=async r=>new Response(new Blob([Uint8Array.from(atob(r.html),x=>x.charCodeAt())]).stream().pipeThrough(new DecompressionStream('gzip'))).text(),h='7d48de70e9f87fe44db3b2a3953a720bbdb07a0b851216691206c958fd259049',s='',r
-for(let i=0;i<32;i++){
-r=await get(h)
-s+=await u(r)
-if(r.base)break
-h=r.previous
-}
-let z=await get(r.base,a),f=c('iframe'),p='<section id="e22">'
-s+=await u(await get(r.previous,'dex-3de8245a7936d9'))
-f.title='验证预算和对照实验'
-f.sandbox='allow-scripts'
-f.srcdoc=(await u(z)).replace(p,()=>s+p).replace('</html>','<script>new ResizeObserver(()=>parent.postMessage(document.body.offsetHeight+96,"*")).observe(document.body)<\/script></html>')
-addEventListener('message',e=>{if(e.source===f.contentWindow&&Number.isFinite(e.data))f.style.height=Math.min(32000,Math.max(900,e.data))+'px'})
-async function film(i,h,t){
-let v=c('video')
-v.controls=v.playsInline=v.muted=true
-v.id=i
-v.src=URL.createObjectURL(new Blob([await get(h,t,1)],{type:'video/mp4'}))
-addEventListener('pagehide',()=>{v.pause();URL.revokeObjectURL(v.src)},{once:true})
-return v
-}
-m.textContent='E19 横卧容量瓶 · 右手开掌，食指侧推、静置、拇指侧推。轨迹回放 2 倍速。'
-let b=c('details')
-b.innerHTML='<summary>展开 E07 五指抓持与正向八字</summary>'
-b.append(await film('prior',z.previous,'dex-6d5e4df68e6f12'))
-let t=c('details');t.innerHTML='<summary>历史视频</summary>';t.append(m,await film('play',z.film,a),b);g.append(t,f)
-}catch{m.textContent='加载失败，请刷新重试。'}
+ const h='4d33b71c8ce3e8ab4923c39faecb32a2b9ea01f1be0ffd1d13f33fb165279ca4',tag='dex-'+h.slice(0,14),report=await open(h)
+ if(report.version!==233)throw Error()
+ const frame=element('iframe'),box=element('details'),summary=element('summary')
+ frame.id='progress';frame.title='实验回放与验证结果';frame.sandbox='allow-scripts allow-downloads'
+ frame.srcdoc=await unpack(report)
+ summary.textContent='早期实验、学习对照与历史视频';box.id='past';box.append(summary)
+ box.addEventListener('toggle',()=>{if(box.open)earlier(box,report.previous)},{once:true})
+ const busy=new Set()
+ addEventListener('message',async e=>{
+  if(e.source!==frame.contentWindow||!e.data)return
+  const {grip233:op,key,height}=e.data
+  if(op==='size'&&Number.isFinite(height))frame.style.height=Math.max(500,Math.min(height,11000))+'px'
+  if(op==='top')window.scrollTo({top:0,behavior:'instant'})
+  if(op!=='get'||!['motion','pour'].includes(key)||busy.has(key))return
+  const client=e.source
+  busy.add(key)
+  try{
+    const bytes=await open(report.media[key],tag,key+'.mp4')
+    if(client===frame.contentWindow)client.postMessage({grip233:'movie',key,bytes},'*',[bytes])
+  }catch{client.postMessage({grip233:'movie',key,error:true},'*')}
+  finally{busy.delete(key)}
+ })
+ msg.remove();root.append(frame,box)
+}catch{msg.textContent='实验校验或加载失败，请检查登录状态后刷新。'}
 })()
