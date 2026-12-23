@@ -1,6 +1,6 @@
 (async()=>{
  const main=document.querySelector('#gf'),msg=document.querySelector('#msg')
- async function load(name,hash,version='dex-50d6506ae2a93c'){
+ async function load(name,hash,version='dex-10b26f5f279a52'){
   const res=await fetch('data/grasp-stability-v2/'+version+'/'+name,{cache:'no-store'})
   if(!res.ok)throw Error()
   const b=await res.arrayBuffer(),id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),i=>i.toString(16).padStart(2,'0')).join('')
@@ -9,8 +9,8 @@
  }
  try{
   const reports=[]
-  let hash='50d6506ae2a93c9664a245899434fec521520f49bffb6668dcfcaf0678f2485a'
-  for(const tag of ['dex-50d6506ae2a93c','dex-249e0d7931d75d','dex-22570969be5671','dex-910b392f25754f','dex-b39517f26d5a79','dex-65deed77fe00d2','dex-0cbd40f89769b7','dex-60ba67868aa001']){
+  let hash='10b26f5f279a522ba57c65f39d29b14c2628500cea0e384f8a65865216e710dc'
+  for(const tag of ['dex-10b26f5f279a52','dex-50d6506ae2a93c','dex-249e0d7931d75d','dex-22570969be5671','dex-910b392f25754f','dex-b39517f26d5a79','dex-65deed77fe00d2','dex-0cbd40f89769b7','dex-60ba67868aa001']){
    const r=JSON.parse(new TextDecoder().decode(await load('report.json',hash,tag)))
    reports.push(r);hash=r.previous
   }
