@@ -6,8 +6,8 @@ if(!r.ok||Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),i=>
 return v?b:JSON.parse(new TextDecoder().decode(b))
 }
 try{
-let u=async r=>new Response(new Blob([Uint8Array.from(atob(r.html),x=>x.charCodeAt())]).stream().pipeThrough(new DecompressionStream('gzip'))).text(),h='fb9654834c5358452911ab907999d92d8eb7e27fb08c71567a0d0003de9b255b',s='',r
-for(let i=0;i<15;i++){
+let u=async r=>new Response(new Blob([Uint8Array.from(atob(r.html),x=>x.charCodeAt())]).stream().pipeThrough(new DecompressionStream('gzip'))).text(),h='e2c8e032865e0c2be58a0a00bbe367a7da8750a7b9f07ef1fa96d99df220b9e0',s='',r
+for(let i=0;i<32;i++){
 r=await get(h)
 s+=await u(r)
 if(r.base)break
@@ -31,6 +31,6 @@ m.textContent='E19 横卧容量瓶 · 右手开掌，食指侧推、静置、拇
 let b=c('details')
 b.innerHTML='<summary>展开 E07 五指抓持与正向八字</summary>'
 b.append(await film('prior',z.previous,'dex-6d5e4df68e6f12'))
-g.append(await film('play',z.film,a),b,f)
+let t=c('details');t.innerHTML='<summary>历史视频</summary>';t.append(m,await film('play',z.film,a),b);g.append(t,f)
 }catch{m.textContent='加载失败，请刷新重试。'}
 })()
