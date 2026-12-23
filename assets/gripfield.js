@@ -1,6 +1,6 @@
 (async()=>{
  const main=document.querySelector('#gf'),msg=document.querySelector('#msg')
- async function load(name,hash,version='dex-b39517f26d5a79'){
+ async function load(name,hash,version='dex-910b392f25754f'){
   const res=await fetch('data/grasp-stability-v2/'+version+'/'+name,{cache:'no-store'})
   if(!res.ok)throw Error()
   const b=await res.arrayBuffer(),id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),i=>i.toString(16).padStart(2,'0')).join('')
@@ -8,18 +8,19 @@
   return b
  }
  try{
-  const latest=JSON.parse(new TextDecoder().decode(await load('report.json','b39517f26d5a79bed05e6e8667786666a3ee65c1a80a8a1e4ffded0aecf164cb')))
+  const current=JSON.parse(new TextDecoder().decode(await load('report.json','910b392f25754fe8b75d52152807ae242ef8b0bd1c274ff9f353c0fca95aeed6')))
+  const latest=JSON.parse(new TextDecoder().decode(await load('report.json',current.previous,'dex-b39517f26d5a79')))
   const newest=JSON.parse(new TextDecoder().decode(await load('report.json',latest.previous,'dex-65deed77fe00d2')))
   const fresh=JSON.parse(new TextDecoder().decode(await load('report.json',newest.previous,'dex-0cbd40f89769b7')))
   const patch=JSON.parse(new TextDecoder().decode(await load('report.json',fresh.previous,'dex-60ba67868aa001')))
   const info=JSON.parse(new TextDecoder().decode(await load('report.json',patch.base,'dex-0c5efc594aad96')))
   const unpack=async html=>new Response(new Blob([Uint8Array.from(atob(html),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
   const prev=JSON.parse(new TextDecoder().decode(await load('report.json',patch.previous,'dex-3de8245a7936d9')))
-  const section=(await unpack(latest.html))+(await unpack(newest.html))+(await unpack(fresh.html))+(await unpack(patch.html))+(await unpack(prev.html))
+  const section=(await unpack(current.html))+(await unpack(latest.html))+(await unpack(newest.html))+(await unpack(fresh.html))+(await unpack(patch.html))+(await unpack(prev.html))
   const doc=(await unpack(info.html)).replace('<section id="e22">',()=>section+'<section id="e22">')
   const frame=document.createElement('iframe');frame.title='验证预算和对照实验';frame.setAttribute('sandbox','allow-scripts')
   frame.srcdoc=doc.replace('</html>','<script>new ResizeObserver(()=>parent.postMessage({height:document.body.offsetHeight+96},"*")).observe(document.body)<\/script></html>')
-  window.addEventListener('message',e=>{if(e.source===frame.contentWindow&&Number.isFinite(e.data?.height))frame.style.height=Math.min(18000,Math.max(900,e.data.height))+'px'})
+  window.addEventListener('message',e=>{if(e.source===frame.contentWindow&&Number.isFinite(e.data?.height))frame.style.height=Math.min(28000,Math.max(900,e.data.height))+'px'})
   main.append(frame)
   const video=document.createElement('video')
   video.controls=video.playsInline=video.muted=true;video.id='play'
