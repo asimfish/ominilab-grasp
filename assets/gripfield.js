@@ -44,8 +44,8 @@ async function earlier(box,hash){
  }catch{note.textContent='历史实验加载失败，可刷新后再试。'}
 }
 try{
- const h='c54854df7fcffbf10b59f8341e69e00782ee84e7551fa1774155520da8cb34ff',tag='dex-'+h.slice(0,14),report=await open(h)
- if(report.version!==401)throw Error()
+ const h='f6e1ac8e01f2e926f9f1b50f6180371a3b76de5b84584a50dbc1f65d07f7652a',tag='dex-'+h.slice(0,14),report=await open(h)
+ if(report.version!==415)throw Error()
  const frame=element('iframe'),box=element('details'),summary=element('summary')
  frame.id='progress';frame.title='实验回放与验证结果';frame.sandbox='allow-scripts allow-downloads'
  frame.srcdoc=await unpack(report)
@@ -61,11 +61,27 @@ try{
   const client=e.source
   busy.add(key)
   try{
-    const bytes=await open(report.media[key],key==='cap'?'dex-52a1e7af5cda48':['loops','cycle'].includes(key)?'dex-aeb51c5ea2f05c':['balance','reclose','low','dose'].includes(key)?'dex-54fd1f3619e38e':['sync','three','five'].includes(key)?tag:'dex-4d33b71c8ce3e8',key+'.mp4')
+    const bytes=await open(report.media[key],key==='cap'?'dex-52a1e7af5cda48':['loops','cycle'].includes(key)?'dex-aeb51c5ea2f05c':['balance','reclose','low','dose'].includes(key)?'dex-54fd1f3619e38e':['sync','three','five'].includes(key)?'dex-c54854df7fcffb':'dex-4d33b71c8ce3e8',key+'.mp4')
     if(client===frame.contentWindow)client.postMessage({grip233:'movie',key,bytes},'*',[bytes])
   }catch{client.postMessage({grip233:'movie',key,error:true},'*')}
   finally{busy.delete(key)}
  })
- msg.remove();root.append(frame,box)
+ const trial=element('iframe')
+ trial.id='trial';trial.title='新摆位测量和空中八字四路实测';trial.sandbox='allow-scripts'
+ let sent=false
+ addEventListener('message',async e=>{
+   if(e.source!==trial.contentWindow||!e.data)return
+   const x=e.data
+   if(Number.isFinite(x.measurement415))trial.style.height=Math.max(500,Math.min(x.measurement415,6500))+'px'
+   if(x.get415===true&&!sent){
+    sent=true;const target=e.source
+    try{const bytes=await open(report.clip,tag,'quad.mp4');if(target===trial.contentWindow)target.postMessage({media415:bytes},'*',[bytes])}
+    catch{target.postMessage({error415:true},'*')}
+   }
+ })
+ trial.srcdoc=await unpack({html:report.trial})
+ const top=element('a');top.href='#progress';top.textContent='查看旋盖、倾倒与双手对照 ↓'
+ root.querySelector('header').append(top)
+ msg.remove();root.append(trial,frame,box)
 }catch{msg.textContent='实验校验或加载失败，请检查登录状态后刷新。'}
 })()
