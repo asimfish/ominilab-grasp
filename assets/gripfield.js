@@ -44,8 +44,8 @@ async function earlier(box,hash){
  }catch{note.textContent='历史实验加载失败，可刷新后再试。'}
 }
 try{
- const h='aeb51c5ea2f05c23bd2831df0123b2b3577117467e33fdedaecbd42da77cb1e9',tag='dex-'+h.slice(0,14),report=await open(h)
- if(report.version!==311)throw Error()
+ const h='54fd1f3619e38e226b61bc9427bb49e8dfdd9e5dddfcd614fc319ce3fae72f80',tag='dex-'+h.slice(0,14),report=await open(h)
+ if(report.version!==363)throw Error()
  const frame=element('iframe'),box=element('details'),summary=element('summary')
  frame.id='progress';frame.title='实验回放与验证结果';frame.sandbox='allow-scripts allow-downloads'
  frame.srcdoc=await unpack(report)
@@ -57,11 +57,11 @@ try{
   const {grip233:op,key,height}=e.data
   if(op==='size'&&Number.isFinite(height))frame.style.height=Math.max(500,Math.min(height,11000))+'px'
   if(op==='top')window.scrollTo({top:0,behavior:'instant'})
-  if(op!=='get'||!['motion','pour','cap','cycle','loops'].includes(key)||busy.has(key))return
+  if(op!=='get'||!['motion','pour','cap','cycle','loops','balance','reclose','low','dose'].includes(key)||busy.has(key))return
   const client=e.source
   busy.add(key)
   try{
-    const bytes=await open(report.media[key],key==='cap'?'dex-52a1e7af5cda48':['loops','cycle'].includes(key)?tag:'dex-4d33b71c8ce3e8',key+'.mp4')
+    const bytes=await open(report.media[key],key==='cap'?'dex-52a1e7af5cda48':['loops','cycle'].includes(key)?'dex-aeb51c5ea2f05c':['balance','reclose','low','dose'].includes(key)?tag:'dex-4d33b71c8ce3e8',key+'.mp4')
     if(client===frame.contentWindow)client.postMessage({grip233:'movie',key,bytes},'*',[bytes])
   }catch{client.postMessage({grip233:'movie',key,error:true},'*')}
   finally{busy.delete(key)}
