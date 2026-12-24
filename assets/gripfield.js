@@ -44,7 +44,23 @@ async function earlier(box,hash){
  }catch{note.textContent='历史实验加载失败，可刷新后再试。'}
 }
 try{
- const h='f6e1ac8e01f2e926f9f1b50f6180371a3b76de5b84584a50dbc1f65d07f7652a',tag='dex-'+h.slice(0,14),report=await open(h)
+ const latest='adb8eced4516bf5094e086ce0008a07b4cc54bb6152d5562bc2855b7935f4fd9',packet=await open(latest)
+ if(packet.version!==447||!/^[a-f0-9]{64}$/.test(packet.previous))throw Error()
+ const h=packet.previous,tag='dex-'+h.slice(0,14),report=await open(h)
+ const panel=element('iframe')
+ panel.id='budget';panel.title='验证预算、真实轨迹与独立复核';panel.sandbox='allow-scripts'
+ let sent447=false
+ addEventListener('message',async e=>{
+   if(e.source!==panel.contentWindow||!e.data)return
+   const x=e.data
+   if(Number.isFinite(x.height447))panel.style.height=Math.max(500,Math.min(x.height447,32000))+'px'
+   if(x.get447===true&&!sent447){
+    sent447=true;const target=e.source
+    try{const bytes=await open(packet.clip,'dex-'+latest.slice(0,14),'paired.mp4');if(target===panel.contentWindow)target.postMessage({media447:bytes},'*',[bytes])}
+    catch{target.postMessage({error447:true},'*')}
+   }
+ })
+ panel.srcdoc=await unpack(packet)
  if(report.version!==415)throw Error()
  const frame=element('iframe'),box=element('details'),summary=element('summary')
  frame.id='progress';frame.title='实验回放与验证结果';frame.sandbox='allow-scripts allow-downloads'
@@ -81,7 +97,9 @@ try{
  })
  trial.srcdoc=await unpack({html:report.trial})
  const top=element('a');top.href='#progress';top.textContent='查看旋盖、倾倒与双手对照 ↓'
- root.querySelector('header').append(top)
- msg.remove();root.append(trial,frame,box)
+ const prev=element('a');prev.href='#trial';prev.textContent='四画面对照 ↓'
+ root.querySelector('header').append(prev,top)
+ msg.remove();root.append(panel,trial,frame,box)
+ if(['#trial','#progress','#past'].includes(location.hash))requestAnimationFrame(()=>d.getElementById(location.hash.slice(1))?.scrollIntoView())
 }catch{msg.textContent='实验校验或加载失败，请检查登录状态后刷新。'}
 })()
