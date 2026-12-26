@@ -44,7 +44,32 @@ async function earlier(box,hash){
  }catch{note.textContent='历史实验加载失败，可刷新后再试。'}
 }
 try{
- const latest='adb8eced4516bf5094e086ce0008a07b4cc54bb6152d5562bc2855b7935f4fd9',packet=await open(latest)
+ const bundle=await open('8681bb4eb6ffda7b078a6a55f1c6ad53ec4f789b0c1f6544dc8b0998c399e6a3')
+ if(bundle.version!==595||bundle.previous!=='adb8eced4516bf5094e086ce0008a07b4cc54bb6152d5562bc2855b7935f4fd9')throw Error()
+ const latest=bundle.previous,packet=await open(latest)
+ async function board(key,label,body){
+   const page=element('iframe')
+   page.id=key;page.title=label;page.sandbox='allow-scripts'
+   addEventListener('message',e=>{
+     if(!page.contentWindow||e.source!==page.contentWindow||!e.data)return
+     const {height595,jump595}=e.data
+     if(Number.isSafeInteger(height595)&&height595>0)page.style.height=Math.max(240,Math.min(height595,80000))+'px'
+     if(jump595===true&&page.getBoundingClientRect().top<0)page.scrollIntoView()
+   })
+   page.srcdoc=await unpack(body)
+   return page
+ }
+ const [research,ledger]=await Promise.all([
+   board('research','物理验证与学习效果',bundle.research),
+   board('ledger508','历史各批实验对照',bundle.ledger)
+ ])
+ const shortcuts=element('nav')
+ shortcuts.setAttribute('aria-label','项目报告')
+ for(const [id,label] of [['research','最新验证'],['ledger508','历次对照'],['budget','同步回放']]){
+   const a=element('a');a.href='#'+id;a.textContent=label;shortcuts.append(a)
+ }
+ root.querySelector('header').append(shortcuts)
+
  if(packet.version!==447||!/^[a-f0-9]{64}$/.test(packet.previous))throw Error()
  const h=packet.previous,tag='dex-'+h.slice(0,14),report=await open(h)
  const panel=element('iframe')
@@ -99,7 +124,14 @@ try{
  const top=element('a');top.href='#progress';top.textContent='查看旋盖、倾倒与双手对照 ↓'
  const prev=element('a');prev.href='#trial';prev.textContent='四画面对照 ↓'
  root.querySelector('header').append(prev,top)
- msg.remove();root.append(panel,trial,frame,box)
- if(['#trial','#progress','#past'].includes(location.hash))requestAnimationFrame(()=>d.getElementById(location.hash.slice(1))?.scrollIntoView())
+ msg.remove();root.append(research,ledger,panel,trial,frame,box)
+ if(['#research','#ledger508','#budget','#trial','#progress','#past'].includes(location.hash)){
+    const wanted=d.getElementById(location.hash.slice(1))
+    let active=true
+    const focus=()=>{if(active&&wanted)wanted.scrollIntoView()}
+    for(const ev of ['pointerdown','keydown','wheel'])addEventListener(ev,()=>active=false,{once:true,passive:true})
+    for(const f of [research,ledger,panel,trial,frame])f.addEventListener('load',focus,{once:true})
+    requestAnimationFrame(focus);setTimeout(focus,900);setTimeout(()=>active=false,1800)
+ }
 }catch{msg.textContent='实验校验或加载失败，请检查登录状态后刷新。'}
 })()
