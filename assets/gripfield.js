@@ -44,7 +44,9 @@ async function earlier(box,hash){
  }catch{note.textContent='历史实验加载失败，可刷新后再试。'}
 }
 try{
- const current=await open('3299710e475f18b7e19a3d2b30b521e2f63d93af9254694c0758521262e00dc1')
+ const add=await open('478b5b455e5eece6827c1f2fa4c8f05e607f2286a48e786bed695a5449ec3435')
+ if(add.version!==843||add.previous!=='3299710e475f18b7e19a3d2b30b521e2f63d93af9254694c0758521262e00dc1')throw Error()
+ const current=await open(add.previous)
  if(current.version!==655||current.previous!=='8681bb4eb6ffda7b078a6a55f1c6ad53ec4f789b0c1f6544dc8b0998c399e6a3')throw Error()
  const bundle=await open(current.previous)
  if(bundle.version!==595||bundle.previous!=='adb8eced4516bf5094e086ce0008a07b4cc54bb6152d5562bc2855b7935f4fd9')throw Error()
@@ -54,23 +56,31 @@ try{
    page.id=key;page.title=label;page.sandbox='allow-scripts'
    addEventListener('message',e=>{
      if(!page.contentWindow||e.source!==page.contentWindow||!e.data)return
-     const {height595,jump595,section655}=e.data
+     const {height595,jump595,section655,point841}=e.data
+     if(['pairedN','pairedQ','priorityB','cylinderT'].includes(key)&&Number.isSafeInteger(point841)&&point841>=0&&point841<page.clientHeight)
+       window.scrollTo({top:page.getBoundingClientRect().top+scrollY+point841-14})
      if(key==='pairedM'&&Number.isSafeInteger(section655)&&section655>0&&section655<page.clientHeight)
        window.scrollTo({top:page.getBoundingClientRect().top+scrollY+section655-14})
      if(Number.isSafeInteger(height595)&&height595>0)page.style.height=Math.max(240,Math.min(height595,80000))+'px'
      if(jump595===true&&page.getBoundingClientRect().top<0)page.scrollIntoView()
    })
-   page.srcdoc=await unpack(body)
+   const raw=await unpack(body)
+   if(['pairedN','pairedQ','priorityB','cylinderT'].includes(key)&&await digest(new TextEncoder().encode(raw))!==body.sha256)throw Error()
+   page.srcdoc=raw
    return page
  }
- const [pairedM,research,ledger]=await Promise.all([
+ const [pairedQ,priorityB,cylinderT,pairedN,pairedM,research,ledger]=await Promise.all([
+   board('pairedQ','验证顺序与首选',add.Q),
+   board('priorityB','共享预算对照',add.B),
+   board('cylinderT','量筒逐帧复盘',add.T),
+   board('pairedN','双向验证记录',add.N),
    board('pairedM','首选与补选的逐向核对',current.m),
    board('research','物理验证与学习效果',bundle.research),
    board('ledger508','历史各批实验对照',bundle.ledger)
  ])
  const shortcuts=element('nav')
  shortcuts.setAttribute('aria-label','项目报告')
- for(const [id,label] of [['pairedM','最新验证'],['research','轨迹分析'],['ledger508','历次对照'],['budget','同步回放']]){
+ for(const [id,label] of [['pairedQ','候选首选'],['priorityB','同预算对照'],['cylinderT','右手量筒'],['pairedN','双向 N'],['pairedM','双向 M'],['research','轨迹分析'],['ledger508','历次对照'],['budget','同步回放']]){
    const a=element('a');a.href='#'+id;a.textContent=label;shortcuts.append(a)
  }
  root.querySelector('header').append(shortcuts)
@@ -129,13 +139,13 @@ try{
  const top=element('a');top.href='#progress';top.textContent='查看旋盖、倾倒与双手对照 ↓'
  const prev=element('a');prev.href='#trial';prev.textContent='四画面对照 ↓'
  root.querySelector('header').append(prev,top)
- msg.remove();root.append(pairedM,research,ledger,panel,trial,frame,box)
- if(['#pairedM','#research','#ledger508','#budget','#trial','#progress','#past'].includes(location.hash)){
+ msg.remove();root.append(pairedQ,priorityB,cylinderT,pairedN,pairedM,research,ledger,panel,trial,frame,box)
+ if(['#pairedQ','#priorityB','#cylinderT','#pairedN','#pairedM','#research','#ledger508','#budget','#trial','#progress','#past'].includes(location.hash)){
     const wanted=d.getElementById(location.hash.slice(1))
     let active=true
     const focus=()=>{if(active&&wanted)wanted.scrollIntoView()}
     for(const ev of ['pointerdown','keydown','wheel'])addEventListener(ev,()=>active=false,{once:true,passive:true})
-    for(const f of [pairedM,research,ledger,panel,trial,frame])f.addEventListener('load',focus,{once:true})
+    for(const f of [pairedQ,priorityB,cylinderT,pairedN,pairedM,research,ledger,panel,trial,frame])f.addEventListener('load',focus,{once:true})
     requestAnimationFrame(focus);setTimeout(focus,900);setTimeout(()=>active=false,1800)
  }
 }catch{msg.textContent='实验校验或加载失败，请检查登录状态后刷新。'}
