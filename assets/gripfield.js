@@ -44,7 +44,9 @@ async function earlier(box,hash){
  }catch{note.textContent='历史实验加载失败，可刷新后再试。'}
 }
 try{
- const add=await open('478b5b455e5eece6827c1f2fa4c8f05e607f2286a48e786bed695a5449ec3435')
+ const now=await open('9eafd70ad6903c420a422bd709b14f02e019865a1ca5834ff4018a3a548b99be')
+ if(now.version!==1067||now.previous!=='478b5b455e5eece6827c1f2fa4c8f05e607f2286a48e786bed695a5449ec3435')throw Error()
+ const add=await open(now.previous)
  if(add.version!==843||add.previous!=='3299710e475f18b7e19a3d2b30b521e2f63d93af9254694c0758521262e00dc1')throw Error()
  const current=await open(add.previous)
  if(current.version!==655||current.previous!=='8681bb4eb6ffda7b078a6a55f1c6ad53ec4f789b0c1f6544dc8b0998c399e6a3')throw Error()
@@ -65,11 +67,13 @@ try{
      if(jump595===true&&page.getBoundingClientRect().top<0)page.scrollIntoView()
    })
    const raw=await unpack(body)
-   if(['pairedN','pairedQ','priorityB','cylinderT'].includes(key)&&await digest(new TextEncoder().encode(raw))!==body.sha256)throw Error()
+   if(['pairedN','pairedQ','priorityB','cylinderT','hand011','retryR'].includes(key)&&await digest(new TextEncoder().encode(raw))!==body.sha256)throw Error()
    page.srcdoc=raw
    return page
  }
- const [pairedQ,priorityB,cylinderT,pairedN,pairedM,research,ledger]=await Promise.all([
+ const [hand011,retryR,pairedQ,priorityB,cylinderT,pairedN,pairedM,research,ledger]=await Promise.all([
+   board('hand011','单手五指和验证成本',now.U),
+   board('retryR','失败后的第二选择',now.R),
    board('pairedQ','验证顺序与首选',add.Q),
    board('priorityB','共享预算对照',add.B),
    board('cylinderT','量筒逐帧复盘',add.T),
@@ -80,7 +84,7 @@ try{
  ])
  const shortcuts=element('nav')
  shortcuts.setAttribute('aria-label','项目报告')
- for(const [id,label] of [['pairedQ','候选首选'],['priorityB','同预算对照'],['cylinderT','右手量筒'],['pairedN','双向 N'],['pairedM','双向 M'],['research','轨迹分析'],['ledger508','历次对照'],['budget','同步回放']]){
+ for(const [id,label] of [['hand011','左手抓放'],['retryR','托盘补选'],['pairedQ','候选首选'],['priorityB','同预算对照'],['cylinderT','右手量筒'],['pairedN','双向 N'],['pairedM','双向 M'],['research','轨迹分析'],['ledger508','历次对照'],['budget','同步回放']]){
    const a=element('a');a.href='#'+id;a.textContent=label;shortcuts.append(a)
  }
  root.querySelector('header').append(shortcuts)
@@ -139,14 +143,15 @@ try{
  const top=element('a');top.href='#progress';top.textContent='查看旋盖、倾倒与双手对照 ↓'
  const prev=element('a');prev.href='#trial';prev.textContent='四画面对照 ↓'
  root.querySelector('header').append(prev,top)
- msg.remove();root.append(pairedQ,priorityB,cylinderT,pairedN,pairedM,research,ledger,panel,trial,frame,box)
- if(['#pairedQ','#priorityB','#cylinderT','#pairedN','#pairedM','#research','#ledger508','#budget','#trial','#progress','#past'].includes(location.hash)){
+ msg.remove();root.append(hand011,retryR,pairedQ,priorityB,cylinderT,pairedN,pairedM,research,ledger,panel,trial,frame,box)
+ if(['#hand011','#retryR','#pairedQ','#priorityB','#cylinderT','#pairedN','#pairedM','#research','#ledger508','#budget','#trial','#progress','#past'].includes(location.hash)){
     const wanted=d.getElementById(location.hash.slice(1))
     let active=true
     const focus=()=>{if(active&&wanted)wanted.scrollIntoView()}
     for(const ev of ['pointerdown','keydown','wheel'])addEventListener(ev,()=>active=false,{once:true,passive:true})
-    for(const f of [pairedQ,priorityB,cylinderT,pairedN,pairedM,research,ledger,panel,trial,frame])f.addEventListener('load',focus,{once:true})
+    for(const f of [hand011,retryR,pairedQ,priorityB,cylinderT,pairedN,pairedM,research,ledger,panel,trial,frame])f.addEventListener('load',focus,{once:true})
     requestAnimationFrame(focus);setTimeout(focus,900);setTimeout(()=>active=false,1800)
  }
 }catch{msg.textContent='实验校验或加载失败，请检查登录状态后刷新。'}
 })()
+
